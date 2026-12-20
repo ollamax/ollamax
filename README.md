@@ -25,6 +25,13 @@ Start building with open models. Access the latest releases locally or in the cl
 > - **Flexible install paths** — install to any drive and place the model store
 >   anywhere via `OLLAMAX_MODELS`.
 >
+> **Cloud services:** the full rebrand renamed the built-in cloud endpoint to
+> `ollamax.com`. That domain is reserved for this fork's own deployment; out of
+> the box it is not reachable. Local inference, the model store, engine plugins,
+> and the REST API work without it. To disable cloud calls entirely, set
+> `OLLAMAX_NO_CLOUD=1`; to point at a compatible service, set `OLLAMAX_REMOTES`
+> to your own host.
+>
 > Upstream links below still point to the original Ollama project documentation
 > and services; substitute your own endpoints where applicable.
 
