@@ -1,0 +1,57 @@
+import { t } from "@/i18n";
+import { Model } from "@/gotypes";
+import { useSendMessage, useIsStreaming } from "@/hooks/useChats";
+import { Display, type DisplayAction } from "@/components/ui/display";
+
+interface DisplayStaleProps {
+  model: Model;
+  onDismiss: () => void;
+  className?: string;
+  chatId: string;
+  onScrollToBottom?: () => void;
+}
+
+export const DisplayStale = ({
+  model,
+  onDismiss,
+  className,
+  chatId,
+  onScrollToBottom,
+}: DisplayStaleProps) => {
+  const sendMessage = useSendMessage(chatId);
+  const isStreaming = useIsStreaming(chatId);
+
+  const handleUpdateModel = async () => {
+    if (onScrollToBottom) {
+      onScrollToBottom();
+    }
+
+    try {
+      sendMessage.mutate({
+        message: "",
+        forceUpdate: true,
+      });
+    } catch (error) {
+      console.error("Failed to update model:", error);
+    }
+
+    onDismiss();
+  };
+
+  const action: DisplayAction = {
+    label: t("更新"),
+    onClick: handleUpdateModel,
+    disabled: isStreaming,
+    gradientColors: "from-zinc-500/20 via-slate-500/20 to-gray-500/20",
+  };
+
+  return (
+    <Display
+      message={`${model.model}${t(" 有可用新版本")}`}
+      variant="zinc"
+      onDismiss={onDismiss}
+      action={action}
+      className={className}
+    />
+  );
+};

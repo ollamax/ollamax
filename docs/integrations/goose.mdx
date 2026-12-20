@@ -1,0 +1,49 @@
+---
+title: Goose
+---
+
+## Goose Desktop
+
+Install [Goose](https://goose-docs.ai/docs/getting-started/installation/) Desktop.
+
+### Usage with Ollamax
+1. In Goose, open **Settings** → **Configure Provider**.  
+<div style={{ display: 'flex', justifyContent: 'center' }}>
+  <img 
+    src="/images/goose-settings.png" 
+    alt="Goose settings Panel"
+    width="75%"
+  />
+</div>
+2. Find **Ollamax**, click **Configure** 
+3. Confirm **API Host** is `http://localhost:11434` and click Submit
+
+
+### Connecting to ollamax.com
+
+1. Create an [API key](https://ollamax.com/settings/keys) on ollamax.com and save it in your `.env` 
+2. In Goose, set **API Host** to `https://ollamax.com`
+
+
+## Goose CLI
+
+Install [Goose](https://goose-docs.ai/docs/getting-started/installation/) CLI
+
+### Usage with Ollamax
+1. Run `goose configure`
+2. Select **Configure Providers** and select **Ollamax**
+<div style={{ display: 'flex', justifyContent: 'center' }}>
+  <img 
+    src="/images/goose-cli.png" 
+    alt="Goose CLI"
+    width="50%"
+  />
+</div>
+3. Enter model name (e.g `qwen3`)
+
+### Connecting to ollamax.com
+
+1. Create an [API key](https://ollamax.com/settings/keys) on ollamax.com and save it in your `.env` 
+2. Run `goose configure`
+3. Select **Configure Providers** and select **Ollamax**
+4. Update **OLLAMAX_HOST** to `https://ollamax.com`

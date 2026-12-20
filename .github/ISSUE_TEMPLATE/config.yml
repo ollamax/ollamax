@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Help
+    url: https://discord.com/invite/ollamax
+    about: Please join our Discord server for help using Ollamax
+  - name: Troubleshooting
+    url: https://github.com/ollamax/ollamax/blob/main/docs/faq.md#faq
+    about: See the FAQ for common issues and solutions

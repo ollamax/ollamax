@@ -1,0 +1,843 @@
+import { t } from "@/i18n";
+import {
+  ChatResponse,
+  ChatsResponse,
+  ChatEvent,
+  DownloadEvent,
+  ErrorEvent,
+  InferenceComputeResponse,
+  ModelCapabilitiesResponse,
+  Model,
+  ChatRequest,
+  Settings,
+  User,
+} from "@/gotypes";
+import { parseJsonlFromResponse } from "./util/jsonl-parsing";
+import { ollamaxClient as ollamax } from "./lib/ollamax-client";
+import type { ModelResponse } from "ollama/browser";
+import { API_BASE, OLLAMAX_DOT_COM } from "./lib/config";
+import type {
+  ClaudeDesktopStatus,
+  CodexDesktopModelsSettingsResult,
+} from "./types/webview";
+
+// Extend Model class with utility methods
+declare module "@/gotypes" {
+  interface Model {
+    isCloud(): boolean;
+  }
+}
+
+Model.prototype.isCloud = function (): boolean {
+  return this.model.endsWith("cloud");
+};
+
+export type CloudStatusSource = "env" | "config" | "both" | "none";
+export interface CloudStatusResponse {
+  disabled: boolean;
+  source: CloudStatusSource;
+}
+
+export interface IntegrationStatus {
+  id: string;
+  name: string;
+  description: string;
+  installed?: boolean;
+  command?: string;
+}
+
+export type IntegrationStatuses = IntegrationStatus[];
+
+export async function getIntegrationStatuses(): Promise<IntegrationStatuses> {
+  const response = await fetch(`${API_BASE}/api/v1/integrations`);
+  if (!response.ok) {
+    throw new Error(`${t("获取集成状态失败：")}${response.status}`);
+  }
+  return response.json();
+}
+
+async function getDesktopModelSettings<T>(
+  integration: string,
+  catalog: boolean,
+  signal?: AbortSignal,
+): Promise<T> {
+  const response = await fetch(
+    `${API_BASE}/api/v1/integrations/${integration}/models?catalog=${catalog}`,
+    { signal },
+  );
+  if (!response.ok) {
+    throw new Error(
+      `${t("获取 ")}${integration}${t(" 模型设置失败：")}${response.status}`,
+    );
+  }
+  return response.json();
+}
+
+export function getClaudeDesktopModelsSettings(
+  catalog: boolean,
+  signal?: AbortSignal,
+) {
+  return getDesktopModelSettings<ClaudeDesktopStatus>(
+    "claude-desktop",
+    catalog,
+    signal,
+  );
+}
+
+export function getCodexDesktopModelsSettings(
+  catalog: boolean,
+  signal?: AbortSignal,
+) {
+  return getDesktopModelSettings<CodexDesktopModelsSettingsResult>(
+    "chatgpt",
+    catalog,
+    signal,
+  );
+}
+
+// Helper function to convert Uint8Array to base64
+function uint8ArrayToBase64(uint8Array: Uint8Array): string {
+  const chunkSize = 0x8000; // 32KB chunks to avoid stack overflow
+  let binary = "";
+
+  for (let i = 0; i < uint8Array.length; i += chunkSize) {
+    const chunk = uint8Array.subarray(i, i + chunkSize);
+    binary += String.fromCharCode(...chunk);
+  }
+
+  return btoa(binary);
+}
+
+export async function fetchUser(): Promise<User | null> {
+  const response = await fetch(`${API_BASE}/api/me`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+  });
+
+  if (response.ok) {
+    const userData: User = await response.json();
+
+    if (userData.avatarurl && !userData.avatarurl.startsWith("http")) {
+      userData.avatarurl = `${OLLAMAX_DOT_COM}${userData.avatarurl}`;
+    }
+
+    return userData;
+  }
+
+  if (response.status === 401 || response.status === 403) {
+    return null;
+  }
+
+  throw new Error(`${t("获取用户失败：")}${response.status}`);
+}
+
+export async function fetchConnectUrl(): Promise<string> {
+  const response = await fetch(`${API_BASE}/api/me`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+  });
+
+  if (response.status === 401) {
+    const data = await response.json();
+    if (data.signin_url) {
+      const connectUrl = new URL(data.signin_url);
+      connectUrl.searchParams.set("launch", "true");
+      return connectUrl.toString();
+    }
+  }
+
+  throw new Error(t("获取连接链接失败"));
+}
+
+export async function disconnectUser(): Promise<void> {
+  const response = await fetch(`${API_BASE}/api/signout`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+  });
+
+  if (!response.ok) {
+    throw new Error(t("断开用户连接失败"));
+  }
+}
+
+export async function getChats(): Promise<ChatsResponse> {
+  const response = await fetch(`${API_BASE}/api/v1/chats`);
+  const data = await response.json();
+  return new ChatsResponse(data);
+}
+
+export async function getChat(chatId: string): Promise<ChatResponse> {
+  const response = await fetch(`${API_BASE}/api/v1/chat/${chatId}`);
+  const data = await response.json();
+  return new ChatResponse(data);
+}
+
+export async function getModels(query?: string): Promise<Model[]> {
+  try {
+    const { models: modelsResponse } = await ollamax.list();
+
+    let models: Model[] = modelsResponse
+      .filter((m: ModelResponse) => {
+        const families = m.details?.families;
+
+        if (!families || families.length === 0) {
+          return true;
+        }
+
+        const isBertOnly = families.every((family: string) =>
+          family.toLowerCase().includes("bert"),
+        );
+
+        return !isBertOnly;
+      })
+      .map((m: ModelResponse) => {
+        // Remove the latest tag from the returned model
+        const modelName = m.name.replace(/:latest$/, "");
+
+        return new Model({
+          model: modelName,
+          digest: m.digest,
+          modified_at: m.modified_at ? new Date(m.modified_at) : undefined,
+        });
+      });
+
+    // Filter by query if provided
+    if (query) {
+      const normalizedQuery = query.toLowerCase().trim();
+
+      const filteredModels = models.filter((m: Model) => {
+        return m.model.toLowerCase().startsWith(normalizedQuery);
+      });
+
+      let exactMatch = false;
+      for (const m of filteredModels) {
+        if (m.model.toLowerCase() === normalizedQuery) {
+          exactMatch = true;
+          break;
+        }
+      }
+
+      // Add query if it's in the registry and not already in the list
+      if (!exactMatch) {
+        const result = await getModelUpstreamInfo(new Model({ model: query }));
+        const existsUpstream = result.exists;
+        if (existsUpstream) {
+          filteredModels.push(new Model({ model: query }));
+        }
+      }
+
+      models = filteredModels;
+    }
+
+    return models;
+  } catch (err) {
+    throw new Error(`${t("获取模型失败：")}${err}`);
+  }
+}
+
+export async function getClaudeDesktopAvailableModels(
+  includeCloudModels = false,
+): Promise<Model[]> {
+  try {
+    const [localResult, cloudResult] = await Promise.all([
+      ollamax.list(),
+      includeCloudModels
+        ? fetch(`${API_BASE}/api/v1/models/cloud`)
+            .then(async (response) => {
+              if (!response.ok) {
+                throw new Error(`cloud model list returned ${response.status}`);
+              }
+              return (await response.json()) as { models?: ModelResponse[] };
+            })
+            .catch((error) => {
+              console.warn("Failed to fetch cloud models:", error);
+              return { models: [] };
+            })
+        : Promise.resolve({ models: [] as ModelResponse[] }),
+    ]);
+
+    const localModels = localResult.models.filter((model: ModelResponse) => {
+      const response = model as ModelResponse & {
+        remote_model?: string;
+        remote_host?: string;
+      };
+      const name = model.name.replace(/:latest$/, "");
+      return (
+        !response.remote_model &&
+        !response.remote_host &&
+        !name.endsWith("cloud")
+      );
+    });
+    const cloudModels = (cloudResult.models ?? []).map((model) => {
+      const name = model.name.replace(/:latest$/, "");
+      const tag = name.slice(name.lastIndexOf(":") + 1).toLowerCase();
+      const explicitCloud =
+        name.endsWith(":cloud") ||
+        (name.includes(":") && tag.endsWith("-cloud"));
+      return {
+        ...model,
+        name: explicitCloud ? name : `${name}:cloud`,
+      };
+    });
+
+    const seen = new Set<string>();
+    return [...localModels, ...cloudModels]
+      .filter((model: ModelResponse) => {
+        const base = model.name
+          .replace(/:latest$/, "")
+          .replace(/:cloud$/, "");
+        if (!base || seen.has(base)) return false;
+
+        const families = model.details?.families;
+        const supported =
+          !families ||
+          families.length === 0 ||
+          !families.every((family: string) =>
+            family.toLowerCase().includes("bert"),
+          );
+        if (supported) seen.add(base);
+        return supported;
+      })
+      .map(
+        (model: ModelResponse) =>
+          new Model({
+            model: model.name.replace(/:latest$/, ""),
+            digest: model.digest,
+            modified_at: model.modified_at
+              ? new Date(model.modified_at)
+              : undefined,
+          }),
+      );
+  } catch (err) {
+    throw new Error(`${t("获取 Ollamax 模型失败：")}${err}`);
+  }
+}
+
+export async function getModelCapabilities(
+  modelName: string,
+): Promise<ModelCapabilitiesResponse> {
+  try {
+    const showResponse = await ollamax.show({ model: modelName });
+
+    return new ModelCapabilitiesResponse({
+      capabilities: Array.isArray(showResponse.capabilities)
+        ? showResponse.capabilities
+        : [],
+    });
+  } catch (error) {
+    // Model might not be downloaded yet, return empty capabilities
+    console.error(`Failed to get capabilities for ${modelName}:`, error);
+    return new ModelCapabilitiesResponse({ capabilities: [] });
+  }
+}
+
+export type ChatEventUnion = ChatEvent | DownloadEvent | ErrorEvent;
+
+export async function* sendMessage(
+  chatId: string,
+  message: string,
+  model: Model,
+  attachments?: Array<{ filename: string; data: Uint8Array }>,
+  signal?: AbortSignal,
+  index?: number,
+  webSearch?: boolean,
+  fileTools?: boolean,
+  forceUpdate?: boolean,
+  think?: boolean | string,
+): AsyncGenerator<ChatEventUnion> {
+  // Convert Uint8Array to base64 for JSON serialization
+  const serializedAttachments = attachments?.map((att) => ({
+    filename: att.filename,
+    data: uint8ArrayToBase64(att.data),
+  }));
+
+  // Send think parameter when it's explicitly set (true, false, or a non-empty string).
+  const shouldSendThink =
+    think !== undefined &&
+    (typeof think === "boolean" || (typeof think === "string" && think !== ""));
+
+  const response = await fetch(`${API_BASE}/api/v1/chat/${chatId}`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(
+      new ChatRequest({
+        model: model.model,
+        prompt: message,
+        ...(index !== undefined ? { index } : {}),
+        ...(serializedAttachments !== undefined
+          ? { attachments: serializedAttachments }
+          : {}),
+        // Always send web_search as a boolean value (default to false)
+        web_search: webSearch ?? false,
+        file_tools: fileTools ?? false,
+        ...(forceUpdate !== undefined ? { forceUpdate } : {}),
+        ...(shouldSendThink ? { think } : {}),
+      }),
+    ),
+    signal,
+  });
+
+  const events = parseJsonlFromResponse<
+    ChatEventUnion | { eventName?: undefined; error?: unknown }
+  >(response);
+  let terminalEventReceived = false;
+  try {
+    for await (const event of events) {
+      if (!event.eventName && typeof event.error === "string") {
+        if (terminalEventReceived) continue;
+        terminalEventReceived = true;
+        yield new ErrorEvent({ eventName: "error", error: event.error });
+        continue;
+      }
+
+      terminalEventReceived ||=
+        event.eventName === "done" || event.eventName === "error";
+      switch (event.eventName) {
+        case "download":
+          yield new DownloadEvent(event);
+          break;
+        case "error":
+          yield new ErrorEvent(event);
+          break;
+        default:
+          yield new ChatEvent(event);
+          break;
+      }
+    }
+  } catch (error) {
+    if (terminalEventReceived || signal?.aborted) return;
+    console.error("chat stream failed", error);
+  }
+
+  if (!terminalEventReceived && !signal?.aborted) {
+    yield new ErrorEvent({
+      eventName: "error",
+      error: t("请求已中断。"),
+    });
+  }
+}
+
+export async function getSettings(): Promise<{
+  settings: Settings;
+}> {
+  const response = await fetch(`${API_BASE}/api/v1/settings`);
+  if (!response.ok) {
+    throw new Error(t("获取设置失败"));
+  }
+  const data = await response.json();
+  return {
+    settings: new Settings(data.settings),
+  };
+}
+
+export async function updateSettings(settings: Settings): Promise<{
+  settings: Settings;
+}> {
+  const response = await fetch(`${API_BASE}/api/v1/settings`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(settings),
+  });
+  if (!response.ok) {
+    const error = await response.text();
+    throw new Error(error || t("更新设置失败"));
+  }
+  const data = await response.json();
+  return {
+    settings: new Settings(data.settings),
+  };
+}
+
+export async function updateCloudSetting(
+  enabled: boolean,
+): Promise<CloudStatusResponse> {
+  const response = await fetch(`${API_BASE}/api/v1/cloud`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ enabled }),
+  });
+  if (!response.ok) {
+    const error = await response.text();
+    throw new Error(error || t("更新云设置失败"));
+  }
+
+  const data = await response.json();
+  return {
+    disabled: Boolean(data.disabled),
+    source: (data.source as CloudStatusSource) || "none",
+  };
+}
+
+export async function renameChat(chatId: string, title: string): Promise<void> {
+  const response = await fetch(`${API_BASE}/api/v1/chat/${chatId}/rename`, {
+    method: "PUT",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ title: title.trim() }),
+  });
+  if (!response.ok) {
+    const error = await response.text();
+    throw new Error(error || t("重命名对话失败"));
+  }
+}
+
+export async function deleteChat(chatId: string): Promise<void> {
+  const response = await fetch(`${API_BASE}/api/v1/chat/${chatId}`, {
+    method: "DELETE",
+  });
+  if (!response.ok) {
+    const error = await response.text();
+    throw new Error(error || t("删除对话失败"));
+  }
+}
+
+// Get upstream information for model staleness checking
+export async function getModelUpstreamInfo(
+  model: Model,
+): Promise<{ stale: boolean; exists: boolean; error?: string }> {
+  try {
+    const response = await fetch(`${API_BASE}/api/v1/model/upstream`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        model: model.model,
+      }),
+    });
+
+    if (!response.ok) {
+      console.warn(
+        `Failed to check upstream for ${model.model}: ${response.status}`,
+      );
+      return { stale: false, exists: false };
+    }
+
+    const data = await response.json();
+
+    if (data.error) {
+      console.warn(`Upstream check: ${data.error}`);
+      return { stale: false, exists: false, error: data.error };
+    }
+
+    return { stale: !!data.stale, exists: true };
+  } catch (error) {
+    console.warn(`Error checking model staleness:`, error);
+    return { stale: false, exists: false };
+  }
+}
+
+export async function* pullModel(
+  modelName: string,
+  signal?: AbortSignal,
+): AsyncGenerator<{
+  status: string;
+  digest?: string;
+  total?: number;
+  completed?: number;
+  done?: boolean;
+}> {
+  const response = await fetch(`${API_BASE}/api/v1/models/pull`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ name: modelName }),
+    signal,
+  });
+
+  if (!response.ok) {
+    throw new Error(`${t("拉取模型失败：")}${response.statusText}`);
+  }
+
+  for await (const event of parseJsonlFromResponse<{
+    status: string;
+    digest?: string;
+    total?: number;
+    completed?: number;
+    done?: boolean;
+  }>(response)) {
+    yield event;
+  }
+}
+
+export interface ModelRecommendation {
+  model: string;
+  description: string;
+  context_length?: number;
+  max_output_tokens?: number;
+  vram_bytes?: number;
+}
+
+export interface ModelRecommendationsResponse {
+  recommendations: ModelRecommendation[];
+}
+
+export async function getModelRecommendations(): Promise<
+  ModelRecommendation[]
+> {
+  const response = await fetch(
+    `${API_BASE}/api/experimental/model-recommendations`,
+  );
+  if (!response.ok) {
+    throw new Error(
+      `${t("获取模型推荐失败：")}${response.statusText}`,
+    );
+  }
+  const data: ModelRecommendationsResponse = await response.json();
+  return data.recommendations || [];
+}
+
+export async function getInferenceCompute(): Promise<InferenceComputeResponse> {
+  const response = await fetch(`${API_BASE}/api/v1/inference-compute`);
+  if (!response.ok) {
+    throw new Error(
+      `${t("获取推理算力失败：")}${response.statusText}`,
+    );
+  }
+
+  const data = await response.json();
+  return new InferenceComputeResponse(data);
+}
+
+export async function fetchHealth(): Promise<boolean> {
+  try {
+    // Use the /api/version endpoint as a health check
+    const response = await fetch(`${API_BASE}/api/version`, {
+      method: "GET",
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+
+    if (response.ok) {
+      const data = await response.json();
+      // If we get a version back, the server is healthy
+      return !!data.version;
+    }
+
+    return false;
+  } catch (error) {
+    console.error("Error checking health:", error);
+    return false;
+  }
+}
+
+export async function getCloudStatus(): Promise<CloudStatusResponse | null> {
+  const response = await fetch(`${API_BASE}/api/v1/cloud`);
+  if (!response.ok) {
+    throw new Error(`${t("获取云状态失败：")}${response.status}`);
+  }
+
+  const data = await response.json();
+  return {
+    disabled: Boolean(data.disabled),
+    source: (data.source as CloudStatusSource) || "none",
+  };
+}
+
+export interface EnginePlugin {
+  id: string;
+  name: string;
+  version?: string;
+  backend?: string;
+  binary?: string;
+  source?: string;
+  enabled: boolean | null;
+  builtin: boolean;
+  location: string;
+  exe: string;
+  status?: string;
+  error?: string;
+  failures?: number;
+  last_error?: string;
+  auto_disabled?: boolean;
+}
+
+export interface EngineList {
+  engines: EnginePlugin[];
+  bundledVersion: string;
+  bundledExe: string;
+}
+
+export async function getEnginePlugins(): Promise<EngineList> {
+  const response = await fetch(`${API_BASE}/api/v1/plugins/engines`);
+  if (!response.ok) {
+    throw new Error(t("获取引擎列表失败"));
+  }
+  return (await response.json()) as EngineList;
+}
+
+export async function installEnginePlugin(file: File): Promise<EnginePlugin> {
+  const body = new FormData();
+  body.append("zip", file);
+  const response = await fetch(`${API_BASE}/api/v1/plugins/engines`, {
+    method: "POST",
+    body,
+  });
+  if (!response.ok) {
+    let detail = "";
+    try {
+      detail = (await response.json()).error ?? "";
+    } catch {
+      // ignore
+    }
+    throw new Error(`${t("安装引擎失败：")}${detail || response.statusText}`);
+  }
+  return (await response.json()) as EnginePlugin;
+}
+
+export async function removeEnginePlugin(id: string): Promise<void> {
+  const response = await fetch(
+    `${API_BASE}/api/v1/plugins/engines/${encodeURIComponent(id)}`,
+    { method: "DELETE" },
+  );
+  if (!response.ok) {
+    throw new Error(t("删除引擎失败"));
+  }
+}
+
+export async function setEnginePluginEnabled(
+  id: string,
+  enabled: boolean,
+): Promise<void> {
+  const response = await fetch(
+    `${API_BASE}/api/v1/plugins/engines/${encodeURIComponent(id)}/enable`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ enabled }),
+    },
+  );
+  if (!response.ok) {
+    throw new Error(t("更新引擎失败"));
+  }
+}
+
+export async function refreshEnginePlugins(): Promise<void> {
+  const response = await fetch(
+    `${API_BASE}/api/v1/plugins/engines/refresh`,
+    { method: "POST" },
+  );
+  if (!response.ok) {
+    throw new Error(t("刷新引擎失败"));
+  }
+}
+
+export async function resetEnginePlugin(id: string): Promise<void> {
+  const response = await fetch(
+    `${API_BASE}/api/v1/plugins/engines/${encodeURIComponent(id)}/reset`,
+    { method: "POST" },
+  );
+  if (!response.ok) {
+    throw new Error(t("重置引擎失败"));
+  }
+}
+
+export interface StoreModel {
+  id: string;
+  name: string;
+  description: string;
+  avatar: string;
+  downloads: number;
+  stars: number;
+  storageSize: number;
+  tasks: string[];
+  libraries: string[];
+  tags: string[];
+  hasGGUF: boolean;
+}
+
+export interface StoreFile {
+  path: string;
+  name: string;
+  size: number;
+  sha256: string;
+}
+
+export interface StoreVariant {
+  quant: string;
+  files: StoreFile[];
+  totalSize: number;
+}
+
+export interface StoreJob {
+  id: string;
+  repo: string;
+  files: string[];
+  model: string;
+  status: string;
+  error: string;
+  downloaded: number;
+  total: number;
+  path: string;
+}
+
+export async function searchStore(
+  query: string,
+  page = 1,
+  owner = "",
+): Promise<{ models: StoreModel[]; total: number }> {
+  const params = new URLSearchParams({ q: query, page: String(page) });
+  if (owner) params.set("owner", owner);
+  const response = await fetch(`${API_BASE}/api/v1/store/search?${params}`);
+  if (!response.ok) {
+    throw new Error(t("搜索模型商店失败"));
+  }
+  return (await response.json()) as {
+    models: StoreModel[];
+    total: number;
+  };
+}
+
+export async function getStoreFiles(
+  repo: string,
+): Promise<{ variants: StoreVariant[] }> {
+  const response = await fetch(
+    `${API_BASE}/api/v1/store/files/${repo
+      .split("/")
+      .map(encodeURIComponent)
+      .join("/")}`,
+  );
+  if (!response.ok) {
+    throw new Error(t("获取模型文件失败"));
+  }
+  return (await response.json()) as { variants: StoreVariant[] };
+}
+
+export async function startStoreDownload(
+  target: { repo: string; files: string[]; quant: string; total: number },
+): Promise<StoreJob> {
+  const response = await fetch(`${API_BASE}/api/v1/store/download`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(target),
+  });
+  if (!response.ok) {
+    throw new Error(t("开始下载失败"));
+  }
+  return (await response.json()) as StoreJob;
+}
+
+export async function getStoreJob(id: string): Promise<StoreJob> {
+  const response = await fetch(
+    `${API_BASE}/api/v1/store/jobs/${encodeURIComponent(id)}`,
+  );
+  if (!response.ok) {
+    throw new Error(t("查询下载进度失败"));
+  }
+  return (await response.json()) as StoreJob;
+}

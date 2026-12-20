@@ -1,0 +1,11 @@
+ollamax.syso
+*.crt
+*.exe
+/app/app
+/app/squirrel
+ollamax
+*cover*
+.vscode
+.env
+.DS_Store
+.claude

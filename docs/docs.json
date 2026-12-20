@@ -1,0 +1,326 @@
+{
+  "$schema": "https://mintlify.com/docs.json",
+  "name": "Ollamax",
+  "colors": {
+    "primary": "#000",
+    "light": "#b5b5b5",
+    "dark": "#000"
+  },
+  "favicon": "/images/favicon.png",
+  "logo": {
+    "light": "/images/logo.png",
+    "dark": "/images/logo-dark.png",
+    "href": "https://ollamax.com"
+  },
+  "theme": "maple",
+  "background": {
+    "color": {
+      "light": "#ffffff",
+      "dark": "#000000"
+    }
+  },
+  "fonts": {
+    "family": "system-ui",
+    "heading": {
+      "family": "system-ui"
+    },
+    "body": {
+      "family": "system-ui"
+    }
+  },
+  "styling": {
+    "codeblocks": "system"
+  },
+  "contextual": {
+    "options": [
+      "copy"
+    ]
+  },
+  "navbar": {
+    "links": [
+      {
+        "label": "Sign in",
+        "href": "https://ollamax.com/signin"
+      }
+    ],
+    "primary": {
+      "type": "button",
+      "label": "Download",
+      "href": "https://ollamax.com/download"
+    }
+  },
+  "api": {
+    "playground": {
+      "display": "simple"
+    },
+    "examples": {
+      "languages": [
+        "curl"
+      ]
+    }
+  },
+  "redirects": [
+    {
+      "source": "/development.md",
+      "destination": "/development"
+    },
+    {
+      "source": "/api/openai-compatibility.mdx",
+      "destination": "/api/openai-compatibility"
+    },
+    {
+      "source": "/gpu.mdx",
+      "destination": "/gpu"
+    },
+    {
+      "source": "/integrations/vscode.mdx",
+      "destination": "/integrations/vscode"
+    },
+    {
+      "source": "/troubleshooting.mdx",
+      "destination": "/troubleshooting"
+    },
+    {
+      "source": "/openai",
+      "destination": "/api/openai-compatibility"
+    },
+    {
+      "source": "/api/openai",
+      "destination": "/api/openai-compatibility"
+    },
+    {
+      "source": "/api",
+      "destination": "/api/introduction"
+    },
+    {
+      "source": "/integrations/clawdbot",
+      "destination": "/integrations/openclaw"
+    },
+    {
+      "source": "/integrations/codex-app",
+      "destination": "/integrations/chatgpt"
+    },
+    {
+      "source": "/integrations/codex-app.mdx",
+      "destination": "/integrations/chatgpt"
+    },
+    {
+      "source": "/integrations/poolside",
+      "destination": "/integrations/pool"
+    }
+  ],
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Guide",
+        "groups": [
+          {
+            "group": "Get started",
+            "pages": [
+              "index",
+              "quickstart"
+            ]
+          },
+          {
+            "group": "Capabilities",
+            "pages": [
+              "/capabilities/streaming",
+              "/capabilities/thinking",
+              "/capabilities/structured-outputs",
+              "/capabilities/decision",
+              "/capabilities/vision",
+              "/capabilities/audio",
+              "/capabilities/embeddings",
+              "/capabilities/speech",
+              "/capabilities/tool-calling",
+              "/capabilities/web-search"
+            ]
+          },
+          {
+            "group": "Cloud",
+            "pages": [
+              "/cloud",
+              "/cloud/api",
+              "/cloud/models",
+              "/cloud/usage",
+              "/cloud/model-lifecycle",
+              "/cloud/faq"
+            ]
+          },
+          {
+            "group": "Teams",
+            "pages": [
+              "/teams",
+              "/teams/settings",
+              "/teams/members",
+              "/teams/usage",
+              "/teams/api-keys"
+            ]
+          },
+          {
+            "group": "More information",
+            "pages": [
+              "/cli",
+              "/modelfile",
+              "/context-length",
+              "/linux",
+              "/macos",
+              "/windows",
+              "/docker",
+              "/import",
+              "/faq",
+              "/gpu",
+              "/troubleshooting"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "Integrations",
+        "groups": [
+          {
+            "group": "Integrations",
+            "pages": [
+              "/integrations/index"
+            ]
+          },
+          {
+            "group": "Assistants",
+            "expanded": true,
+            "pages": [
+              "/integrations/claude-desktop",
+              "/integrations/openclaw",
+              "/integrations/hermes",
+              "/integrations/hermes-desktop"
+            ]
+          },
+          {
+            "group": "Coding",
+            "expanded": true,
+            "pages": [
+              "/integrations/claude-code",
+              "/integrations/opencode",
+              "/integrations/deepseek-harness",
+              "/integrations/cline-cli",
+              "/integrations/codex",
+              "/integrations/chatgpt",
+              "/integrations/copilot-cli",
+              "/integrations/droid",
+              "/integrations/goose",
+              "/integrations/oh-my-pi",
+              "/integrations/pi",
+              "/integrations/pool"
+            ]
+          },
+          {
+            "group": "IDEs & Editors",
+            "expanded": true,
+            "pages": [
+              "/integrations/vscode",
+              "/integrations/cline",
+              "/integrations/jetbrains",
+              "/integrations/roo-code",
+              "/integrations/xcode",
+              "/integrations/zed"
+            ]
+          },
+          {
+            "group": "Chat & RAG",
+            "pages": [
+              "/integrations/onyx"
+            ]
+          },
+          {
+            "group": "Automation",
+            "pages": [
+              "/integrations/n8n"
+            ]
+          },
+          {
+            "group": "Notebooks",
+            "pages": [
+              "/integrations/marimo"
+            ]
+          },
+          {
+            "group": "Assistant Sandboxing",
+            "pages": [
+              "/integrations/nemoclaw"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "openapi": "/openapi.yaml",
+        "pages": [
+          "/api/introduction",
+          "/api/authentication",
+          "/api/streaming",
+          "/api/usage",
+          "/api/errors",
+          {
+            "group": "Ollamax",
+            "pages": [
+              "POST /api/chat",
+              "POST /api/generate",
+              "POST /api/embed",
+              "POST /v1/systemone",
+              {
+                "group": "Models",
+                "pages": [
+                  "GET /api/tags",
+                  "POST /api/show",
+                  "POST /api/pull",
+                  "GET /api/ps",
+                  "POST /api/create",
+                  "POST /api/copy",
+                  "POST /api/push",
+                  "DELETE /api/delete"
+                ],
+                "expanded": true
+              }
+            ]
+          },
+          {
+            "group": "Tools",
+            "pages": [
+              "POST /api/web_search",
+              "POST /api/web_fetch"
+            ]
+          },
+          {
+            "group": "Administration",
+            "pages": [
+              "/api/cloud-usage",
+              "/api/balance",
+              "GET /api/version"
+            ]
+          },
+          {
+            "group": "OpenAI-compatible",
+            "pages": [
+              "/api/openai-compatibility",
+              "POST /v1/chat/completions",
+              "POST /v1/responses",
+              "POST /v1/completions",
+              "GET /v1/models",
+              "GET /v1/models/{model}",
+              "POST /v1/embeddings",
+              "POST /v1/audio/speech",
+              "POST /v1/audio/transcriptions",
+              "POST /v1/audio/translations"
+            ]
+          },
+          {
+            "group": "Anthropic-compatible",
+            "pages": [
+              "/api/anthropic-compatibility",
+              "POST /v1/messages"
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

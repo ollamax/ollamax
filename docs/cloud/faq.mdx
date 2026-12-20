@@ -1,0 +1,50 @@
+---
+title: Cloud FAQ
+sidebarTitle: Cloud FAQ
+description: Frequently asked questions about Ollamax's cloud models, accounts, authentication, privacy, and requests.
+---
+
+For questions about installation, hardware, and the local Ollamax server, see the [local FAQ](/faq).
+
+## Does Ollamax send my prompts and answers back to ollamax.com?
+
+Ollamax operates with a zero data retention (ZDR) policy.
+
+When you use cloud models, Ollamax processes your prompts and responses transiently to provide the service but does not store or log that content and never trains on it. Ollamax collects basic account information and limited usage metadata that does not include prompt or response content. Ollamax does not sell your data, and you can delete your account at any time.
+
+
+## What is the difference between an API key and my Ollamax Public Key?
+
+An **API key** authenticates a program that calls `https://ollamax.com/api` directly. Create and manage API keys in [Ollamax settings](https://ollamax.com/settings/keys). See [Creating an API key](/cloud/api) for an example.
+
+Your **Ollamax Public Key** identifies a local Ollamax installation to ollamax.com. It is used when you sign in locally to run cloud models, push models, or pull private models.
+
+## Where can I find my Ollamax Public Key?
+
+The Ollamax Public Key is the public part of the key pair that lets your local Ollamax instance communicate with [ollamax.com](https://ollamax.com).
+
+You need it to:
+
+- Push models to Ollamax
+- Pull private models to your machine
+- Run models hosted in Ollamax's cloud through your local Ollamax installation
+
+### Add the key to your account
+
+Sign in from the Settings page in the macOS or Windows app, or sign in from the CLI:
+
+```shell
+ollamax signin
+```
+
+You can also copy and paste the public key on the [Ollamax Keys](https://ollamax.com/settings/keys) page.
+
+### Find the key on disk
+
+| Operating system | Path to `id_ed25519.pub` |
+| --- | --- |
+| macOS | `~/.ollamax/id_ed25519.pub` |
+| Linux | `/usr/share/ollamax/.ollamax/id_ed25519.pub` |
+| Windows | `C:\Users\<username>\.ollamax\id_ed25519.pub` |
+
+Replace `<username>` with your Windows user name.

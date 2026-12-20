@@ -1,0 +1,199 @@
+---
+title: Linux
+---
+
+## Install
+
+To install Ollama, run the following command:
+
+```shell
+curl -fsSL https://ollamax.com/install.sh | sh
+```
+
+## Manual install
+
+<Note>
+  If you are upgrading from a prior version, you should remove the old libraries
+  with `sudo rm -rf /usr/lib/ollamax` first.
+</Note>
+
+Download and extract the package:
+
+```shell
+curl -fsSL https://ollamax.com/download/ollamax-linux-amd64.tar.zst \
+    | sudo tar x -C /usr
+```
+
+Start Ollamax:
+
+```shell
+ollamax serve
+```
+
+In another terminal, verify that Ollamax is running:
+
+```shell
+ollamax -v
+```
+
+### AMD GPU install
+
+If you have an AMD GPU, also download and extract the additional ROCm package:
+
+```shell
+curl -fsSL https://ollamax.com/download/ollamax-linux-amd64-rocm.tar.zst \
+    | sudo tar x -C /usr
+```
+
+### ARM64 install
+
+Download and extract the ARM64-specific package:
+
+```shell
+curl -fsSL https://ollamax.com/download/ollamax-linux-arm64.tar.zst \
+    | sudo tar x -C /usr
+```
+
+### Adding Ollama as a startup service (recommended)
+
+Create a user and group for Ollamax:
+
+```shell
+sudo useradd -r -s /bin/false -U -m -d /usr/share/ollamax ollamax
+sudo usermod -a -G ollamax $(whoami)
+```
+
+Create a service file in `/etc/systemd/system/ollamax.service`:
+
+```ini
+[Unit]
+Description=Ollamax Service
+After=network-online.target
+
+[Service]
+ExecStart=/usr/bin/ollamax serve
+User=ollamax
+Group=ollamax
+Restart=always
+RestartSec=3
+Environment="PATH=$PATH"
+
+[Install]
+WantedBy=multi-user.target
+```
+
+Then start the service:
+
+```shell
+sudo systemctl daemon-reload
+sudo systemctl enable ollamax
+```
+
+### Install CUDA drivers (optional)
+
+[Download and install](https://developer.nvidia.com/cuda-downloads) CUDA.
+
+Verify that the drivers are installed by running the following command, which should print details about your GPU:
+
+```shell
+nvidia-smi
+```
+
+### Install AMD ROCm drivers (optional)
+
+[Download and Install](https://rocm.docs.amd.com/projects/install-on-linux/en/latest/tutorial/quick-start.html) ROCm v7.
+
+### Start Ollamax
+
+Start Ollamax and verify it is running:
+
+```shell
+sudo systemctl start ollamax
+sudo systemctl status ollamax
+```
+
+<Note>
+  While AMD has contributed the `amdgpu` driver upstream to the official linux
+  kernel source, the version is older and may not support all ROCm features. We
+  recommend you install the latest driver from
+  https://www.amd.com/en/support/download/linux-drivers.html for best support of your Radeon
+  GPU.
+</Note>
+
+## Customizing
+
+To customize the installation of Ollama, you can edit the systemd service file or the environment variables by running:
+
+```shell
+sudo systemctl edit ollamax
+```
+
+Alternatively, create an override file manually in `/etc/systemd/system/ollamax.service.d/override.conf`:
+
+```ini
+[Service]
+Environment="OLLAMAX_DEBUG=1"
+```
+
+## Updating
+
+Update Ollamax by running the install script again:
+
+```shell
+curl -fsSL https://ollamax.com/install.sh | sh
+```
+
+Or by re-downloading Ollamax:
+
+```shell
+curl -fsSL https://ollamax.com/download/ollamax-linux-amd64.tar.zst \
+    | sudo tar x -C /usr
+```
+
+## Installing specific versions
+
+Use `OLLAMAX_VERSION` environment variable with the install script to install a specific version of Ollama, including pre-releases. You can find the version numbers in the [releases page](https://github.com/ollamax/ollamax/releases).
+
+For example:
+
+```shell
+curl -fsSL https://ollamax.com/install.sh | OLLAMAX_VERSION=0.5.7 sh
+```
+
+## Viewing logs
+
+To view logs of Ollamax running as a startup service, run:
+
+```shell
+journalctl -e -u ollamax
+```
+
+## Uninstall
+
+Remove the ollamax service:
+
+```shell
+sudo systemctl stop ollamax
+sudo systemctl disable ollamax
+sudo rm /etc/systemd/system/ollamax.service
+```
+
+Remove ollamax libraries from your lib directory (either `/usr/local/lib`, `/usr/lib`, or `/lib`):
+
+```shell
+sudo rm -r $(which ollamax | tr 'bin' 'lib')
+```
+
+Remove the ollamax binary from your bin directory (either `/usr/local/bin`, `/usr/bin`, or `/bin`):
+
+```shell
+sudo rm $(which ollamax)
+```
+
+Remove the downloaded models and Ollamax service user and group:
+
+```shell
+sudo userdel ollamax
+sudo groupdel ollamax
+sudo rm -r /usr/share/ollamax
+```

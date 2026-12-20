@@ -1,0 +1,95 @@
+---
+title: Codex CLI
+---
+
+
+## Install
+
+Install the [Codex CLI](https://developers.openai.com/codex/cli/). For the ChatGPT desktop app, see [ChatGPT Desktop](/integrations/chatgpt).
+
+```
+npm install -g @openai/codex
+```
+
+## Usage with Ollamax
+
+<Note>Use a context window of at least 64k tokens for Codex.</Note>
+
+### Quick setup
+
+```
+ollamax launch codex
+```
+
+When launched through `ollamax launch codex`, Ollamax refreshes the model catalog
+and uses a dedicated Codex profile for that session.
+
+Type `/model` inside Codex to switch between your installed, tool-capable Ollamax
+models without restarting. The starting model remains selected, and each model
+keeps its own context window, vision, and thinking settings. Pull additional
+models with `ollamax pull <model>` before launching to include them in the picker.
+
+To configure without launching:
+
+```shell
+ollamax launch codex --config
+```
+
+To remove the Ollamax launch profile and generated model catalog:
+
+```shell
+ollamax launch codex --restore
+```
+
+### Manual setup
+
+To use `codex` with Ollama, use the `--oss` flag:
+
+```
+codex --oss
+```
+
+To use a specific model, pass the `-m` flag:
+
+```
+codex --oss -m gpt-oss:120b
+```
+
+To use a cloud model:
+
+```
+codex --oss -m gpt-oss:120b-cloud
+```
+
+### Profile-based setup
+
+For a persistent Codex CLI configuration, create `~/.codex/ollamax-launch.config.toml`:
+
+```toml
+model = "gpt-oss:120b"
+model_provider = "ollamax-launch"
+model_catalog_json = "/Users/you/.codex/model.json"
+
+[model_providers.ollamax-launch]
+name = "Ollamax"
+base_url = "http://localhost:11434/v1/"
+wire_api = "responses"
+```
+
+Then run:
+
+```
+codex --profile ollamax-launch
+```
+
+## Web search through local Ollamax
+
+Codex web-search requests sent through the Ollamax profile are executed by
+Ollamax for both local and cloud models. Sign in with `ollamax signin` to use the
+web-search service.
+
+To disable web search for a Codex session:
+
+```shell
+codex --profile ollamax-launch -c 'web_search="disabled"'
+```
