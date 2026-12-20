@@ -16,3 +16,5 @@ llama/build
 llama/vendor
 /ollamax
 integration/testdata/models/
+
+.workbuddy/
