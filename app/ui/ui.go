@@ -5,6 +5,7 @@ package ui
 
 import (
 	"context"
+	"crypto/subtle"
 	"encoding/base64"
 	"encoding/json"
 	"errors"
@@ -13,6 +14,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httputil"
+	"net/url"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -205,6 +207,28 @@ func (s *Server) log() *slog.Logger {
 	return s.Logger
 }
 
+// isAllowedOrigin reports whether a browser Origin header may drive this
+// loopback UI. Only local HTTP origins and the in-app webview schemes are
+// accepted; everything else is a potential DNS-rebinding / cross-site request.
+func (s *Server) isAllowedOrigin(origin string) bool {
+	u, err := url.Parse(origin)
+	if err != nil {
+		return false
+	}
+	scheme := strings.ToLower(u.Scheme)
+	host := strings.ToLower(u.Hostname())
+	switch scheme {
+	case "http", "ws":
+		return host == "localhost" || host == "127.0.0.1" || host == "::1" || host == "[::1]"
+	case "https", "wss":
+		return false
+	case "app", "tauri", "file", "vscode-webview", "vscode-file":
+		return true
+	default:
+		return false
+	}
+}
+
 // ollamaxProxy creates a reverse proxy handler to the Ollamax server
 func (s *Server) ollamaxProxy() http.Handler {
 	var (
@@ -272,7 +296,9 @@ func (s *Server) ollamaxProxy() http.Handler {
 type errHandlerFunc func(http.ResponseWriter, *http.Request) error
 
 func (s *Server) Handler() http.Handler {
-	handle := func(f errHandlerFunc) http.Handler {
+	// handleWithAuth wraps a handler with CORS, logging and token auth.
+	// requireAuth=false is for explicit health-check endpoints only.
+	handleWithAuth := func(f errHandlerFunc, requireAuth bool) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			// Add CORS headers for dev work
 			if CORS() {
@@ -288,8 +314,20 @@ func (s *Server) Handler() http.Handler {
 				}
 			}
 
-			// Don't check for token in development mode
-			if !s.Dev {
+			// Reject cross-site requests early. The UI server binds to loopback
+			// with a random port; a hostile page must not be able to drive it
+			// via DNS rebinding / form posts even if it guesses the port.
+			if origin := r.Header.Get("Origin"); origin != "" {
+				if !s.isAllowedOrigin(origin) {
+					w.WriteHeader(http.StatusForbidden)
+					json.NewEncoder(w).Encode(map[string]string{"error": "禁止的来源"})
+					return
+				}
+			}
+
+			// Don't check for token in development mode or on explicitly
+			// open endpoints (health checks that expose no sensitive data).
+			if requireAuth && !s.Dev {
 				cookie, err := r.Cookie("token")
 				if err != nil {
 					w.WriteHeader(http.StatusForbidden)
@@ -297,7 +335,8 @@ func (s *Server) Handler() http.Handler {
 					return
 				}
 
-				if cookie.Value != s.Token {
+				// Constant-time comparison avoids leaking the token via timing.
+				if subtle.ConstantTimeCompare([]byte(cookie.Value), []byte(s.Token)) != 1 {
 					w.WriteHeader(http.StatusForbidden)
 					json.NewEncoder(w).Encode(map[string]string{"error": "需要 Token"})
 					return
@@ -354,6 +393,8 @@ func (s *Server) Handler() http.Handler {
 			}
 		})
 	}
+	// handle keeps the default: token required.
+	handle := func(f errHandlerFunc) http.Handler { return handleWithAuth(f, true) }
 
 	mux := http.NewServeMux()
 
@@ -395,16 +436,24 @@ func (s *Server) Handler() http.Handler {
 		}))
 	}
 
-	// Ollamax proxy endpoints
+	// Ollamax proxy endpoints. Go through the same auth wrapper as all other
+	// routes — previously these were mounted raw, letting any local process
+	// enumerate models / read account info without a token (audit 13 P1).
 	ollamaxProxy := s.ollamaxProxy()
-	mux.Handle("GET /api/tags", ollamaxProxy)
-	mux.Handle("POST /api/show", ollamaxProxy)
-	mux.Handle("GET /api/version", ollamaxProxy)
-	mux.Handle("GET /api/status", ollamaxProxy)
-	mux.Handle("HEAD /api/version", ollamaxProxy)
-	mux.Handle("POST /api/me", ollamaxProxy)
-	mux.Handle("POST /api/signout", ollamaxProxy)
-	mux.Handle("GET /api/experimental/model-recommendations", ollamaxProxy)
+	proxyHandler := func(w http.ResponseWriter, r *http.Request) error {
+		ollamaxProxy.ServeHTTP(w, r)
+		return nil
+	}
+	mux.Handle("GET /api/tags", handle(proxyHandler))
+	mux.Handle("POST /api/show", handle(proxyHandler))
+	mux.Handle("POST /api/me", handle(proxyHandler))
+	mux.Handle("POST /api/signout", handle(proxyHandler))
+	mux.Handle("GET /api/experimental/model-recommendations", handle(proxyHandler))
+	// Health checks expose no sensitive data and are used by the app to detect
+	// a running backend before it has a UI token, so keep them open.
+	mux.Handle("GET /api/version", handleWithAuth(proxyHandler, false))
+	mux.Handle("HEAD /api/version", handleWithAuth(proxyHandler, false))
+	mux.Handle("GET /api/status", handleWithAuth(proxyHandler, false))
 
 	// React app - catch all non-API routes and serve the React app
 	mux.Handle("GET /", s.appHandler())
