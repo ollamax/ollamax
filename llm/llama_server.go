@@ -195,6 +195,11 @@ type llamaServerRunner struct {
 	launch                  llamaServerLaunchConfig
 	output                  *memoryParsingWriter
 	mmprojOffloadOOMRetried bool
+	// usedEngineID is the engine plugin actually used for this runner. It is
+	// empty when we fell back to the bundled llama-server. Health reports must
+	// go to this ID only, otherwise a bundled failure would disable a healthy
+	// plugin (audit P0-5).
+	usedEngineID string
 
 	specialOnce sync.Once
 	special     *specialTokens
@@ -525,15 +530,20 @@ var (
 )
 
 // startLlamaServer spawns the upstream llama-server process with appropriate CLI flags.
-func startLlamaServer(launch llamaServerLaunchConfig, out io.Writer) (cmd *exec.Cmd, port int, err error) {
+// startLlamaServer returns the ID of the engine plugin actually used. It is
+// empty when the configured plugin could not be resolved and we fell back to
+// the bundled llama-server. Callers must report health only for the returned
+// ID, so a bundled-engine failure never disables a healthy plugin.
+func startLlamaServer(launch llamaServerLaunchConfig, out io.Writer) (cmd *exec.Cmd, port int, usedEngineID string, err error) {
 	exe, err := FindLlamaServer()
 	if err != nil {
-		return nil, 0, err
+		return nil, 0, "", err
 	}
 	if engineID := launch.config.EngineID; engineID != "" {
 		if engineExe, ok := engineplugins.Resolve(engineID); ok {
 			slog.Info("using engine plugin for model", "engine", engineID, "exe", engineExe)
 			exe = engineExe
+			usedEngineID = engineID
 		} else {
 			// A broken plugin never fails the request: fall back to the
 			// bundled llama-server so the main process keeps working.
@@ -631,15 +641,15 @@ func startLlamaServer(launch llamaServerLaunchConfig, out io.Writer) (cmd *exec.
 	slog.Debug("subprocess", "", filteredEnv(cmd.Env))
 
 	if err = cmd.Start(); err != nil {
-		return nil, 0, err
+		return nil, 0, "", err
 	}
 
 	if err = AddRunnerToJob(cmd.Process.Pid); err != nil {
 		_ = cmd.Process.Kill()
 		_ = cmd.Wait()
-		return nil, 0, fmt.Errorf("assign llama-server to runner job: %w", err)
+		return nil, 0, "", fmt.Errorf("assign llama-server to runner job: %w", err)
 	}
-	return cmd, port, nil
+	return cmd, port, usedEngineID, nil
 }
 
 // SetupLlamaServerCommandEnv configures the environment for a llama-server
@@ -1238,10 +1248,14 @@ func legacyEmbeddingsWereRaw(kv *gguf.Metadata) bool {
 }
 
 func (s *llamaServerRunner) startProcess() error {
-	cmd, port, err := startLlamaServer(s.launch, s.output)
+	cmd, port, usedEngineID, err := startLlamaServer(s.launch, s.output)
+	// Only charge failures to the engine that was actually started. If the
+	// plugin was unavailable and we fell back to bundled, usedEngineID is
+	// empty and no plugin is blamed (audit P0-5).
+	s.usedEngineID = usedEngineID
 	if err != nil {
-		if engineID := s.launch.config.EngineID; engineID != "" {
-			engineplugins.ReportFailure(engineID, err)
+		if usedEngineID != "" {
+			engineplugins.ReportFailure(usedEngineID, err)
 		}
 		return err
 	}
@@ -1289,7 +1303,9 @@ func imageTokenServerArgs(modelArch string) []string {
 func (s *llamaServerRunner) Load(ctx context.Context, systemInfo ml.SystemInfo, gpus []ml.DeviceInfo, _ bool) ([]ml.DeviceID, error) {
 	slog.Info("loading model via llama-server", "model", s.modelPath)
 
-	engineID := s.launch.config.EngineID
+	// Report only for the engine that was actually launched. This is empty
+	// when we fell back to the bundled llama-server.
+	engineID := s.usedEngineID
 	if err := s.WaitUntilRunning(ctx); err != nil {
 		if engineID != "" {
 			engineplugins.ReportFailure(engineID, err)
