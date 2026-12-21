@@ -22,8 +22,9 @@ import (
 )
 
 var (
-	errStalled = errors.New("download stalled")
-	errSlow    = errors.New("download too slow")
+	errStalled  = errors.New("download stalled")
+	errSlow     = errors.New("download too slow")
+	errDiskWrite = errors.New("blob write failed") // local disk/IO error; partial .tmp is untrustworthy
 )
 
 type downloader struct {
@@ -333,7 +334,14 @@ func (d *downloader) save(ctx context.Context, cancel context.CancelCauseFunc, b
 
 	n, err := d.copy(ctx, cancel, f, r, h)
 	if err != nil {
-		// Don't remove .tmp here — download() handles cleanup based on blob size
+		f.Close()
+		// A local write failure makes the partial .tmp untrustworthy (the
+		// bytes on disk may not match what the hash saw). Delete it so a
+		// later resume cannot adopt corrupt data. Network errors keep the
+		// .tmp for resume.
+		if errors.Is(err, errDiskWrite) {
+			os.Remove(tmp)
+		}
 		return existingSize + n, err
 	}
 	f.Close()
@@ -399,10 +407,24 @@ func (d *downloader) copy(ctx context.Context, cancel context.CancelCauseFunc, d
 		nr, err := src.Read(buf)
 		if nr > 0 {
 			lastRead.Store(time.Now().UnixNano())
-			dst.Write(buf[:nr])
-			h.Write(buf[:nr])
-			d.progress.add(int64(nr))
-			n.Add(int64(nr))
+			// Check write errors and short writes. A silent disk-full / I/O
+			// error would otherwise let a truncated .tmp pass the digest and
+			// size checks in save() and be committed as a valid blob.
+			nw, writeErr := dst.Write(buf[:nr])
+			if nw > 0 {
+				// Count and hash only what actually landed on disk.
+				d.progress.add(int64(nw))
+				n.Add(int64(nw))
+				if _, hashErr := h.Write(buf[:nw]); hashErr != nil {
+					return n.Load(), fmt.Errorf("%w: %v", errDiskWrite, hashErr)
+				}
+			}
+			if writeErr != nil {
+				return n.Load(), fmt.Errorf("%w: %v", errDiskWrite, writeErr)
+			}
+			if nw < nr {
+				return n.Load(), fmt.Errorf("%w: %w", errDiskWrite, io.ErrShortWrite)
+			}
 		}
 		if err == io.EOF {
 			return n.Load(), nil
