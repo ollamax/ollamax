@@ -1,0 +1,49 @@
+name: ollamax-ci
+
+# Minimal fork-owned CI gate. No upstream secrets, no release side-effects.
+# Verifies that the rebrand did not break the buildable/testable core.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ollamax-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  go-core:
+    name: Go core (vet + tests)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+      - name: gofmt (changed files only)
+        run: |
+          unformatted=$(gofmt -l $(git ls-files '*.go') || true)
+          if [ -n "$unformatted" ]; then
+            echo "::warning::gofmt needed on:"
+            echo "$unformatted"
+          fi
+      - name: go vet (core packages)
+        run: go vet ./envconfig/... ./format/... ./api/... ./modelstore/... ./engineplugins/... ./llm/... ./transfer/... ./types/...
+      - name: go test (core packages)
+        run: go test ./envconfig/... ./format/... ./api/... ./modelstore/... ./engineplugins/... ./llm/... ./transfer/... ./types/...
+
+  frontend:
+    name: Frontend (build)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: app/ui/app/package-lock.json
+      - run: npm ci
+        working-directory: app/ui/app
+      - run: npm run build
+        working-directory: app/ui/app
