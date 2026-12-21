@@ -108,8 +108,12 @@ func AllowedOrigins() (origins []string) {
 	return origins
 }
 
+var legacyModelsWarn sync.Once
+
 // Models returns the path to the models directory. Models directory can be configured via the OLLAMAX_MODELS environment variable.
-// Default is $HOME/.ollamax/models
+// Default is $HOME/.ollamax/models. If that directory does not exist but an
+// upstream $HOME/.ollama/models does, we keep using the old one so existing
+// models do not appear to vanish after upgrading (audit P1-3).
 func Models() string {
 	if s := Var("OLLAMAX_MODELS"); s != "" {
 		return s
@@ -120,7 +124,19 @@ func Models() string {
 		panic(err)
 	}
 
-	return filepath.Join(home, ".ollamax", "models")
+	newDir := filepath.Join(home, ".ollamax", "models")
+	if st, err := os.Stat(newDir); err == nil && st.IsDir() {
+		return newDir
+	}
+	legacyDir := filepath.Join(home, ".ollama", "models")
+	if st, err := os.Stat(legacyDir); err == nil && st.IsDir() {
+		legacyModelsWarn.Do(func() {
+			slog.Warn("using upstream model directory; set OLLAMAX_MODELS or move it to the new path",
+				"legacy", legacyDir, "new", newDir)
+		})
+		return legacyDir
+	}
+	return newDir
 }
 
 // KeepAlive returns the duration that models stay loaded in memory. KeepAlive can be configured via the OLLAMAX_KEEP_ALIVE environment variable.
@@ -386,9 +402,27 @@ func Values() map[string]string {
 	return vals
 }
 
-// Var returns an environment variable stripped of leading and trailing quotes or spaces
+var deprecatedEnvWarn sync.Once
+
+// Var returns an environment variable stripped of leading and trailing quotes or spaces.
+// Ollamax-specific OLLAMAX_* variables fall back to their upstream OLLAMA_*
+// names so existing configurations and third-party integrations keep working.
+// The new name always wins when both are set.
 func Var(key string) string {
-	return strings.Trim(strings.TrimSpace(os.Getenv(key)), "\"'")
+	if value := strings.Trim(strings.TrimSpace(os.Getenv(key)), "\"'"); value != "" {
+		return value
+	}
+	if strings.HasPrefix(key, "OLLAMAX_") {
+		legacy := "OLLAMA_" + strings.TrimPrefix(key, "OLLAMAX_")
+		if value := strings.Trim(strings.TrimSpace(os.Getenv(legacy)), "\"'"); value != "" {
+			deprecatedEnvWarn.Do(func() {
+				slog.Warn("upstream environment variable detected; OLLAMAX_* names are preferred",
+					"legacy", legacy, "new", key)
+			})
+			return value
+		}
+	}
+	return ""
 }
 
 // serverConfigData holds the parsed fields from ~/.ollamax/server.json.
