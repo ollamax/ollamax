@@ -12,8 +12,8 @@ import (
 )
 
 const (
-	modelUpgradeURL = "https://ollamax.com/upgrade"
-	modelCreditsURL = "https://ollamax.com/settings"
+	modelUpgradeURL = "https://ollama.com/upgrade"
+	modelCreditsURL = "https://ollama.com/settings"
 
 	accountCheckTimeout = 3 * time.Second
 )

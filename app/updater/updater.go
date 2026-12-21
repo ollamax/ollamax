@@ -30,7 +30,7 @@ import (
 )
 
 var (
-	UpdateCheckURLBase      = "https://ollamax.com/api/update"
+	UpdateCheckURLBase      = "https://ollama.com/api/update"
 	UpdateDownloaded        = false
 	UpdateCheckInterval     = 60 * 60 * time.Second
 	UpdateCheckInitialDelay = 3 * time.Second // 30 * time.Second

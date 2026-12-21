@@ -17,7 +17,7 @@ import (
 
 // TestLiveAppUpdate exercises the production update endpoint and downloads the
 // current OS update artifact. It is intentionally excluded from normal test
-// runs because it depends on ollamax.com and downloads a release artifact.
+// runs because it depends on ollama.com and downloads a release artifact.
 //
 // Run with:
 //

@@ -73,9 +73,9 @@ Add the cloud configuration block to `~/.factory/config.json`:
 }
 ```
 
-## Connecting to ollamax.com
+## Connecting to ollama.com
 
-1. Create an [API key](https://ollamax.com/settings/keys) from ollamax.com and export it as `OLLAMAX_API_KEY`.
+1. Create an [API key](https://ollama.com/settings/keys) from ollama.com and export it as `OLLAMAX_API_KEY`.
 2. Add the cloud configuration block to `~/.factory/config.json`:
 
    ```json
@@ -84,7 +84,7 @@ Add the cloud configuration block to `~/.factory/config.json`:
        {
          "model_display_name": "deepseek-v4.1-flash [Ollamax's cloud]",
          "model": "deepseek-v4.1-flash",
-         "base_url": "https://ollamax.com/v1/",
+         "base_url": "https://ollama.com/v1/",
          "api_key": "OLLAMAX_API_KEY",
          "provider": "generic-chat-completion-api",
          "max_tokens": 128000

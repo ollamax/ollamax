@@ -7,7 +7,7 @@ title: Linux
 To install Ollama, run the following command:
 
 ```shell
-curl -fsSL https://ollamax.com/install.sh | sh
+curl -fsSL https://ollama.com/install.sh | sh
 ```
 
 ## Manual install
@@ -20,7 +20,7 @@ curl -fsSL https://ollamax.com/install.sh | sh
 Download and extract the package:
 
 ```shell
-curl -fsSL https://ollamax.com/download/ollamax-linux-amd64.tar.zst \
+curl -fsSL https://ollama.com/download/ollamax-linux-amd64.tar.zst \
     | sudo tar x -C /usr
 ```
 
@@ -41,7 +41,7 @@ ollamax -v
 If you have an AMD GPU, also download and extract the additional ROCm package:
 
 ```shell
-curl -fsSL https://ollamax.com/download/ollamax-linux-amd64-rocm.tar.zst \
+curl -fsSL https://ollama.com/download/ollamax-linux-amd64-rocm.tar.zst \
     | sudo tar x -C /usr
 ```
 
@@ -50,7 +50,7 @@ curl -fsSL https://ollamax.com/download/ollamax-linux-amd64-rocm.tar.zst \
 Download and extract the ARM64-specific package:
 
 ```shell
-curl -fsSL https://ollamax.com/download/ollamax-linux-arm64.tar.zst \
+curl -fsSL https://ollama.com/download/ollamax-linux-arm64.tar.zst \
     | sudo tar x -C /usr
 ```
 
@@ -140,13 +140,13 @@ Environment="OLLAMAX_DEBUG=1"
 Update Ollamax by running the install script again:
 
 ```shell
-curl -fsSL https://ollamax.com/install.sh | sh
+curl -fsSL https://ollama.com/install.sh | sh
 ```
 
 Or by re-downloading Ollamax:
 
 ```shell
-curl -fsSL https://ollamax.com/download/ollamax-linux-amd64.tar.zst \
+curl -fsSL https://ollama.com/download/ollamax-linux-amd64.tar.zst \
     | sudo tar x -C /usr
 ```
 
@@ -157,7 +157,7 @@ Use `OLLAMAX_VERSION` environment variable with the install script to install a 
 For example:
 
 ```shell
-curl -fsSL https://ollamax.com/install.sh | OLLAMAX_VERSION=0.5.7 sh
+curl -fsSL https://ollama.com/install.sh | OLLAMAX_VERSION=0.5.7 sh
 ```
 
 ## Viewing logs

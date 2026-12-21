@@ -10,4 +10,4 @@ export const OLLAMAX_HOST = import.meta.env.DEV
   : window.location.origin;
 
 export const OLLAMAX_DOT_COM =
-  import.meta.env.VITE_OLLAMAX_DOT_COM_URL || "https://ollamax.com";
+  import.meta.env.VITE_OLLAMAX_DOT_COM_URL || "https://ollama.com";

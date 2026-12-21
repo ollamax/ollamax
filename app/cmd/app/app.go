@@ -477,10 +477,10 @@ func handleConnectURLScheme() {
 		return
 	}
 
-	connectURL, err := auth.BuildConnectURL("https://ollamax.com")
+	connectURL, err := auth.BuildConnectURL("https://ollama.com")
 	if err != nil {
 		slog.Error("failed to build connect URL", "error", err)
-		openInBrowser("https://ollamax.com/connect")
+		openInBrowser("https://ollama.com/connect")
 		return
 	}
 

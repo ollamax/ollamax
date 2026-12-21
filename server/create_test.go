@@ -175,15 +175,15 @@ func TestRemoteURL(t *testing.T) {
 			hasError: false,
 		},
 		{
-			name:     "ollamax.com special case",
-			input:    "ollamax.com",
-			expected: "https://ollamax.com:443",
+			name:     "ollama.com special case",
+			input:    "ollama.com",
+			expected: "https://ollama.com:443",
 			hasError: false,
 		},
 		{
-			name:     "http ollamax.com special case",
-			input:    "http://ollamax.com",
-			expected: "https://ollamax.com:443",
+			name:     "http ollama.com special case",
+			input:    "http://ollama.com",
+			expected: "https://ollama.com:443",
 			hasError: false,
 		},
 		{
@@ -253,7 +253,7 @@ func TestRemoteURL_Idempotent(t *testing.T) {
 		"/foo/bar",
 		"example.com",
 		"https://example.com:8080/path",
-		"ollamax.com",
+		"ollama.com",
 		"http://localhost:11434",
 	}
 

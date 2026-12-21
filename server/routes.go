@@ -56,7 +56,7 @@ import (
 	"github.com/ollamax/ollamax/version"
 )
 
-const signinURLStr = "https://ollamax.com/connect?name=%s&key=%s"
+const signinURLStr = "https://ollama.com/connect?name=%s&key=%s"
 
 const (
 	cloudErrRemoteInferenceUnavailable    = "remote model is unavailable"
@@ -2789,7 +2789,7 @@ func (s *Server) webExperimentalProxyHandler(c *gin.Context, proxyPath, disabled
 
 func (s *Server) WhoamiHandler(c *gin.Context) {
 	// todo allow other hosts
-	u, err := url.Parse("https://ollamax.com")
+	u, err := url.Parse("https://ollama.com")
 	if err != nil {
 		slog.Error(err.Error())
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "URL parse error"})
@@ -2852,7 +2852,7 @@ func (s *Server) SignoutHandler(c *gin.Context) {
 	encKey := base64.RawURLEncoding.EncodeToString([]byte(pubKey))
 
 	// todo allow other hosts
-	u, err := url.Parse("https://ollamax.com")
+	u, err := url.Parse("https://ollama.com")
 	if err != nil {
 		slog.Error(err.Error())
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "URL parse error"})

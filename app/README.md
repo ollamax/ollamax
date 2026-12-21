@@ -2,8 +2,8 @@
 
 ## Download
 
-- [macOS](https://ollamax.com/download/Ollamax.dmg)
-- [Windows](https://ollamax.com/download/OllamaxSetup.exe)
+- [macOS](https://ollama.com/download/Ollamax.dmg)
+- [Windows](https://ollama.com/download/OllamaxSetup.exe)
 
 ## Development
 

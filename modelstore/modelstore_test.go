@@ -37,3 +37,26 @@ func TestQuant(t *testing.T) {
 		}
 	}
 }
+
+func TestStartRejectsPathTraversal(t *testing.T) {
+	m := NewManager()
+	root := t.TempDir()
+	cases := []struct {
+		repo  string
+		quant string
+		files []string
+	}{
+		{"../../escape/model", "Q4_K_M", []string{"model.gguf"}},
+		{"owner/model", "../../../../tmp/pwn", []string{"model.gguf"}},
+		{"owner/../../model", "Q4_K_M", []string{"model.gguf"}},
+		{"owner/model", "Q4_K_M", []string{"../../etc/passwd"}},
+	}
+	for _, c := range cases {
+		if _, err := m.Start(c.repo, c.files, c.quant, 1, root, "ollamax"); err == nil {
+			t.Errorf("Start(%q, %q, %q) should reject traversal", c.repo, c.quant, c.files)
+		}
+	}
+	if _, err := m.Start("owner/model", []string{"model.gguf"}, "Q4_K_M", 1, root, "/nonexistent/ollamax"); err != nil {
+		t.Errorf("valid Start failed: %v", err)
+	}
+}

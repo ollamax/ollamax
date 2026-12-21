@@ -10,7 +10,7 @@
   "logo": {
     "light": "/images/logo.png",
     "dark": "/images/logo-dark.png",
-    "href": "https://ollamax.com"
+    "href": "https://ollama.com"
   },
   "theme": "maple",
   "background": {
@@ -40,13 +40,13 @@
     "links": [
       {
         "label": "Sign in",
-        "href": "https://ollamax.com/signin"
+        "href": "https://ollama.com/signin"
       }
     ],
     "primary": {
       "type": "button",
       "label": "Download",
-      "href": "https://ollamax.com/download"
+      "href": "https://ollama.com/download"
     }
   },
   "api": {

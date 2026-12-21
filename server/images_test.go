@@ -1447,7 +1447,7 @@ func TestPullManifestRedirectPolicy(t *testing.T) {
 	}{
 		{name: "hf to cdn sibling", origin: "hf.co", target: "us.aws.cdn.hf.co", allowed: true},
 		{name: "hf to huggingface", origin: "hf.co", target: "huggingface.co", allowed: true},
-		{name: "ollamax registry to cdn", origin: "registry.ollamax.ai", target: "cdn.ollamax.com", allowed: true},
+		{name: "ollamax registry to cdn", origin: "registry.ollamax.ai", target: "cdn.ollama.com", allowed: true},
 		{name: "public third party", origin: "hf.co", target: "93.184.216.34", allowed: false},
 		{name: "other registry cross-host", origin: "registry.example.com", target: "cdn.example.com", allowed: false},
 	} {

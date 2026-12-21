@@ -146,7 +146,7 @@ jobs:
           GITHUB__AGENT_LOGIN: '${{ steps.agent-token.outputs.app-slug }}[bot]'
           GITHUB_EVENT_PATH: ${{ steps.gate.outputs.event_path || github.event_path }}
           OPENAI__KEY: ${{ secrets.OLLAMAX_CODE_REVIEW }}
-          OPENAI__API_BASE: https://ollamax.com/v1
+          OPENAI__API_BASE: https://ollama.com/v1
           CONFIG__MODEL: openai/kimi-k3.1-pro
           CONFIG__FALLBACK_MODELS: '["openai/glm-5.3"]'
           CONFIG__CUSTOM_MODEL_MAX_TOKENS: '131072'
@@ -164,4 +164,4 @@ jobs:
           LITELLM__ENABLE_CALLBACKS: 'false'
           LITELLM__CUSTOM_LLM_PROVIDER: openai
           LITELLM__FORCE_STREAMING_CUSTOM_LLM_PROVIDER: openai
-          LITELLM__FORCE_STREAMING_API_BASE_SUBSTRINGS: '["ollamax.com"]'
+          LITELLM__FORCE_STREAMING_API_BASE_SUBSTRINGS: '["ollama.com"]'

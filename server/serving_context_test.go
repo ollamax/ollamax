@@ -46,7 +46,7 @@ func TestLocalServingContextLength(t *testing.T) {
 			if got := s.localServingContextLength(m, opts); got != tt.want {
 				t.Fatalf("serving context = %d, want %d", got, tt.want)
 			}
-			m.Config.RemoteHost = "https://ollamax.com"
+			m.Config.RemoteHost = "https://ollama.com"
 			if got := s.localServingContextLength(m, opts); got != 0 {
 				t.Fatalf("remote context = %d, want unknown", got)
 			}

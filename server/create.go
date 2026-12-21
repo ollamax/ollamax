@@ -635,8 +635,8 @@ func remoteURL(raw string) (string, error) {
 		raw = "http://" + raw
 	}
 
-	if raw == "ollamax.com" || raw == "http://ollamax.com" {
-		raw = "https://ollamax.com:443"
+	if raw == "ollama.com" || raw == "http://ollama.com" {
+		raw = "https://ollama.com:443"
 	}
 
 	u, err := url.Parse(raw)

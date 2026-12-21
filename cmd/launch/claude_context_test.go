@@ -35,7 +35,7 @@ func TestClaudeResolveServingContext(t *testing.T) {
 		{name: "old server default is not model capacity", body: `{"context_length":65536,"model_info":{"gemma4.context_length":262144}}`},
 		{name: "negative serving limit", body: `{"serving_context_length":-1}`},
 		{name: "contradicts architecture maximum", body: `{"serving_context_length":524288,"model_info":{"gemma4.context_length":262144}}`},
-		{name: "remote alias", body: `{"serving_context_length":65536,"remote_host":"https://ollamax.com","remote_model":"remote"}`},
+		{name: "remote alias", body: `{"serving_context_length":65536,"remote_host":"https://ollama.com","remote_model":"remote"}`},
 		{name: "missing model", status: http.StatusNotFound, body: `{"error":"not found"}`},
 	} {
 		t.Run(tt.name, func(t *testing.T) {

@@ -112,10 +112,10 @@ func TestDoFollowUpChatPreservesHTTPErrorTypes(t *testing.T) {
 		{
 			name:   "authorization",
 			status: http.StatusUnauthorized,
-			body:   `{"error":"unauthorized","signin_url":"https://ollamax.com/signin/followup"}`,
+			body:   `{"error":"unauthorized","signin_url":"https://ollama.com/signin/followup"}`,
 			check: func(t *testing.T, err error) {
 				var authorizationError api.AuthorizationError
-				if !errors.As(err, &authorizationError) || authorizationError.SigninURL != "https://ollamax.com/signin/followup" {
+				if !errors.As(err, &authorizationError) || authorizationError.SigninURL != "https://ollama.com/signin/followup" {
 					t.Fatalf("error = %#v, want AuthorizationError with sign-in URL", err)
 				}
 			},

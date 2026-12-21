@@ -146,9 +146,9 @@ func TestClaudeEndpointRequestsSignCompleteRequestURI(t *testing.T) {
 	})
 
 	for _, endpoint := range []string{
-		"https://ollamax.com/api/experimental/model-recommendations?app=claude-desktop",
-		"https://ollamax.com/api/tags",
-		"https://ollamax.com/download-app?app=claude-desktop&type=mac-zip",
+		"https://ollama.com/api/experimental/model-recommendations?app=claude-desktop",
+		"https://ollama.com/api/tags",
+		"https://ollama.com/download-app?app=claude-desktop&type=mac-zip",
 	} {
 		var challenge string
 		signOllamaxData = func(_ context.Context, data []byte) (string, error) {
@@ -2402,7 +2402,7 @@ func TestClaudeLocalModels(t *testing.T) {
 			{Name: "qwen3.8:27b-mlx", Model: "qwen3.8:27b-mlx"},
 			{Name: "alias:latest", Model: "original:latest"},
 			{Name: "remote-model:latest", Model: "remote-model:latest", RemoteModel: "upstream/model"},
-			{Name: "remote-host:latest", Model: "remote-host:latest", RemoteHost: "https://ollamax.com"},
+			{Name: "remote-host:latest", Model: "remote-host:latest", RemoteHost: "https://ollama.com"},
 			{Name: "cloud-source:cloud", Model: "cloud-source:cloud"},
 			{Name: "legacy-cloud:31b-cloud", Model: "legacy-cloud:31b-cloud"},
 		}}, nil

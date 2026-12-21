@@ -7,14 +7,14 @@ Connect OpenAI clients to Ollamax. Ollamax supports a subset of the [OpenAI API]
 
 ## Direct cloud access
 
-Set your [API key](https://ollamax.com/settings/keys) in `OLLAMAX_API_KEY`. Install the client with `pip install openai`. No Ollamax installation required.
+Set your [API key](https://ollama.com/settings/keys) in `OLLAMAX_API_KEY`. Install the client with `pip install openai`. No Ollamax installation required.
 
 ```python
 import os
 from openai import OpenAI
 
 client = OpenAI(
-    base_url="https://ollamax.com/v1",
+    base_url="https://ollama.com/v1",
     api_key=os.environ["OLLAMAX_API_KEY"],
 )
 
@@ -35,7 +35,7 @@ response = client.responses.create(
 print(response.output_text)
 ```
 
-Choose a [cloud model](https://ollamax.com/search?c=cloud). When web search is available to your account, include `{"type":"web_search"}` in `tools` to use built-in web search with `/v1/responses`. The cloud API does not support stateful Responses or custom/freeform tool-call replay.
+Choose a [cloud model](https://ollama.com/search?c=cloud). When web search is available to your account, include `{"type":"web_search"}` in `tools` to use built-in web search with `/v1/responses`. The cloud API does not support stateful Responses or custom/freeform tool-call replay.
 
 ## Local server usage
 
@@ -421,7 +421,7 @@ For local inference, download a model before using it:
 ollamax pull llama3.2
 ```
 
-Direct cloud requests use the identifiers from `https://ollamax.com/api/tags` and do not require a pull. Through a signed-in local server, select a cloud model such as `gemma4:cloud`.
+Direct cloud requests use the identifiers from `https://ollama.com/api/tags` and do not require a pull. Through a signed-in local server, select a cloud model such as `gemma4:cloud`.
 
 ### Default model names on a local server
 

@@ -6,7 +6,7 @@ Use Ollamax's API to build applications with cloud or local models.
 
 ## Get started
 
-Call cloud models with an [API key](https://ollamax.com/settings/keys). No Ollamax installation required. Start with the [API quickstart](/quickstart#build-an-application).
+Call cloud models with an [API key](https://ollama.com/settings/keys). No Ollamax installation required. Start with the [API quickstart](/quickstart#build-an-application).
 
 To run models on your computer, [install Ollamax and run a local model](/quickstart#run-a-model-locally).
 
@@ -14,9 +14,9 @@ To run models on your computer, [install Ollamax and run a local model](/quickst
 
 | API | Direct cloud access | Local Ollamax server |
 | --- | --- | --- |
-| Ollama | `https://ollamax.com/api` | `http://localhost:11434/api` |
-| OpenAI compatibility | `https://ollamax.com/v1` | `http://localhost:11434/v1` |
-| Anthropic client base URL | `https://ollamax.com` | `http://localhost:11434` |
+| Ollama | `https://ollama.com/api` | `http://localhost:11434/api` |
+| OpenAI compatibility | `https://ollama.com/v1` | `http://localhost:11434/v1` |
+| Anthropic client base URL | `https://ollama.com` | `http://localhost:11434` |
 
 The Anthropic client appends `/v1/messages` to its base URL.
 
@@ -26,10 +26,10 @@ Creating or deleting models requires a local Ollamax server. For supported API f
 
 ## Ollamax API example
 
-Set `OLLAMAX_API_KEY` to your [API key](https://ollamax.com/settings/keys), then call a cloud model:
+Set `OLLAMAX_API_KEY` to your [API key](https://ollama.com/settings/keys), then call a cloud model:
 
 ```shell
-curl https://ollamax.com/api/chat \
+curl https://ollama.com/api/chat \
   -H "Authorization: Bearer $OLLAMAX_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{
@@ -48,7 +48,7 @@ Use Ollamax's official libraries with either a local server or the hosted API:
 - [Python](https://github.com/ollamax/ollamax-python)
 - [JavaScript](https://github.com/ollamax/ollamax-js)
 
-For direct cloud access, set the host to `https://ollamax.com` and supply your API key in the `Authorization: Bearer` header.
+For direct cloud access, set the host to `https://ollama.com` and supply your API key in the `Authorization: Bearer` header.
 
 Browse [community libraries](https://github.com/ollamax/ollamax?tab=readme-ov-file#libraries--sdks).
 

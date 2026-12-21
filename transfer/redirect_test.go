@@ -520,25 +520,25 @@ func TestValidateRedirectTargetDefaultRegistryHostsSkipLocalDNS(t *testing.T) {
 	// must not relax checks for any other hostname, nor for IP literals.
 	for _, raw := range []string{
 		"https://dd20bb891979d25aebc8bec07b2b3bbc.r2.cloudflarestorage.com/x",
-		"https://registry.ollamax.com/x",
-		"https://ollamax.com/x",
+		"https://registry.ollama.com/x",
+		"https://ollama.com/x",
 		"https://cas-bridge.xethub.hf.co/x",
 	} {
 		u, _ := url.Parse(raw)
-		if err := ValidateRedirectTarget(t.Context(), u, "https://registry.ollamax.com", false); err != nil {
+		if err := ValidateRedirectTarget(t.Context(), u, "https://registry.ollama.com", false); err != nil {
 			t.Errorf("%s: unexpected rejection: %v", raw, err)
 		}
 	}
 
 	// A lookalike host that merely ends in the same string is not allowed.
-	lookalike, _ := url.Parse("https://evilregistryollamax.com/x")
-	if err := ValidateRedirectTarget(t.Context(), lookalike, "https://registry.ollamax.com", false); err == nil {
+	lookalike, _ := url.Parse("https://evilregistryollama.com/x")
+	if err := ValidateRedirectTarget(t.Context(), lookalike, "https://registry.ollama.com", false); err == nil {
 		t.Error("lookalike host allowed without DNS resolution")
 	}
 
 	// An unrecognized hostname still fails closed with no local DNS answer.
 	other, _ := url.Parse("https://no-such-host.invalid/x")
-	if err := ValidateRedirectTarget(t.Context(), other, "https://registry.ollamax.com", false); err == nil {
+	if err := ValidateRedirectTarget(t.Context(), other, "https://registry.ollama.com", false); err == nil {
 		t.Error("unrecognized host allowed without DNS resolution")
 	}
 }

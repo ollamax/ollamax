@@ -485,7 +485,7 @@ export default function Settings() {
                             className="px-3 py-2 text-sm font-medium bg-black/90 backdrop-blur-sm text-white rounded-lg border border-white/10 shadow-2xl transition-all duration-300 ease-out relative overflow-hidden group"
                             onClick={() =>
                               window.open(
-                                "https://ollamax.com/upgrade",
+                                "https://ollama.com/upgrade",
                                 "_blank",
                               )
                             }
@@ -502,7 +502,7 @@ export default function Settings() {
                           color="white"
                           className="px-3 py-2 text-sm"
                           onClick={() =>
-                            window.open("https://ollamax.com/settings", "_blank")
+                            window.open("https://ollama.com/settings", "_blank")
                           }
                         >
                           {t("管理")}</Button>

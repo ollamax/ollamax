@@ -20,7 +20,7 @@ import (
 	"github.com/ollamax/ollamax/format"
 )
 
-const modelRecommendationsURL = "https://ollamax.com/api/experimental/model-recommendations"
+const modelRecommendationsURL = "https://ollama.com/api/experimental/model-recommendations"
 
 var (
 	modelRecommendationsRefreshInterval     = 4 * time.Hour

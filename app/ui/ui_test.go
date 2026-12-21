@@ -487,14 +487,14 @@ func TestGetErrorServerResponse(t *testing.T) {
 		{
 			name:      "model not included in free usage",
 			status:    http.StatusPaymentRequired,
-			message:   "this model is not included in your free usage, add usage credits to pay as you go: https://ollamax.com/settings or upgrade for included usage: https://ollamax.com/upgrade",
-			wantError: "This model is not included in your free usage. Upgrade your plan: https://ollamax.com/upgrade or add usage credits to pay as you go: https://ollamax.com/settings",
+			message:   "this model is not included in your free usage, add usage credits to pay as you go: https://ollama.com/settings or upgrade for included usage: https://ollama.com/upgrade",
+			wantError: "This model is not included in your free usage. Upgrade your plan: https://ollama.com/upgrade or add usage credits to pay as you go: https://ollama.com/settings",
 		},
 		{
 			name:      "model not included in free usage with reference",
 			status:    http.StatusPaymentRequired,
-			message:   "this model is not included in your free usage, add usage credits to pay as you go: https://ollamax.com/settings or upgrade for included usage: https://ollamax.com/upgrade (ref: test-request)",
-			wantError: "This model is not included in your free usage. Upgrade your plan: https://ollamax.com/upgrade or add usage credits to pay as you go: https://ollamax.com/settings",
+			message:   "this model is not included in your free usage, add usage credits to pay as you go: https://ollama.com/settings or upgrade for included usage: https://ollama.com/upgrade (ref: test-request)",
+			wantError: "This model is not included in your free usage. Upgrade your plan: https://ollama.com/upgrade or add usage credits to pay as you go: https://ollama.com/settings",
 		},
 		{
 			name:    "free usage text in an unrelated error",
@@ -504,12 +504,12 @@ func TestGetErrorServerResponse(t *testing.T) {
 		{
 			name:    "empty usage credit balance",
 			status:  http.StatusPaymentRequired,
-			message: "this model uses usage credits only (not included plan usage) and your usage credit balance is empty, add usage credits or turn on auto reload at https://ollamax.com/settings",
+			message: "this model uses usage credits only (not included plan usage) and your usage credit balance is empty, add usage credits or turn on auto reload at https://ollama.com/settings",
 		},
 		{
 			name:    "credit auto reload payment failed",
 			status:  http.StatusPaymentRequired,
-			message: "usage credits auto reload payment failed, update your payment method or add usage credits at https://ollamax.com/settings",
+			message: "usage credits auto reload payment failed, update your payment method or add usage credits at https://ollama.com/settings",
 		},
 		{
 			name:    "usage limit",
@@ -589,7 +589,7 @@ func TestUserAgent(t *testing.T) {
 	req := httptest.NewRequest("GET", "/", nil)
 	req.Header.Set("User-Agent", ua)
 
-	// This is a copy of the logic ollamax.com uses to parse the user agent
+	// This is a copy of the logic ollama.com uses to parse the user agent
 	clientInfoFromRequest := func(r *http.Request) struct {
 		Product    string
 		Version    string
@@ -707,7 +707,7 @@ func TestUserAgentTransport(t *testing.T) {
 }
 
 func TestGetCloudModels(t *testing.T) {
-	t.Run("does not call ollamax.com when cloud is disabled", func(t *testing.T) {
+	t.Run("does not call ollama.com when cloud is disabled", func(t *testing.T) {
 		t.Setenv("HOME", t.TempDir())
 		t.Setenv("OLLAMAX_NO_CLOUD", "1")
 		testStore := &store.Store{DBPath: filepath.Join(t.TempDir(), "db.sqlite")}

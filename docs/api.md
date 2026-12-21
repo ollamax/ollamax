@@ -1,6 +1,6 @@
 # API
 
-> Note: Ollamax's API docs are moving to https://docs.ollamax.com/api
+> Note: Ollamax's API docs are moving to https://docs.ollama.com/api
 
 ## Endpoints
 
@@ -520,7 +520,7 @@ Tool calling is supported by providing a list of tools in the `tools` parameter.
 
 Models can also explain the result of the tool call in the response. See the [Chat request (With history, with tools)](#chat-request-with-history-with-tools) example below.
 
-[See models with tool calling capabilities](https://ollamax.com/search?c=tool).
+[See models with tool calling capabilities](https://ollama.com/search?c=tool).
 
 ### Structured outputs
 
@@ -1307,7 +1307,7 @@ A stream of JSON objects is returned:
 HEAD /api/blobs/:digest
 ```
 
-Ensures that the file blob (Binary Large Object) used with create a model exists on the server. This checks your Ollamax server and not ollamax.com.
+Ensures that the file blob (Binary Large Object) used with create a model exists on the server. This checks your Ollamax server and not ollama.com.
 
 ### Query Parameters
 

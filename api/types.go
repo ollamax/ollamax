@@ -65,7 +65,7 @@ type ImageData []byte
 // reasonable defaults for basic uses.
 type GenerateRequest struct {
 	// Model is the model name; it should be a name familiar to Ollamax from
-	// the library at https://ollamax.com/library
+	// the library at https://ollama.com/library
 	Model string `json:"model"`
 
 	// Runner selects a runner variant from a manifest list.

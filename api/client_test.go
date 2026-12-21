@@ -558,7 +558,7 @@ func TestClientWebSearchExperimentalUsesLocalRoute(t *testing.T) {
 			t.Fatal(err)
 		}
 		if err := json.NewEncoder(w).Encode(WebSearchResponse{
-			Results: []WebSearchResult{{Title: "Ollamax", URL: "https://ollamax.com", Content: "models"}},
+			Results: []WebSearchResult{{Title: "Ollamax", URL: "https://ollama.com", Content: "models"}},
 		}); err != nil {
 			t.Fatal(err)
 		}
@@ -594,14 +594,14 @@ func TestClientWebSearchExperimentalErrors(t *testing.T) {
 		{
 			name:   "unauthorized retains sign in URL",
 			status: http.StatusUnauthorized,
-			body:   `{"error":"unauthorized","signin_url":"https://ollamax.com/signin/example"}`,
+			body:   `{"error":"unauthorized","signin_url":"https://ollama.com/signin/example"}`,
 			assertError: func(t *testing.T, err error) {
 				t.Helper()
 				var authErr AuthorizationError
 				if !errors.As(err, &authErr) {
 					t.Fatalf("error = %T, want AuthorizationError", err)
 				}
-				if authErr.StatusCode != http.StatusUnauthorized || authErr.SigninURL != "https://ollamax.com/signin/example" {
+				if authErr.StatusCode != http.StatusUnauthorized || authErr.SigninURL != "https://ollama.com/signin/example" {
 					t.Fatalf("authorization error = %#v", authErr)
 				}
 			},
@@ -655,7 +655,7 @@ func TestClientWebFetchExperimentalUsesLocalRoute(t *testing.T) {
 		if err := json.NewEncoder(w).Encode(WebFetchResponse{
 			Title:   "Ollamax",
 			Content: "models",
-			Links:   []string{"https://ollamax.com/library"},
+			Links:   []string{"https://ollama.com/library"},
 		}); err != nil {
 			t.Fatal(err)
 		}
@@ -663,7 +663,7 @@ func TestClientWebFetchExperimentalUsesLocalRoute(t *testing.T) {
 	defer ts.Close()
 
 	client := NewClient(&url.URL{Scheme: "http", Host: ts.Listener.Addr().String()}, http.DefaultClient)
-	resp, err := client.WebFetchExperimental(t.Context(), &WebFetchRequest{URL: "https://ollamax.com"})
+	resp, err := client.WebFetchExperimental(t.Context(), &WebFetchRequest{URL: "https://ollama.com"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -673,7 +673,7 @@ func TestClientWebFetchExperimentalUsesLocalRoute(t *testing.T) {
 	if gotPath != "/api/experimental/web_fetch" {
 		t.Fatalf("path = %q, want /api/experimental/web_fetch", gotPath)
 	}
-	if gotRequest.URL != "https://ollamax.com" {
+	if gotRequest.URL != "https://ollama.com" {
 		t.Fatalf("request = %#v", gotRequest)
 	}
 	if resp.Title != "Ollamax" || resp.Content != "models" {

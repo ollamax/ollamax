@@ -7,7 +7,7 @@ openapi: /openapi.yaml GET /api/usage
 <RequestExample>
 
 ```shell Request
-curl 'https://ollamax.com/api/usage?range=24h' \
+curl 'https://ollama.com/api/usage?range=24h' \
   -H "Authorization: Bearer $OLLAMAX_API_KEY"
 ```
 
@@ -97,7 +97,7 @@ All timestamps are in UTC. Each `from` is inclusive and each `until` is exclusiv
 Add `group_by=model` to see usage by model:
 
 ```shell
-curl 'https://ollamax.com/api/usage?range=7d&group_by=model' \
+curl 'https://ollama.com/api/usage?range=7d&group_by=model' \
   -H "Authorization: Bearer $OLLAMAX_API_KEY"
 ```
 
@@ -258,7 +258,7 @@ By default, everyone sees their own usage (`scope=self`).
 Team admins can use `scope=team` to see usage for the whole team:
 
 ```shell
-curl 'https://ollamax.com/api/usage?range=7d&scope=team' \
+curl 'https://ollama.com/api/usage?range=7d&scope=team' \
   -H "Authorization: Bearer $OLLAMAX_API_KEY"
 ```
 

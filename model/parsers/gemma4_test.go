@@ -251,13 +251,13 @@ func TestGemma4Parser(t *testing.T) {
 		},
 		{
 			name:  "tool_call_exec_with_embedded_quoted_url",
-			input: `<|tool_call>call:exec{command:<|"|>fetch "https://ollamax.com/library/gemma4" --extract<|"|>}<tool_call|>`,
+			input: `<|tool_call>call:exec{command:<|"|>fetch "https://ollama.com/library/gemma4" --extract<|"|>}<tool_call|>`,
 			expectedToolCalls: []api.ToolCall{
 				{
 					Function: api.ToolCallFunction{
 						Name: "exec",
 						Arguments: testArgs(map[string]any{
-							"command": `fetch "https://ollamax.com/library/gemma4" --extract`,
+							"command": `fetch "https://ollama.com/library/gemma4" --extract`,
 						}),
 					},
 				},

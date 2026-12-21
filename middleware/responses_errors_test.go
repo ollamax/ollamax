@@ -55,7 +55,7 @@ func assertResponsesAuthenticationError(t *testing.T, body string, stream bool, 
 
 func TestResponsesMiddlewareNativeAuthenticationErrors(t *testing.T) {
 	gin.SetMode(gin.TestMode)
-	const signinURL = "https://ollamax.com/connect?key=synthetic-secret"
+	const signinURL = "https://ollama.com/connect?key=synthetic-secret"
 	for _, test := range []struct {
 		name                            string
 		stream, webSearch, afterContent bool

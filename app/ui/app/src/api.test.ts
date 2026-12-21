@@ -151,7 +151,7 @@ describe("fetchConnectUrl", () => {
         new Response(
           JSON.stringify({
             signin_url:
-              "https://ollamax.com/connect?name=MacBook&key=public-key",
+              "https://ollama.com/connect?name=MacBook&key=public-key",
           }),
           { status: 401 },
         ),
@@ -159,7 +159,7 @@ describe("fetchConnectUrl", () => {
     );
 
     await expect(fetchConnectUrl()).resolves.toBe(
-      "https://ollamax.com/connect?name=MacBook&key=public-key&launch=true",
+      "https://ollama.com/connect?name=MacBook&key=public-key&launch=true",
     );
   });
 });
@@ -225,7 +225,7 @@ describe("getClaudeDesktopAvailableModels", () => {
         {
           name: "remote-placeholder",
           digest: "remote",
-          remote_host: "https://ollamax.com",
+          remote_host: "https://ollama.com",
         },
       ],
     });

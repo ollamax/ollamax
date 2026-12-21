@@ -415,17 +415,17 @@ describe("Onboarding", () => {
   it("opens the device connection flow without relaunching the app", () => {
     expect(
       onboardingConnectUrl(
-        "https://ollamax.com/connect?name=MacBook&key=public-key&launch=true",
+        "https://ollama.com/connect?name=MacBook&key=public-key&launch=true",
         "signin",
       ),
-    ).toBe("https://ollamax.com/connect?name=MacBook&key=public-key");
+    ).toBe("https://ollama.com/connect?name=MacBook&key=public-key");
     expect(
       onboardingConnectUrl(
-        "https://ollamax.com/connect?name=MacBook&key=public-key",
+        "https://ollama.com/connect?name=MacBook&key=public-key",
         "signup",
       ),
     ).toBe(
-      "https://ollamax.com/connect?name=MacBook&key=public-key&signup=true",
+      "https://ollama.com/connect?name=MacBook&key=public-key&signup=true",
     );
   });
 

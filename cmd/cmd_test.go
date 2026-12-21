@@ -1327,7 +1327,7 @@ func TestSigninHandlerBrowser(t *testing.T) {
 		t.Skip("Linux browser selection depends on the display environment")
 	}
 
-	const signinURL = "https://ollamax.com/connect?name=test&key=example"
+	const signinURL = "https://ollama.com/connect?name=test&key=example"
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusUnauthorized)
 		json.NewEncoder(w).Encode(map[string]string{"error": "unauthorized", "signin_url": signinURL})
@@ -1390,7 +1390,7 @@ func TestRunHandler_CloudAuthErrorOnShow_PrintsSigninMessage(t *testing.T) {
 			w.WriteHeader(http.StatusUnauthorized)
 			if err := json.NewEncoder(w).Encode(map[string]string{
 				"error":      "unauthorized",
-				"signin_url": "https://ollamax.com/signin",
+				"signin_url": "https://ollama.com/signin",
 			}); err != nil {
 				http.Error(w, err.Error(), http.StatusInternalServerError)
 			}
@@ -1439,7 +1439,7 @@ func TestRunHandler_CloudAuthErrorOnShow_PrintsSigninMessage(t *testing.T) {
 		t.Fatalf("expected sign-in guidance message, got %q", out)
 	}
 
-	if !strings.Contains(out, "https://ollamax.com/signin") {
+	if !strings.Contains(out, "https://ollama.com/signin") {
 		t.Fatalf("expected signin_url in output, got %q", out)
 	}
 }
@@ -1459,7 +1459,7 @@ func TestRunHandler_CloudAuthErrorOnGenerate_PrintsSigninMessage(t *testing.T) {
 			w.WriteHeader(http.StatusUnauthorized)
 			if err := json.NewEncoder(w).Encode(map[string]string{
 				"error":      "unauthorized",
-				"signin_url": "https://ollamax.com/signin",
+				"signin_url": "https://ollama.com/signin",
 			}); err != nil {
 				http.Error(w, err.Error(), http.StatusInternalServerError)
 			}
@@ -1497,7 +1497,7 @@ func TestRunHandler_CloudAuthErrorOnGenerate_PrintsSigninMessage(t *testing.T) {
 		t.Fatalf("expected sign-in guidance message, got %q", out)
 	}
 
-	if !strings.Contains(out, "https://ollamax.com/signin") {
+	if !strings.Contains(out, "https://ollama.com/signin") {
 		t.Fatalf("expected signin_url in output, got %q", out)
 	}
 }
@@ -1853,7 +1853,7 @@ func TestPushHandler(t *testing.T) {
 					}
 				},
 			},
-			expectedOutput: "\nYou can find your model at:\n\n\thttps://ollamax.com/test-model\n",
+			expectedOutput: "\nYou can find your model at:\n\n\thttps://ollama.com/test-model\n",
 		},
 		{
 			name:      "not signed in push",
@@ -3459,30 +3459,30 @@ func TestLoadOrUnloadModel_CloudModelAuth(t *testing.T) {
 		expectAuthError bool
 	}{
 		{
-			name:         "ollamax.com cloud model - user signed in",
+			name:         "ollama.com cloud model - user signed in",
 			model:        "test-cloud-model",
-			remoteHost:   "https://ollamax.com",
+			remoteHost:   "https://ollama.com",
 			remoteModel:  "test-model",
 			whoamiStatus: http.StatusOK,
 			whoamiResp:   api.UserResponse{Name: "testuser"},
 			expectWhoami: true,
 		},
 		{
-			name:         "ollamax.com cloud model - user not signed in",
+			name:         "ollama.com cloud model - user not signed in",
 			model:        "test-cloud-model",
-			remoteHost:   "https://ollamax.com",
+			remoteHost:   "https://ollama.com",
 			remoteModel:  "test-model",
 			whoamiStatus: http.StatusUnauthorized,
 			whoamiResp: map[string]string{
 				"error":      "unauthorized",
-				"signin_url": "https://ollamax.com/signin",
+				"signin_url": "https://ollama.com/signin",
 			},
 			expectWhoami:    true,
 			expectedError:   "unauthorized",
 			expectAuthError: true,
 		},
 		{
-			name:         "non-ollamax.com remote - no auth check",
+			name:         "non-ollama.com remote - no auth check",
 			model:        "test-cloud-model",
 			remoteHost:   "https://other-remote.com",
 			remoteModel:  "test-model",

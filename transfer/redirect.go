@@ -135,7 +135,7 @@ func ValidateRedirectScheme(loc *url.URL, baseURL string) error {
 // external resolver still pull. Any other hostname still resolves locally
 // and must be public.
 var allowedRedirectHosts = []string{
-	"ollamax.com",
+	"ollama.com",
 	"ollamax.ai",
 	"hf.co",
 	"huggingface.co",

@@ -42,17 +42,17 @@ func TestWebSearchResponsesWriterNonStreaming(t *testing.T) {
 			if query != "ollamax news" {
 				t.Fatalf("search query = %q", query)
 			}
-			return &api.WebSearchResponse{Results: []api.WebSearchResult{{Title: "Ollamax", URL: "https://ollamax.com/news", Content: "news"}}}, nil
+			return &api.WebSearchResponse{Results: []api.WebSearchResult{{Title: "Ollamax", URL: "https://ollama.com/news", Content: "news"}}}, nil
 		},
 		followUpChat: func(_ context.Context, messages []api.Message, _ api.Tools) (api.ChatResponse, error) {
 			followUps++
 			if len(messages) != 2 || messages[1].Role != "tool" {
 				t.Fatalf("follow-up messages = %#v", messages)
 			}
-			if strings.Contains(messages[1].Content, "Cite") || !strings.Contains(messages[1].Content, "URL: https://ollamax.com/news") {
+			if strings.Contains(messages[1].Content, "Cite") || !strings.Contains(messages[1].Content, "URL: https://ollama.com/news") {
 				t.Fatalf("unexpected search result content: %q", messages[1].Content)
 			}
-			return api.ChatResponse{Done: true, Message: api.Message{Role: "assistant", Content: "Read [Ollamax](https://ollamax.com/news)."}, Metrics: api.Metrics{PromptEvalCount: 7, PromptEvalCachedCount: testIntPtr(3), EvalCount: 3}}, nil
+			return api.ChatResponse{Done: true, Message: api.Message{Role: "assistant", Content: "Read [Ollamax](https://ollama.com/news)."}, Metrics: api.Metrics{PromptEvalCount: 7, PromptEvalCachedCount: testIntPtr(3), EvalCount: 3}}, nil
 		},
 	}
 
@@ -126,14 +126,14 @@ func TestWebSearchResponsesWriterNonStreamingAuthorizationError(t *testing.T) {
 	writer := &WebSearchResponsesWriter{BaseWriter: BaseWriter{ResponseWriter: ctx.Writer}, inner: inner, req: request}
 
 	writer.WriteHeader(http.StatusUnauthorized)
-	data := []byte(`{"error":"sign in required","signin_url":"https://ollamax.com/signin"}`)
+	data := []byte(`{"error":"sign in required","signin_url":"https://ollama.com/signin"}`)
 	if _, err := writer.Write(data); err != nil {
 		t.Fatal(err)
 	}
 	if recorder.Code != http.StatusUnauthorized {
 		t.Fatalf("status = %d, want %d", recorder.Code, http.StatusUnauthorized)
 	}
-	assertResponsesAuthenticationError(t, recorder.Body.String(), false, "https://ollamax.com/signin")
+	assertResponsesAuthenticationError(t, recorder.Body.String(), false, "https://ollama.com/signin")
 }
 
 func TestWebSearchResponsesWriterStreamingAuthorizationError(t *testing.T) {
@@ -146,14 +146,14 @@ func TestWebSearchResponsesWriterStreamingAuthorizationError(t *testing.T) {
 	writer := &WebSearchResponsesWriter{BaseWriter: BaseWriter{ResponseWriter: ctx.Writer}, inner: inner, req: request}
 
 	writer.WriteHeader(http.StatusUnauthorized)
-	data := []byte(`{"error":"sign in required","signin_url":"https://ollamax.com/signin"}`)
+	data := []byte(`{"error":"sign in required","signin_url":"https://ollama.com/signin"}`)
 	if _, err := writer.Write(data); err != nil {
 		t.Fatal(err)
 	}
 	if recorder.Code != http.StatusOK {
 		t.Fatalf("status = %d, want %d", recorder.Code, http.StatusOK)
 	}
-	assertResponsesAuthenticationError(t, recorder.Body.String(), true, "https://ollamax.com/signin")
+	assertResponsesAuthenticationError(t, recorder.Body.String(), true, "https://ollama.com/signin")
 }
 
 func TestWebSearchResponsesWriterStreamingRateLimitError(t *testing.T) {
@@ -208,7 +208,7 @@ func TestWebSearchResponsesWriterPreservesFollowUpErrors(t *testing.T) {
 		body       string
 		wantInBody string
 	}{
-		{name: "authorization", status: http.StatusUnauthorized, body: `{"error":"sign in required","signin_url":"https://ollamax.com/signin/followup"}`, wantInBody: "https://ollamax.com/signin/followup"},
+		{name: "authorization", status: http.StatusUnauthorized, body: `{"error":"sign in required","signin_url":"https://ollama.com/signin/followup"}`, wantInBody: "https://ollama.com/signin/followup"},
 		{name: "rate limit", status: http.StatusTooManyRequests, body: `{"error":"slow down"}`, wantInBody: "slow down"},
 	}
 

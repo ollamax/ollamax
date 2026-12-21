@@ -17,7 +17,7 @@ components:
       type: http
       scheme: bearer
       bearerFormat: API Key
-      description: "Use an Ollamax API key for direct requests to `https://ollamax.com`. The local server does not require an API key."
+      description: "Use an Ollamax API key for direct requests to `https://ollama.com`. The local server does not require an API key."
     anthropicApiKey:
       type: apiKey
       in: header
@@ -2458,7 +2458,7 @@ paths:
       servers:
         - url: http://localhost:11434
           description: Ollamax
-        - url: https://ollamax.com
+        - url: https://ollama.com
           description: Ollamax's cloud
       security:
         - {}
@@ -2471,7 +2471,7 @@ paths:
         content: |
           - Returns one JSON response; streaming, video, tools, and generation controls are not supported.
           - Local requests' text and schema, excluding images, must fit within 64 KiB, and the whole request within 32 MiB, including base64 and JSON. The complete input must fit the loaded context window. Nimble and Tev also require two token positions for scoring. Input is never truncated.
-          - Cloud models need a paid plan or purchased [usage credits](https://ollamax.com/pricing). Cloud requests accept up to 64 questions, named with up to 100 ASCII letters, digits, `_`, `.`, or `-`, and up to 4 images of at most 4 MiB and 16 megapixels each, 8 MiB in total. Requests must fit within 13 MiB, and input must fit the model's 65,536-token context window.
+          - Cloud models need a paid plan or purchased [usage credits](https://ollama.com/pricing). Cloud requests accept up to 64 questions, named with up to 100 ASCII letters, digits, `_`, `.`, or `-`, and up to 4 images of at most 4 MiB and 16 megapixels each, 8 MiB in total. Requests must fit within 13 MiB, and input must fit the model's 65,536-token context window.
       x-codeSamples:
         - lang: bash
           label: Choose a label
@@ -2577,7 +2577,7 @@ paths:
       servers:
         - url: http://localhost:11434
           description: Ollamax
-        - url: https://ollamax.com
+        - url: https://ollama.com
           description: Ollamax's cloud
       security:
         - {}
@@ -2611,7 +2611,7 @@ paths:
         - lang: bash
           label: "Cloud chat"
           source: |
-            curl https://ollamax.com/v1/chat/completions \
+            curl https://ollama.com/v1/chat/completions \
               -H "Authorization: Bearer $OLLAMAX_API_KEY" \
               -H 'Content-Type: application/json' \
               -d '{
@@ -2825,7 +2825,7 @@ paths:
       servers:
         - url: http://localhost:11434
           description: Ollamax
-        - url: https://ollamax.com
+        - url: https://ollama.com
           description: Ollamax's cloud
       security:
         - {}
@@ -2853,7 +2853,7 @@ paths:
         - lang: bash
           label: "Cloud completion"
           source: |
-            curl https://ollamax.com/v1/completions \
+            curl https://ollama.com/v1/completions \
               -H "Authorization: Bearer $OLLAMAX_API_KEY" \
               -H 'Content-Type: application/json' \
               -d '{
@@ -2915,7 +2915,7 @@ paths:
       servers:
         - url: http://localhost:11434
           description: Ollamax
-        - url: https://ollamax.com
+        - url: https://ollama.com
           description: Ollamax's cloud
       security:
         - {}
@@ -2946,7 +2946,7 @@ paths:
         - lang: bash
           label: "Cloud web search"
           source: |
-            curl https://ollamax.com/v1/responses \
+            curl https://ollama.com/v1/responses \
               -H "Authorization: Bearer $OLLAMAX_API_KEY" \
               -H 'Content-Type: application/json' \
               -d '{
@@ -3624,7 +3624,7 @@ paths:
       servers:
         - url: http://localhost:11434
           description: Ollamax
-        - url: https://ollamax.com
+        - url: https://ollama.com
           description: Ollamax's cloud
       x-mint:
         content: |
@@ -3640,7 +3640,7 @@ paths:
           source: curl http://localhost:11434/v1/models
         - lang: bash
           label: Cloud catalog
-          source: curl https://ollamax.com/v1/models
+          source: curl https://ollama.com/v1/models
       responses:
         "200":
           description: List of available models. The `data` array is empty if no models are available.
@@ -3663,7 +3663,7 @@ paths:
       servers:
         - url: http://localhost:11434
           description: Ollamax
-        - url: https://ollamax.com
+        - url: https://ollama.com
           description: Ollamax's cloud
       x-mint:
         content: |
@@ -3681,7 +3681,7 @@ paths:
           source: curl 'http://localhost:11434/v1/models/gemma4:31b'
         - lang: bash
           label: Cloud catalog
-          source: curl 'https://ollamax.com/v1/models/gemma4:31b'
+          source: curl 'https://ollama.com/v1/models/gemma4:31b'
       parameters:
         - name: model
           in: path
@@ -4230,7 +4230,7 @@ paths:
       operationId: push
       x-mint:
         content: |
-          To publish to ollamax.com, [sign in](/api/authentication#signing-in) and prefix the model name with your username, such as `myuser/mymodel`. Use [Copy a model](/api/copy) to give an existing model a new name.
+          To publish to ollama.com, [sign in](/api/authentication#signing-in) and prefix the model name with your username, such as `myuser/mymodel`. Use [Copy a model](/api/copy) to give an existing model a new name.
         metadata:
           sidebarTitle: Push a model
         href: /api/push
@@ -4327,7 +4327,7 @@ paths:
       description: "Search the web for relevant pages and snippets"
       operationId: webSearch
       servers:
-        - url: https://ollamax.com
+        - url: https://ollama.com
           description: Ollamax's cloud
       security:
         - bearerAuth: []
@@ -4341,7 +4341,7 @@ paths:
         - lang: bash
           label: "Search the web"
           source: |
-            curl https://ollamax.com/api/web_search \
+            curl https://ollama.com/api/web_search \
               -H "Authorization: Bearer $OLLAMAX_API_KEY" \
               -H 'Content-Type: application/json' \
               -d '{
@@ -4367,7 +4367,7 @@ paths:
               example:
                 results:
                   - title: Ollamax
-                    url: https://ollamax.com/
+                    url: https://ollama.com/
                     content: Ollamax lets you run and build with open models.
         "400":
           description: Invalid JSON, a blank query, or a negative maximum result count.
@@ -4383,7 +4383,7 @@ paths:
       description: "Retrieve the content and links from a web page"
       operationId: webFetch
       servers:
-        - url: https://ollamax.com
+        - url: https://ollama.com
           description: Ollamax's cloud
       security:
         - bearerAuth: []
@@ -4399,11 +4399,11 @@ paths:
         - lang: bash
           label: "Fetch a web page"
           source: |
-            curl https://ollamax.com/api/web_fetch \
+            curl https://ollama.com/api/web_fetch \
               -H "Authorization: Bearer $OLLAMAX_API_KEY" \
               -H 'Content-Type: application/json' \
               -d '{
-              "url": "https://ollamax.com/"
+              "url": "https://ollama.com/"
             }'
       requestBody:
         required: true
@@ -4412,7 +4412,7 @@ paths:
             schema:
               $ref: "#/components/schemas/WebFetchRequest"
             example:
-              url: https://ollamax.com/
+              url: https://ollama.com/
       responses:
         "200":
           description: The title, extracted content, and links from the page.
@@ -4424,7 +4424,7 @@ paths:
                 title: Ollamax
                 content: Ollamax lets you run and build with open models.
                 links:
-                  - https://ollamax.com/download
+                  - https://ollama.com/download
         "400":
           description: Invalid JSON or a blank URL.
           content:
@@ -4439,7 +4439,7 @@ paths:
       description: Usage statistics for cloud inference, web search, and web fetch
       operationId: usage
       servers:
-        - url: https://ollamax.com
+        - url: https://ollama.com
           description: Ollamax's cloud
       security:
         - bearerAuth: []
@@ -4515,7 +4515,7 @@ paths:
       servers:
         - url: http://localhost:11434
           description: Ollamax
-        - url: https://ollamax.com
+        - url: https://ollama.com
           description: Ollamax's cloud
       security:
         - {}
@@ -4524,13 +4524,13 @@ paths:
       parameters:
         - name: anthropic-version
           in: header
-          description: "Anthropic API version. Use `2023-06-01` when calling `https://ollamax.com/v1/messages` directly."
+          description: "Anthropic API version. Use `2023-06-01` when calling `https://ollama.com/v1/messages` directly."
           schema:
             type: string
           example: "2023-06-01"
       x-mint:
         content: |
-          For direct requests to `ollamax.com`, you can also send your Ollamax API key in `x-api-key`.
+          For direct requests to `ollama.com`, you can also send your Ollamax API key in `x-api-key`.
 
           See the [Anthropic compatibility guide](/api/anthropic-compatibility) for supported features.
 
@@ -4559,7 +4559,7 @@ paths:
         - lang: bash
           label: "Cloud message"
           source: |
-            curl https://ollamax.com/v1/messages \
+            curl https://ollama.com/v1/messages \
               -H "Authorization: Bearer $OLLAMAX_API_KEY" \
               -H 'anthropic-version: 2023-06-01' \
               -H 'Content-Type: application/json' \
@@ -4661,7 +4661,7 @@ paths:
       description: Check your remaining usage credits
       operationId: balance
       servers:
-        - url: https://ollamax.com
+        - url: https://ollama.com
           description: Ollamax's cloud
       security:
         - bearerAuth: []

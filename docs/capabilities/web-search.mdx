@@ -8,7 +8,7 @@ Web search is provided as a REST API with deeper tool integrations in the Python
 
 ## Authentication
 
-For access to Ollamax's web search API, create an [API key](https://ollamax.com/settings/keys) on your Ollamax account.
+For access to Ollamax's web search API, create an [API key](https://ollama.com/settings/keys) on your Ollamax account.
 
 ## Web search API
 
@@ -16,7 +16,7 @@ Performs a web search for a single query and returns relevant results.
 
 ### Request
 
-`POST https://ollamax.com/api/web_search`
+`POST https://ollama.com/api/web_search`
 
 - `query` (string, required): the search query string
 - `max_results` (integer, optional): maximum results to return (default 3, max 10)
@@ -39,7 +39,7 @@ Returns an object containing:
 #### cURL Request
 
 ```bash
-curl https://ollamax.com/api/web_search \
+curl https://ollama.com/api/web_search \
   --header "Authorization: Bearer $OLLAMAX_API_KEY" \
 	-d '{
 	  "query":"what is ollamax?"
@@ -53,7 +53,7 @@ curl https://ollamax.com/api/web_search \
   "results": [
     {
       "title": "Ollamax",
-      "url": "https://ollamax.com/",
+      "url": "https://ollama.com/",
       "content": "Cloud models are now available..."
     },
     {
@@ -85,7 +85,7 @@ print(response)
 results = [
     {
         "title": "Ollamax",
-        "url": "https://ollamax.com/",
+        "url": "https://ollama.com/",
         "content": "Cloud models are now available in Ollamax..."
     },
     {
@@ -121,7 +121,7 @@ console.log(JSON.stringify(results, null, 2));
   "results": [
     {
       "title": "Ollamax",
-      "url": "https://ollamax.com/",
+      "url": "https://ollama.com/",
       "content": "Cloud models are now available..."
     },
     {
@@ -146,7 +146,7 @@ Fetches a single web page by URL and returns its content.
 
 ### Request
 
-`POST https://ollamax.com/api/web_fetch`
+`POST https://ollama.com/api/web_fetch`
 
 - `url` (string, required): the URL to fetch
 
@@ -164,11 +164,11 @@ Returns an object containing:
 
 ```python
 curl --request POST \
-  --url https://ollamax.com/api/web_fetch \
+  --url https://ollama.com/api/web_fetch \
   --header "Authorization: Bearer $OLLAMAX_API_KEY" \
   --header 'Content-Type: application/json' \
   --data '{
-      "url": "ollamax.com"
+      "url": "ollama.com"
   }'
 ```
 
@@ -177,10 +177,10 @@ curl --request POST \
 ```json
 {
   "title": "Ollamax",
-  "content": "[Cloud models](https://ollamax.com/blog/cloud-models) are now available in Ollamax...",
+  "content": "[Cloud models](https://ollama.com/blog/cloud-models) are now available in Ollamax...",
   "links": [
-    "http://ollamax.com/",
-    "http://ollamax.com/models",
+    "http://ollama.com/",
+    "http://ollama.com/models",
     "https://github.com/ollamax/ollamax"
   ]
 
@@ -191,7 +191,7 @@ curl --request POST \
 ```python
 from ollamax import web_fetch
 
-result = web_fetch('https://ollamax.com')
+result = web_fetch('https://ollama.com')
 print(result)
 ```
 
@@ -200,10 +200,10 @@ print(result)
 ```python
 WebFetchResponse(
     title='Ollamax',
-    content='[Cloud models](https://ollamax.com/blog/cloud-models) are now available in Ollamax\n\n**Chat & build
-with open models**\n\n[Download](https://ollamax.com/download) [Explore
-models](https://ollamax.com/models)\n\nAvailable for macOS, Windows, and Linux',
-    links=['https://ollamax.com/', 'https://ollamax.com/models', 'https://github.com/ollamax/ollamax']
+    content='[Cloud models](https://ollama.com/blog/cloud-models) are now available in Ollamax\n\n**Chat & build
+with open models**\n\n[Download](https://ollama.com/download) [Explore
+models](https://ollama.com/models)\n\nAvailable for macOS, Windows, and Linux',
+    links=['https://ollama.com/', 'https://ollama.com/models', 'https://github.com/ollamax/ollamax']
 )
 ```
 
@@ -213,7 +213,7 @@ models](https://ollamax.com/models)\n\nAvailable for macOS, Windows, and Linux',
 import { Ollamax } from "ollamax";
 
 const client = new Ollama();
-const fetchResult = await client.webFetch("https://ollamax.com");
+const fetchResult = await client.webFetch("https://ollama.com");
 console.log(JSON.stringify(fetchResult, null, 2));
 ```
 
@@ -222,10 +222,10 @@ console.log(JSON.stringify(fetchResult, null, 2));
 ```json
 {
   "title": "Ollamax",
-  "content": "[Cloud models](https://ollamax.com/blog/cloud-models) are now available in Ollamax...",
+  "content": "[Cloud models](https://ollama.com/blog/cloud-models) are now available in Ollamax...",
   "links": [
-    "https://ollamax.com/",
-    "https://ollamax.com/models",
+    "https://ollama.com/",
+    "https://ollama.com/models",
     "https://github.com/ollamax/ollamax"
   ]
 }
@@ -305,7 +305,7 @@ These updates highlight Ollamax's focus on efficiency, performance, and expanded
 
 ### Context length and agents
 
-Web search results can return thousands of tokens. It is recommended to increase the context length of the model to at least ~32000 tokens. Search agents work best with full context length. [Ollamax's cloud models](https://docs.ollamax.com/cloud) run at the full context length.
+Web search results can return thousands of tokens. It is recommended to increase the context length of the model to at least ~32000 tokens. Search agents work best with full context length. [Ollamax's cloud models](https://docs.ollama.com/cloud) run at the full context length.
 
 ## MCP Server
 

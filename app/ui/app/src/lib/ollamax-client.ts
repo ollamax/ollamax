@@ -1,4 +1,4 @@
-import { Ollamax } from "ollama/browser";
+import { Ollama } from "ollama/browser";
 import { OLLAMAX_HOST } from "./config";
 
 let _ollamaxClient: Ollama | null = null;
@@ -10,7 +10,7 @@ export const ollamaxClient = new Proxy({} as Ollama, {
         host: OLLAMAX_HOST,
       });
     }
-    const value = _ollamaxClient[prop as keyof Ollamax];
+    const value = _ollamaxClient[prop as keyof Ollama];
     return typeof value === "function" ? value.bind(_ollamaxClient) : value;
   },
 });

@@ -3,12 +3,12 @@ title: Creating an API key
 description: Create an API key and authenticate requests to Ollamax's cloud API.
 ---
 
-Create an API key to call cloud models directly through `https://ollamax.com/api`. A local Ollamax installation is not required.
+Create an API key to call cloud models directly through `https://ollama.com/api`. A local Ollamax installation is not required.
 
 ## Create a key
 
-1. Sign in to [Ollamax](https://ollamax.com/signin).
-2. Open [API keys](https://ollamax.com/settings/keys).
+1. Sign in to [Ollamax](https://ollama.com/signin).
+2. Open [API keys](https://ollama.com/settings/keys).
 3. Create a key and copy it. You will use it as a bearer token with each request.
 
 Set the key as an environment variable in Bash or Zsh:
@@ -22,7 +22,7 @@ Keep API keys out of browser code and source control.
 ## Send a request
 
 ```shell
-curl https://ollamax.com/api/chat \
+curl https://ollama.com/api/chat \
   -H "Authorization: Bearer $OLLAMAX_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{
@@ -39,6 +39,6 @@ curl https://ollamax.com/api/chat \
 
 Read the answer from `message.content`.
 
-For classification, yes/no questions, and scoring, call System One at `https://ollamax.com/v1/systemone` with the same API key. See the [System One cloud examples](/capabilities/decision#use-a-cloud-model).
+For classification, yes/no questions, and scoring, call System One at `https://ollama.com/v1/systemone` with the same API key. See the [System One cloud examples](/capabilities/decision#use-a-cloud-model).
 
 You can also use [OpenAI](/api/openai-compatibility) or [Anthropic](/api/anthropic-compatibility) clients. Each supports a subset of the original API. For endpoint schemas and response fields, see the [API Reference](/api/introduction).

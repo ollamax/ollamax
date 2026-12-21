@@ -105,7 +105,7 @@ func main() {
   "type": "module",
   "dependencies": {
     "openai": "^4",
-    ollama": "^0.5"
+    "ollama": "^0.5"
   }
 }
 `

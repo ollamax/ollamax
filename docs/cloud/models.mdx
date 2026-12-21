@@ -7,13 +7,13 @@ Cloud models run in Ollamax's cloud while remaining available to local tools and
 
 ## Sign in
 
-[Download Ollamax](https://ollamax.com/download), then open the app or sign in from the CLI:
+[Download Ollamax](https://ollama.com/download), then open the app or sign in from the CLI:
 
 ```shell
 ollamax signin
 ```
 
-Browse available models in the [cloud model library](https://ollamax.com/search?c=cloud).
+Browse available models in the [cloud model library](https://ollama.com/search?c=cloud).
 
 ## Run a cloud model
 
@@ -27,10 +27,10 @@ You can also open the Ollamax app to select a cloud model or connect an integrat
 
 ## Model names
 
-For direct requests to `ollamax.com`, list models with:
+For direct requests to `ollama.com`, list models with:
 
 ```shell
-curl https://ollamax.com/api/tags
+curl https://ollama.com/api/tags
 ```
 
 Use the name returned by this list, such as `gemma4:31b`. In the Ollamax app, CLI, official libraries, or local API, use the `:cloud` name, such as `gemma4:cloud`.
@@ -39,4 +39,4 @@ To call a model without installing Ollama, first [create an API key](/cloud/api)
 
 ## System One
 
-Use [Clef](https://ollamax.com/library/clef) for classification, yes/no questions, and scoring in the cloud. Through a signed-in local Ollamax server, use `clef:cloud` with Ollamax v0.40.5 or later. Direct API requests use `clef`. Cloud access requires a paid plan or purchased usage credits. See the [System One cloud examples](/capabilities/decision#use-a-cloud-model).
+Use [Clef](https://ollama.com/library/clef) for classification, yes/no questions, and scoring in the cloud. Through a signed-in local Ollamax server, use `clef:cloud` with Ollamax v0.40.5 or later. Direct API requests use `clef`. Cloud access requires a paid plan or purchased usage credits. See the [System One cloud examples](/capabilities/decision#use-a-cloud-model).

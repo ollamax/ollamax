@@ -8,12 +8,12 @@ For questions about accounts, API keys, privacy, and cloud models, see the [Clou
 
 ## How can I upgrade Ollamax?
 
-Ollamax on macOS and Windows will automatically download updates. Click on the taskbar or menubar item and then click "Restart to update" to apply the update. Updates can also be installed by downloading the latest version [manually](https://ollamax.com/download/).
+Ollamax on macOS and Windows will automatically download updates. Click on the taskbar or menubar item and then click "Restart to update" to apply the update. Updates can also be installed by downloading the latest version [manually](https://ollama.com/download/).
 
 On Linux, re-run the install script:
 
 ```shell
-curl -fsSL https://ollamax.com/install.sh | sh
+curl -fsSL https://ollama.com/install.sh | sh
 ```
 
 ## How do I install a pre-release?
@@ -23,19 +23,19 @@ Use the preview channel to install the latest pre-release. If no pre-release is 
 On macOS or Linux:
 
 ```shell
-curl -fsSL 'https://ollamax.com/install.sh?channel=preview' | OLLAMAX_CHANNEL=preview sh
+curl -fsSL 'https://ollama.com/install.sh?channel=preview' | OLLAMAX_CHANNEL=preview sh
 ```
 
 On Windows, run in PowerShell:
 
 ```powershell
-$env:OLLAMAX_CHANNEL = "preview"; irm "https://ollamax.com/install.ps1?channel=preview" | iex
+$env:OLLAMAX_CHANNEL = "preview"; irm "https://ollama.com/install.ps1?channel=preview" | iex
 ```
 
 You can also download the installers directly:
 
-- [macOS](https://ollamax.com/download/Ollamax.dmg?channel=preview)
-- [Windows](https://ollamax.com/download/OllamaxSetup.exe?channel=preview)
+- [macOS](https://ollama.com/download/Ollamax.dmg?channel=preview)
+- [Windows](https://ollama.com/download/OllamaxSetup.exe?channel=preview)
 
 ## How can I view the logs?
 
@@ -181,7 +181,7 @@ docker build -t ollamax-with-ca .
 docker run -d -e HTTPS_PROXY=https://my.proxy.example.com -p 11434:11434 ollamax-with-ca
 ```
 
-## Does Ollamax send my prompts and answers back to ollamax.com?
+## Does Ollamax send my prompts and answers back to ollama.com?
 
 Ollamax runs locally. We don't see your prompts or data when you run locally. When using cloud-hosted models, we process your prompts and responses to provide the service but do not store or log that content and never train on it. We collect basic account info and limited usage metadata to provide the service that does not include prompt or response content. We don't sell your data. You can delete your account anytime.
 
@@ -417,12 +417,12 @@ You may need to experiment with different quantization types to find the best ba
 
 ## Where can I find my Ollamax Public Key?
 
-Your **Ollamax Public Key** is the public part of the key pair that lets your local Ollamax instance talk to [ollamax.com](https://ollamax.com).
+Your **Ollamax Public Key** is the public part of the key pair that lets your local Ollamax instance talk to [ollama.com](https://ollama.com).
 
 You'll need it to:
 * Push models to Ollamax
 * Pull private models from Ollamax to your machine
-* Run models hosted in [Ollamax's cloud](https://ollamax.com/cloud)
+* Run models hosted in [Ollamax's cloud](https://ollama.com/cloud)
 
 ### How to Add the Key
 
@@ -435,7 +435,7 @@ ollamax signin
 ```
 
 * **Manually copy & paste** the key on the **Ollamax Keys** page:
-[https://ollamax.com/settings/keys](https://ollamax.com/settings/keys)
+[https://ollama.com/settings/keys](https://ollama.com/settings/keys)
 
 ### Where the Ollamax Public Key lives
 

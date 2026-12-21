@@ -53,8 +53,8 @@ func TestGetExistingName(t *testing.T) {
 		{"neworg/newmodel:q8", "neworg/newmodel:q8"},
 		{"defaultmodel", "DefaultModel:latest"},
 		{"registry.ollamax.ai/myorg/mymodel:q4", "MyOrg/MyModel:Q4"},
-		{"ollamax.com/myorg/mymodel:q4", "ollamax.com/myorg/mymodel:q4"},
-		{"registry.ollamax.com/myorg/mymodel:q4", "registry.ollamax.com/myorg/mymodel:q4"},
+		{"ollama.com/myorg/mymodel:q4", "ollama.com/myorg/mymodel:q4"},
+		{"registry.ollama.com/myorg/mymodel:q4", "registry.ollama.com/myorg/mymodel:q4"},
 		{"LOCALHOST:12345/myorg/mymodel:q4", "localhost:12345/MyOrg/MyModel:Q4"},
 		{"sha256-" + strings.Repeat("a", 64), "sha256-" + strings.Repeat("a", 64)},
 	} {
@@ -2098,7 +2098,7 @@ func TestShowCopilotUserAgentOverwritesExistingBasename(t *testing.T) {
 	w := createRequest(t, s.CreateHandler, api.CreateRequest{
 		Model:      "show-model",
 		From:       "bob",
-		RemoteHost: "https://ollamax.com",
+		RemoteHost: "https://ollama.com",
 		Info: map[string]any{
 			"model_family": "gptoss",
 			"base_name":    "upstream-base-name",
@@ -2159,7 +2159,7 @@ func TestShowCopilotUserAgentSetsBasenameWhenModelInfoIsEmpty(t *testing.T) {
 	w := createRequest(t, s.CreateHandler, api.CreateRequest{
 		Model:      "show-remote",
 		From:       "bob",
-		RemoteHost: "https://ollamax.com",
+		RemoteHost: "https://ollama.com",
 		Stream:     &stream,
 	})
 	if w.Code != http.StatusOK {

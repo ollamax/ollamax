@@ -7,23 +7,23 @@
 
     Quick install:
 
-        irm https://ollamax.com/install.ps1 | iex
+        irm https://ollama.com/install.ps1 | iex
 
     Specific version:
 
-        $env:OLLAMAX_VERSION="0.5.7"; irm https://ollamax.com/install.ps1 | iex
+        $env:OLLAMAX_VERSION="0.5.7"; irm https://ollama.com/install.ps1 | iex
 
     Preview channel:
 
-        $env:OLLAMAX_CHANNEL="preview"; irm "https://ollamax.com/install.ps1?channel=preview" | iex
+        $env:OLLAMAX_CHANNEL="preview"; irm "https://ollama.com/install.ps1?channel=preview" | iex
 
     Custom install directory:
 
-        $env:OLLAMAX_INSTALL_DIR="D:\Ollamax"; irm https://ollamax.com/install.ps1 | iex
+        $env:OLLAMAX_INSTALL_DIR="D:\Ollamax"; irm https://ollama.com/install.ps1 | iex
 
     Uninstall:
 
-        $env:OLLAMAX_UNINSTALL=1; irm https://ollamax.com/install.ps1 | iex
+        $env:OLLAMAX_UNINSTALL=1; irm https://ollama.com/install.ps1 | iex
 
     Environment variables:
 
@@ -35,16 +35,16 @@
         OLLAMAX_DEBUG         Enable verbose output
 
 .EXAMPLE
-    irm https://ollamax.com/install.ps1 | iex
+    irm https://ollama.com/install.ps1 | iex
 
 .EXAMPLE
-    $env:OLLAMAX_VERSION = "0.5.7"; irm https://ollamax.com/install.ps1 | iex
+    $env:OLLAMAX_VERSION = "0.5.7"; irm https://ollama.com/install.ps1 | iex
 
 .EXAMPLE
-    $env:OLLAMAX_CHANNEL = "preview"; irm "https://ollamax.com/install.ps1?channel=preview" | iex
+    $env:OLLAMAX_CHANNEL = "preview"; irm "https://ollama.com/install.ps1?channel=preview" | iex
 
 .LINK
-    https://ollamax.com
+    https://ollama.com
 #>
 
 $ErrorActionPreference = "Stop"
@@ -66,7 +66,7 @@ $DebugInstall = [bool]$env:OLLAMAX_DEBUG
 # --------------------------------------------------------------------------
 
 # OLLAMAX_DOWNLOAD_URL for developer testing only
-$DownloadBaseURL = if ($env:OLLAMAX_DOWNLOAD_URL) { $env:OLLAMAX_DOWNLOAD_URL.TrimEnd('/') } else { "https://ollamax.com/download" }
+$DownloadBaseURL = if ($env:OLLAMAX_DOWNLOAD_URL) { $env:OLLAMAX_DOWNLOAD_URL.TrimEnd('/') } else { "https://ollama.com/download" }
 $InnoSetupUninstallGuid = "{44E83376-CE68-45EB-8FC1-393500EB558C}_is1"
 
 # --------------------------------------------------------------------------

@@ -22,8 +22,8 @@ var (
 const (
 	legacyDirName     = "manifests"
 	v2DirName         = "manifests-v2"
-	defaultPublicHost = "registry.ollamax.ai"
-	v2CanonicalHost   = "ollamax.com"
+	defaultPublicHost = "registry.ollama.ai"
+	v2CanonicalHost   = "ollama.com"
 	defaultNamespace  = "library"
 	defaultTag        = "latest"
 )

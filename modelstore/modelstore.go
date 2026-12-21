@@ -83,8 +83,10 @@ func (m *Manager) Get(id string) (Job, bool) {
 	if !ok {
 		return Job{}, false
 	}
+	files := make([]string, len(job.Files))
+	copy(files, job.Files)
 	return Job{
-		ID: job.ID, Repo: job.Repo, Files: job.Files, Model: job.Model,
+		ID: job.ID, Repo: job.Repo, Files: files, Model: job.Model,
 		Status: job.Status, Error: job.Error,
 		Downloaded: atomic.LoadInt64(&job.Downloaded),
 		Total:      atomic.LoadInt64(&job.Total),
@@ -417,10 +419,17 @@ func Quant(file string) string {
 	return strings.ToUpper(match)
 }
 
+// safeSegment rejects path traversal and separators in user-supplied path
+// components. ModelScope owner/name/quant must never escape modelsRoot.
+var safeSegment = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$`)
+
 func (m *Manager) Start(repo string, files []string, quant string, total int64, modelsRoot, ollamaxExe string) (Job, error) {
 	owner, name, ok := strings.Cut(repo, "/")
 	if !ok || owner == "" || name == "" {
 		return Job{}, fmt.Errorf("invalid model id %q", repo)
+	}
+	if !safeSegment.MatchString(owner) || !safeSegment.MatchString(name) {
+		return Job{}, fmt.Errorf("invalid model id %q: unsafe owner or name", repo)
 	}
 	if len(files) == 0 {
 		return Job{}, fmt.Errorf("no files selected")
@@ -431,6 +440,39 @@ func (m *Manager) Start(repo string, files []string, quant string, total int64, 
 	if quant == "" {
 		quant = Quant(filepath.Base(files[0]))
 	}
+	if !safeSegment.MatchString(quant) {
+		return Job{}, fmt.Errorf("invalid quant %q", quant)
+	}
+	// Remote file paths must stay inside the model root as well. Reject any
+	// path with traversal segments before reducing it to a basename.
+	for _, remote := range files {
+		for _, seg := range strings.FieldsFunc(remote, func(r rune) bool { return r == '/' || r == '\\' }) {
+			if seg == ".." || seg == "." {
+				return Job{}, fmt.Errorf("invalid file name %q", remote)
+			}
+		}
+		base := filepath.Base(remote)
+		if base == "." || base == "/" || base == ".." || strings.ContainsAny(base, `\/`) {
+			return Job{}, fmt.Errorf("invalid file name %q", remote)
+		}
+		if !safeSegment.MatchString(strings.TrimSuffix(base, filepath.Ext(base))) {
+			return Job{}, fmt.Errorf("invalid file name %q", remote)
+		}
+	}
+
+	jobPath := filepath.Join(modelsRoot, "store", owner, name, quant)
+	absRoot, err := filepath.Abs(modelsRoot)
+	if err != nil {
+		return Job{}, err
+	}
+	absJob, err := filepath.Abs(jobPath)
+	if err != nil {
+		return Job{}, err
+	}
+	rel, err := filepath.Rel(absRoot, absJob)
+	if err != nil || rel == "." || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
+		return Job{}, fmt.Errorf("model path escapes root")
+	}
 
 	m.mu.Lock()
 	m.seq++
@@ -439,7 +481,7 @@ func (m *Manager) Start(repo string, files []string, quant string, total int64, 
 	job := &Job{
 		ID: id, Repo: repo, Files: files, Model: modelName,
 		Status: "downloading",
-		Path:   filepath.Join(modelsRoot, "store", owner, name, quant),
+		Path:   jobPath,
 	}
 	atomic.StoreInt64(&job.Total, total)
 	m.jobs[id] = job
@@ -450,10 +492,18 @@ func (m *Manager) Start(repo string, files []string, quant string, total int64, 
 	return result, nil
 }
 
+// setStatus writes mutable job state under the manager lock; Get() reads the
+// same fields under that lock, so all accesses are race-free.
+func (m *Manager) setStatus(job *Job, status, errMsg string) {
+	m.mu.Lock()
+	job.Status = status
+	job.Error = errMsg
+	m.mu.Unlock()
+}
+
 func (m *Manager) run(job *Job, ollamaxExe string) {
 	fail := func(err error) {
-		job.Status = "error"
-		job.Error = err.Error()
+		m.setStatus(job, "error", err.Error())
 	}
 	if err := os.MkdirAll(job.Path, 0o755); err != nil {
 		fail(err)
@@ -461,6 +511,7 @@ func (m *Manager) run(job *Job, ollamaxExe string) {
 	}
 
 	firstTarget := ""
+	var progress atomic.Int64
 	for _, remote := range job.Files {
 		base := filepath.Base(remote)
 		if base == "." || base == "/" || strings.ContainsAny(base, `\/`) {
@@ -471,61 +522,12 @@ func (m *Manager) run(job *Job, ollamaxExe string) {
 		if firstTarget == "" {
 			firstTarget = target
 		}
-		part := target + ".part"
 		downloadURL := endpoint + "/models/" + encodeRepo(job.Repo) + "/resolve/master/" + encodePath(remote)
-		req, err := http.NewRequest(http.MethodGet, downloadURL, nil)
-		if err != nil {
+		if err := downloadFile(downloadURL, target, "", &progress); err != nil {
 			fail(err)
 			return
 		}
-		auth(req)
-		resp, err := client().Do(req)
-		if err != nil {
-			fail(err)
-			return
-		}
-		if resp.StatusCode != http.StatusOK {
-			resp.Body.Close()
-			fail(fmt.Errorf("download failed: HTTP %d", resp.StatusCode))
-			return
-		}
-		out, err := os.OpenFile(part, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, 0o644)
-		if err != nil {
-			resp.Body.Close()
-			fail(err)
-			return
-		}
-		buf := make([]byte, 1024*1024)
-		for {
-			n, readErr := resp.Body.Read(buf)
-			if n > 0 {
-				if _, err := out.Write(buf[:n]); err != nil {
-					out.Close()
-					resp.Body.Close()
-					fail(err)
-					return
-				}
-				atomic.AddInt64(&job.Downloaded, int64(n))
-			}
-			if readErr == io.EOF {
-				break
-			}
-			if readErr != nil {
-				out.Close()
-				resp.Body.Close()
-				fail(readErr)
-				return
-			}
-		}
-		resp.Body.Close()
-		if err := out.Close(); err != nil {
-			fail(err)
-			return
-		}
-		if err := os.Rename(part, target); err != nil {
-			fail(err)
-			return
-		}
+		atomic.StoreInt64(&job.Downloaded, progress.Load())
 	}
 
 	// Ollamax groups split GGUFs when FROM points at a directory containing all
@@ -553,5 +555,5 @@ func (m *Manager) run(job *Job, ollamaxExe string) {
 		fail(fmt.Errorf("ollamax create failed: %v: %s", err, strings.TrimSpace(string(combined))))
 		return
 	}
-	job.Status = "done"
+	m.setStatus(job, "done", "")
 }

@@ -51,7 +51,7 @@ func cloudSuggestionCandidate(name string, pullErr error, insecure bool) (string
 // cloudSuggestionName applies the name-based eligibility checks for the
 // ":cloud" suggestion, returning the cloud model name to suggest.
 func cloudSuggestionName(name string, insecure bool) (string, bool) {
-	// --insecure implies a non-default registry, where an ollamax.com cloud
+	// --insecure implies a non-default registry, where an ollama.com cloud
 	// model wouldn't be a meaningful suggestion.
 	if insecure {
 		return "", false
@@ -67,7 +67,7 @@ func cloudSuggestionName(name string, insecure bool) (string, bool) {
 	}
 
 	// Only default-registry names qualify: the existence probe forwards the name
-	// to ollamax.com, and custom-registry model names shouldn't be sent there.
+	// to ollama.com, and custom-registry model names shouldn't be sent there.
 	if n := model.ParseName(ref.Base); !n.IsValid() || !strings.EqualFold(n.Host, model.DefaultName().Host) {
 		return "", false
 	}
@@ -97,7 +97,7 @@ func pullWithCloudSuggestion(ctx context.Context, client *api.Client, name, runn
 		return "", pullErr
 	}
 
-	// Showing a ":cloud" model is proxied to ollamax.com and mirrors its status,
+	// Showing a ":cloud" model is proxied to ollama.com and mirrors its status,
 	// so this reliably answers "does a cloud version exist?". Any error (no
 	// cloud tag, cloud disabled, older server, offline) means no suggestion.
 	if _, err := client.Show(ctx, &api.ShowRequest{Model: cloudName, Runner: runner}); err != nil {

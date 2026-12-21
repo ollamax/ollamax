@@ -56,16 +56,16 @@ func TestExperimentalWebEndpointsPassthrough(t *testing.T) {
 			localPath:    "/api/experimental/web_search",
 			upstreamPath: "/api/web_search",
 			requestBody:  `{"query":"what is ollamax?","max_results":3}`,
-			responseBody: `{"results":[{"title":"Ollamax","url":"https://ollamax.com","content":"Cloud models are now available"}]}`,
+			responseBody: `{"results":[{"title":"Ollamax","url":"https://ollama.com","content":"Cloud models are now available"}]}`,
 			assertBody:   `"query":"what is ollamax?"`,
 		},
 		{
 			name:         "web_fetch",
 			localPath:    "/api/experimental/web_fetch",
 			upstreamPath: "/api/web_fetch",
-			requestBody:  `{"url":"https://ollamax.com"}`,
-			responseBody: `{"title":"Ollamax","content":"Cloud models are now available","links":["https://ollamax.com/"]}`,
-			assertBody:   `"url":"https://ollamax.com"`,
+			requestBody:  `{"url":"https://ollama.com"}`,
+			responseBody: `{"title":"Ollamax","content":"Cloud models are now available","links":["https://ollama.com/"]}`,
+			assertBody:   `"url":"https://ollama.com"`,
 		},
 	}
 
@@ -242,7 +242,7 @@ func TestExperimentalWebEndpointsCloudDisabled(t *testing.T) {
 		{
 			name:      "web_fetch",
 			path:      "/api/experimental/web_fetch",
-			request:   `{"url":"https://ollamax.com"}`,
+			request:   `{"url":"https://ollama.com"}`,
 			operation: cloudErrWebFetchUnavailable,
 		},
 	}
@@ -287,7 +287,7 @@ func TestExperimentalWebEndpointSigningFailureReturnsUnauthorized(t *testing.T) 
 		return errors.New("ssh: no key found")
 	}
 	cloudProxySigninURL = func() (string, error) {
-		return "https://ollamax.com/signin/example", nil
+		return "https://ollama.com/signin/example", nil
 	}
 	t.Cleanup(func() {
 		cloudProxySignRequest = origSignRequest
@@ -326,7 +326,7 @@ func TestExperimentalWebEndpointSigningFailureReturnsUnauthorized(t *testing.T) 
 	if got["error"] != "unauthorized" {
 		t.Fatalf("unexpected error message: %v", got["error"])
 	}
-	if got["signin_url"] != "https://ollamax.com/signin/example" {
+	if got["signin_url"] != "https://ollama.com/signin/example" {
 		t.Fatalf("unexpected signin_url: %v", got["signin_url"])
 	}
 }
@@ -356,7 +356,7 @@ func TestExperimentalWebEndpointSigningFailureWithoutSigninURL(t *testing.T) {
 	local := httptest.NewServer(router)
 	defer local.Close()
 
-	req, err := http.NewRequestWithContext(t.Context(), http.MethodPost, local.URL+"/api/experimental/web_fetch", bytes.NewBufferString(`{"url":"https://ollamax.com"}`))
+	req, err := http.NewRequestWithContext(t.Context(), http.MethodPost, local.URL+"/api/experimental/web_fetch", bytes.NewBufferString(`{"url":"https://ollama.com"}`))
 	if err != nil {
 		t.Fatal(err)
 	}

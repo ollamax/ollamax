@@ -116,7 +116,7 @@ const TensorFileAlignment = 64 << 10
 const TensorFileMetadataLimit = 8 << 20
 
 const (
-	tensorFileMagic       = "OLLAMAXK1"
+	tensorFileMagic       = "OLLAMAK1"
 	tensorFileFooterBytes = int64(len(tensorFileMagic) + 8 + sha256.Size)
 	tensorChunkBytes      = 8 << 20
 )

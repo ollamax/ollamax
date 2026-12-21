@@ -27,8 +27,8 @@ func Host() *url.URL {
 	switch {
 	case !ok:
 		scheme, hostport = "http", s
-		if s == "ollamax.com" {
-			scheme, hostport = "https", "ollamax.com:443"
+		if s == "ollama.com" {
+			scheme, hostport = "https", "ollama.com:443"
 		}
 	case scheme == "http":
 		defaultPort = "80"
@@ -167,7 +167,7 @@ func Remotes() []string {
 	var r []string
 	raw := strings.TrimSpace(Var("OLLAMAX_REMOTES"))
 	if raw == "" {
-		r = []string{"ollamax.com"}
+		r = []string{"ollama.com"}
 	} else {
 		r = strings.Split(raw, ",")
 	}
@@ -350,7 +350,7 @@ func AsMap() map[string]EnvVar {
 		"OLLAMAX_CONTEXT_LENGTH":       {"OLLAMAX_CONTEXT_LENGTH", ContextLength(), "Context length to use unless otherwise specified (default: 4k/32k/256k based on VRAM)"},
 		"OLLAMAX_CREATE_REMOTE":        {"OLLAMAX_CREATE_REMOTE", CreateRemote(), "Force model creation through the server API even when the server is local"},
 		"OLLAMAX_EDITOR":               {"OLLAMAX_EDITOR", Editor(), "Path to editor for interactive prompt editing (Ctrl+G)"},
-		"OLLAMAX_REMOTES":              {"OLLAMAX_REMOTES", Remotes(), "Allowed hosts for remote models (default \"ollamax.com\")"},
+		"OLLAMAX_REMOTES":              {"OLLAMAX_REMOTES", Remotes(), "Allowed hosts for remote models (default \"ollama.com\")"},
 
 		// Informational
 		"HTTP_PROXY":  {"HTTP_PROXY", String("HTTP_PROXY")(), "HTTP proxy"},

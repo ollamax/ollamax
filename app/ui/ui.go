@@ -123,12 +123,12 @@ func (s *Server) getStoreJob(w http.ResponseWriter, r *http.Request) error {
 	return json.NewEncoder(w).Encode(job)
 }
 
-// OllamaxDotCom returns the URL for ollamax.com, allowing override via environment variable
+// OllamaxDotCom returns the URL for ollama.com, allowing override via environment variable
 var OllamaxDotCom = func() string {
 	if url := os.Getenv("OLLAMAX_DOT_COM_URL"); url != "" {
 		return url
 	}
-	return "https://ollamax.com"
+	return "https://ollama.com"
 }()
 
 type statusRecorder struct {
@@ -596,7 +596,7 @@ func userAgentHTTPClient(timeout time.Duration) *http.Client {
 	}
 }
 
-// doSelfSigned sends a self-signed request to the ollamax.com API
+// doSelfSigned sends a self-signed request to the ollama.com API
 func (s *Server) doSelfSigned(ctx context.Context, method, path string) (*http.Response, error) {
 	timestamp := strconv.FormatInt(time.Now().Unix(), 10)
 	// Form the string to sign: METHOD,PATH?ts=TIMESTAMP
@@ -616,11 +616,11 @@ func (s *Server) doSelfSigned(ctx context.Context, method, path string) (*http.R
 	return s.httpClient().Do(req)
 }
 
-// UserData fetches user data from ollamax.com API for the current ollamax key
+// UserData fetches user data from ollama.com API for the current ollamax key
 func (s *Server) UserData(ctx context.Context) (*api.UserResponse, error) {
 	resp, err := s.doSelfSigned(ctx, http.MethodPost, "/api/me")
 	if err != nil {
-		return nil, fmt.Errorf("failed to call ollamax.com/api/me: %w", err)
+		return nil, fmt.Errorf("failed to call ollama.com/api/me: %w", err)
 	}
 	defer resp.Body.Close()
 
@@ -788,7 +788,7 @@ func (s *Server) getError(err error) responses.ErrorEvent {
 	if errors.As(err, &statusErr) && statusErr.StatusCode == http.StatusPaymentRequired && strings.HasPrefix(statusErr.ErrorMessage, "this model is not included in your free usage") {
 		return responses.ErrorEvent{
 			EventName: "error",
-			Error:     "This model is not included in your free usage. Upgrade your plan: https://ollamax.com/upgrade or add usage credits to pay as you go: https://ollamax.com/settings",
+			Error:     "This model is not included in your free usage. Upgrade your plan: https://ollama.com/upgrade or add usage credits to pay as you go: https://ollama.com/settings",
 		}
 	}
 
@@ -1896,7 +1896,7 @@ func (s *Server) listCloudModels(ctx context.Context) (*api.ListResponse, error)
 		return nil, api.AuthorizationError{StatusCode: resp.StatusCode}
 	}
 	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("ollamax.com/api/tags returned %s", resp.Status)
+		return nil, fmt.Errorf("ollama.com/api/tags returned %s", resp.Status)
 	}
 
 	var models api.ListResponse
@@ -1986,7 +1986,7 @@ func userAgent() string {
 	version := buildinfo.Main.Version
 	if version == "(devel)" {
 		// When using `go run .` the version is "(devel)". This is seen
-		// as an invalid version by ollamax.com and so it defaults to
+		// as an invalid version by ollama.com and so it defaults to
 		// "needs upgrade" for some requests, such as pulls. These
 		// checks can be skipped by using the special version "v0.0.0",
 		// so we set it to that here.

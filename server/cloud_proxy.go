@@ -26,8 +26,8 @@ import (
 )
 
 const (
-	defaultCloudProxyBaseURL       = "https://ollamax.com:443"
-	defaultCloudProxySigningHost   = "ollamax.com"
+	defaultCloudProxyBaseURL       = "https://ollama.com:443"
+	defaultCloudProxySigningHost   = "ollama.com"
 	cloudProxyBaseURLEnv           = "OLLAMAX_CLOUD_BASE_URL"
 	cloudProxyCopyErrorKey         = "cloud_proxy_copy_error"
 	cloudWebSearchOrchestrationKey = "cloud_web_search_orchestration"

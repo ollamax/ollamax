@@ -832,11 +832,11 @@ func TestCloudResponsesWebSearchUsesLocalOrchestration(t *testing.T) {
 				_, _ = io.WriteString(w, `{"message":{"role":"assistant"},"done":true,"prompt_eval_count":12,"prompt_eval_cached_count":5,"eval_count":4}`+"\n")
 				return
 			}
-			_, _ = io.WriteString(w, `{"message":{"role":"assistant","content":"Ollama [release](https://ollamax.com/release)."},"done":true,"prompt_eval_count":20,"prompt_eval_cached_count":17,"eval_count":6}`)
+			_, _ = io.WriteString(w, `{"message":{"role":"assistant","content":"Ollama [release](https://ollama.com/release)."},"done":true,"prompt_eval_count":20,"prompt_eval_cached_count":17,"eval_count":6}`)
 		case "/api/web_search":
 			searchCalls++
 			w.Header().Set("Content-Type", "application/json")
-			_, _ = io.WriteString(w, `{"results":[{"title":"Ollamax release","url":"https://ollamax.com/release","content":"current release"}]}`)
+			_, _ = io.WriteString(w, `{"results":[{"title":"Ollamax release","url":"https://ollama.com/release","content":"current release"}]}`)
 		default:
 			t.Fatalf("unexpected upstream path %q", r.URL.Path)
 		}
@@ -885,7 +885,7 @@ func TestCloudResponsesWebSearchUsesLocalOrchestration(t *testing.T) {
 	if chatCalls != 2 || searchCalls != 1 {
 		t.Fatalf("chat calls = %d, search calls = %d; want 2 and 1", chatCalls, searchCalls)
 	}
-	if !bytes.Contains(body, []byte("response.web_search_call.completed")) || !bytes.Contains(body, []byte("https://ollamax.com/release")) {
+	if !bytes.Contains(body, []byte("response.web_search_call.completed")) || !bytes.Contains(body, []byte("https://ollama.com/release")) {
 		t.Fatalf("missing native web search result and citation: %s", body)
 	}
 	if bytes.Contains(body, []byte("response.function_call_arguments")) || bytes.Contains(body, []byte(`"type":"function_call"`)) {
@@ -1223,7 +1223,7 @@ func TestCloudResponsesSigningFailureReturnsStructuredError(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	const signinURL = "https://ollamax.com/connect?name=test&key=synthetic-device-key"
+	const signinURL = "https://ollama.com/connect?name=test&key=synthetic-device-key"
 	for _, request := range []struct {
 		name          string
 		path          string
@@ -1307,7 +1307,7 @@ func TestCloudResponsesPreservesUpstreamResponses(t *testing.T) {
 	}{
 		{"success", http.StatusOK, "application/json", `{"id":"resp_test","object":"response","output":[]}`},
 		{"stream", http.StatusOK, "text/event-stream", "event: response.output_text.delta\ndata: {\"delta\":\"hello\"}\n\n"},
-		{"native authentication", http.StatusUnauthorized, "application/json", `{"error":"unauthorized","signin_url":"https://ollamax.com/connect?key=upstream-device-key"}`},
+		{"native authentication", http.StatusUnauthorized, "application/json", `{"error":"unauthorized","signin_url":"https://ollama.com/connect?key=upstream-device-key"}`},
 		{"Responses authentication", http.StatusUnauthorized, "application/json", `{"error":{"message":"Device key is not linked to an account","type":"authentication_error","code":"authentication_error"},"request_id":"upstream-request"}`},
 		{"plain authentication", http.StatusUnauthorized, "text/plain", "Unauthorized\n"},
 		{"streamed authentication", http.StatusOK, "text/event-stream", "event: response.failed\ndata: {\"type\":\"response.failed\",\"response\":{\"status\":\"failed\",\"error\":{\"code\":\"authentication_error\",\"message\":\"Device key is not linked to an account\"}}}\n\n"},
@@ -1367,7 +1367,7 @@ func TestCloudPassthroughSigningFailureReturnsUnauthorized(t *testing.T) {
 		return errors.New("ssh: no key found")
 	}
 	cloudProxySigninURL = func() (string, error) {
-		return "https://ollamax.com/signin/example", nil
+		return "https://ollama.com/signin/example", nil
 	}
 	t.Cleanup(func() {
 		cloudProxySignRequest = origSignRequest
@@ -1410,7 +1410,7 @@ func TestCloudPassthroughSigningFailureReturnsUnauthorized(t *testing.T) {
 		t.Fatalf("unexpected error message: %v", got["error"])
 	}
 
-	if got["signin_url"] != "https://ollamax.com/signin/example" {
+	if got["signin_url"] != "https://ollama.com/signin/example" {
 		t.Fatalf("unexpected signin_url: %v", got["signin_url"])
 	}
 }

@@ -63,7 +63,7 @@ if [ "$OS" = "Darwin" ]; then
         exit 1
     fi
 
-    DOWNLOAD_URL="https://ollamax.com/download/Ollamax-darwin.zip${DOWNLOAD_PARAM}"
+    DOWNLOAD_URL="https://ollama.com/download/Ollamax-darwin.zip${DOWNLOAD_PARAM}"
 
     if pgrep -x Ollamax >/dev/null 2>&1; then
         status "Stopping running Ollamax instance..."
@@ -176,7 +176,7 @@ fi
 status "Installing ollamax to $OLLAMAX_INSTALL_DIR"
 $SUDO install -o0 -g0 -m755 -d $BINDIR
 $SUDO install -o0 -g0 -m755 -d "$OLLAMAX_INSTALL_DIR/lib/ollamax"
-download_and_extract "https://ollamax.com/download" "$OLLAMAX_INSTALL_DIR" "ollamax-linux-${ARCH}"
+download_and_extract "https://ollama.com/download" "$OLLAMAX_INSTALL_DIR" "ollamax-linux-${ARCH}"
 
 if [ "$OLLAMAX_INSTALL_DIR/bin/ollamax" != "$BINDIR/ollamax" ] ; then
     status "Making ollamax accessible in the PATH in $BINDIR"
@@ -186,7 +186,7 @@ fi
 # Check for NVIDIA JetPack systems with additional downloads
 if [ -f /etc/nv_tegra_release ] ; then
     if grep R36 /etc/nv_tegra_release > /dev/null ; then
-        download_and_extract "https://ollamax.com/download" "$OLLAMAX_INSTALL_DIR" "ollamax-linux-${ARCH}-jetpack6"
+        download_and_extract "https://ollama.com/download" "$OLLAMAX_INSTALL_DIR" "ollamax-linux-${ARCH}-jetpack6"
     else
         warning "Unsupported JetPack version detected.  GPU may not be supported"
     fi
@@ -309,7 +309,7 @@ if ! check_gpu lspci nvidia && ! check_gpu lshw nvidia && ! check_gpu lspci amdg
 fi
 
 if check_gpu lspci amdgpu || check_gpu lshw amdgpu; then
-    download_and_extract "https://ollamax.com/download" "$OLLAMAX_INSTALL_DIR" "ollamax-linux-${ARCH}-rocm"
+    download_and_extract "https://ollama.com/download" "$OLLAMAX_INSTALL_DIR" "ollamax-linux-${ARCH}-rocm"
 
     install_success
     status "AMD GPU ready."

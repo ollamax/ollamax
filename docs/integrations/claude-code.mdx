@@ -98,11 +98,11 @@ ollamax launch claude
 Choose a model with enough context for your repository.
 
 <CardGroup cols={2}>
-  <Card title="Cloud models" icon="cloud" href="https://ollamax.com/search?c=cloud">
+  <Card title="Cloud models" icon="cloud" href="https://ollama.com/search?c=cloud">
     Use larger models without downloading them.
   </Card>
 
-  <Card title="Local models" icon="hard-drive" href="https://ollamax.com/search?c=tools">
+  <Card title="Local models" icon="hard-drive" href="https://ollama.com/search?c=tools">
     Choose a model and set a 64k+ context window.
   </Card>
 </CardGroup>
@@ -162,7 +162,7 @@ Install Claude Code, then set your [API key](/quickstart#build-an-application) i
 In Bash or Zsh, run:
 
 ```shell
-ANTHROPIC_BASE_URL=https://ollamax.com \
+ANTHROPIC_BASE_URL=https://ollama.com \
 ANTHROPIC_AUTH_TOKEN="$OLLAMAX_API_KEY" \
 ANTHROPIC_API_KEY="" \
 claude --model glm-5.3-flash
@@ -170,7 +170,7 @@ claude --model glm-5.3-flash
 
 Use `ANTHROPIC_AUTH_TOKEN` for bearer authentication. Claude settings can override shell variables. Update any base URL or credentials in those settings, then run `/status` to check the connection.
 
-Choose a [cloud model](https://ollamax.com/search?c=cloud) that supports tools. Basic chat and file edits work with compatible models. Hosted WebSearch and advanced tool controls are not fully supported. See [Anthropic compatibility](/api/anthropic-compatibility).
+Choose a [cloud model](https://ollama.com/search?c=cloud) that supports tools. Basic chat and file edits work with compatible models. Hosted WebSearch and advanced tool controls are not fully supported. See [Anthropic compatibility](/api/anthropic-compatibility).
 
 ## Manual setup
 

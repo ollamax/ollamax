@@ -3,7 +3,7 @@
 package integration
 
 // Broad public library inventory, roughly newest to oldest from
-// https://ollamax.com/library?sort=newest. Cloud-only models are omitted;
+// https://ollama.com/library?sort=newest. Cloud-only models are omitted;
 // models with only very large local tags are kept commented in place.
 var libraryModels = []string{
 	"lfm2.5",

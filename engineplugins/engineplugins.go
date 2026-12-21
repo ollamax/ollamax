@@ -488,6 +488,16 @@ func InstallZip(r io.Reader, filename string) (Engine, error) {
 		}
 	}()
 
+	// Bound uncompressed size and entry count to prevent zip bombs.
+	const (
+		maxUncompressed = 2 << 30 // 2 GiB
+		maxEntries      = 10000
+	)
+	if len(zr.File) > maxEntries {
+		return Engine{}, fmt.Errorf("zip has too many entries (%d > %d)", len(zr.File), maxEntries)
+	}
+	var totalUncompressed int64
+
 	var manifest *Manifest
 	for _, file := range zr.File {
 		name, err := sanitizeEntryName(file.Name)
@@ -500,6 +510,10 @@ func InstallZip(r io.Reader, filename string) (Engine, error) {
 			}
 			continue
 		}
+		totalUncompressed += int64(file.UncompressedSize64)
+		if totalUncompressed > maxUncompressed {
+			return Engine{}, fmt.Errorf("zip uncompressed size exceeds %d bytes", maxUncompressed)
+		}
 		if err := os.MkdirAll(filepath.Join(dir, filepath.Dir(name)), 0o755); err != nil {
 			return Engine{}, err
 		}
@@ -507,7 +521,17 @@ func InstallZip(r io.Reader, filename string) (Engine, error) {
 		if err != nil {
 			return Engine{}, err
 		}
-		out, err := os.OpenFile(filepath.Join(dir, name), os.O_CREATE|os.O_TRUNC|os.O_WRONLY, 0o644)
+		// Preserve executable bits from the zip; on Unix the engine binary
+		// must stay executable or Resolve's --version probe fails with
+		// "permission denied". Windows ignores the mode bits.
+		mode := file.Mode().Perm()
+		if mode == 0 {
+			mode = 0o644
+		}
+		if strings.EqualFold(filepath.Base(name), exeName()) {
+			mode |= 0o111
+		}
+		out, err := os.OpenFile(filepath.Join(dir, name), os.O_CREATE|os.O_TRUNC|os.O_WRONLY, mode)
 		if err != nil {
 			in.Close()
 			return Engine{}, err
@@ -517,6 +541,11 @@ func InstallZip(r io.Reader, filename string) (Engine, error) {
 		in.Close()
 		if copyErr != nil {
 			return Engine{}, copyErr
+		}
+		// os.OpenFile applies umask; explicitly set the final mode so the
+		// executable bit is guaranteed on Unix.
+		if err := os.Chmod(filepath.Join(dir, name), mode); err != nil {
+			return Engine{}, err
 		}
 		if strings.EqualFold(filepath.Base(name), "manifest.json") && filepath.Dir(name) == "." {
 			var m Manifest

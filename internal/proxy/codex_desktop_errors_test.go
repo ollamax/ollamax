@@ -18,10 +18,10 @@ func TestCodexDesktopPreservesUpstreamErrors(t *testing.T) {
 		contentType string
 		body        string
 	}{
-		{"sign in", http.StatusUnauthorized, "application/json", `{"error":{"message":"Please sign in to Ollamax.","type":"authentication_error","code":"authentication_error"},"signin_url":"https://ollamax.com/connect?key=test-key"}`},
+		{"sign in", http.StatusUnauthorized, "application/json", `{"error":{"message":"Please sign in to Ollamax.","type":"authentication_error","code":"authentication_error"},"signin_url":"https://ollama.com/connect?key=test-key"}`},
 		{"subscription", http.StatusPaymentRequired, "application/json", `{"error":{"message":"this model requires a subscription or extra usage","code":"subscription_required"},"request_id":"keep-me"}`},
 		{"rate limit", http.StatusTooManyRequests, "application/json", `{"error":{"message":"too many requests","code":"rate_limit_exceeded"}}`},
-		{"stream failure", http.StatusOK, "text/event-stream", "event: response.failed\ndata: {\"type\":\"response.failed\",\"response\":{\"status\":\"failed\",\"error\":{\"code\":\"authentication_error\",\"message\":\"Please sign in to Ollamax.\"},\"signin_url\":\"https://ollamax.com/connect?key=test-key\"}}\n\n"},
+		{"stream failure", http.StatusOK, "text/event-stream", "event: response.failed\ndata: {\"type\":\"response.failed\",\"response\":{\"status\":\"failed\",\"error\":{\"code\":\"authentication_error\",\"message\":\"Please sign in to Ollamax.\"},\"signin_url\":\"https://ollama.com/connect?key=test-key\"}}\n\n"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {

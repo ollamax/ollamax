@@ -1320,7 +1320,7 @@ type OllamaxWebSearchResponse struct {
 	Results []OllamaxWebSearchResult `json:"results"`
 }
 
-var WebSearchEndpoint = "https://ollamax.com/api/web_search"
+var WebSearchEndpoint = "https://ollama.com/api/web_search"
 
 func WebSearch(ctx context.Context, query string, maxResults int) (*OllamaxWebSearchResponse, error) {
 	if internalcloud.Disabled() {
@@ -1360,7 +1360,7 @@ func WebSearch(ctx context.Context, query string, maxResults int) (*OllamaxWebSe
 	searchURL.RawQuery = q.Encode()
 
 	signature := ""
-	if strings.EqualFold(searchURL.Hostname(), "ollamax.com") {
+	if strings.EqualFold(searchURL.Hostname(), "ollama.com") {
 		challenge := fmt.Sprintf("%s,%s", http.MethodPost, searchURL.RequestURI())
 		signature, err = auth.Sign(ctx, []byte(challenge))
 		if err != nil {

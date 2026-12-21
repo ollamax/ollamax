@@ -22,4 +22,4 @@ While the maintainer team does its best to secure Ollama, users are encouraged t
 
 ## Contact
 
-For any other questions or concerns related to security, please contact us at hello@ollamax.com
+For any other questions or concerns related to security, please contact us at hello@ollama.com

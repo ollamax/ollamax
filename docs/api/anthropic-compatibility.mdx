@@ -7,7 +7,7 @@ Connect Anthropic clients and tools such as Claude Code to Ollamax. Ollamax supp
 
 ## Direct cloud access
 
-Set your [API key](https://ollamax.com/settings/keys) in `OLLAMAX_API_KEY`. No Ollamax installation required.
+Set your [API key](https://ollama.com/settings/keys) in `OLLAMAX_API_KEY`. No Ollamax installation required.
 
 ```shell
 export OLLAMAX_API_KEY="your_api_key"
@@ -16,7 +16,7 @@ export OLLAMAX_API_KEY="your_api_key"
 Send a request with bearer authentication:
 
 ```shell
-curl https://ollamax.com/v1/messages \
+curl https://ollama.com/v1/messages \
   -H "Authorization: Bearer $OLLAMAX_API_KEY" \
   -H "Content-Type: application/json" \
   -H "anthropic-version: 2023-06-01" \
@@ -337,7 +337,7 @@ Use `/api/show` to discover a model's supported thinking values and default. `th
 
 ## Models
 
-Ollamax supports both local and cloud models. See the currently supported models [here](https://ollamax.com/search).
+Ollamax supports both local and cloud models. See the currently supported models [here](https://ollama.com/search).
 
 ### Local models
 
@@ -349,7 +349,7 @@ ollamax pull qwen3-coder
 
 ### Cloud models
 
-Browse the [cloud model catalog](https://ollamax.com/search?c=cloud). Through a signed-in Ollamax server, use a cloud name such as `gemma4:cloud` without a separate pull. For direct cloud requests, use the hosted identifier, such as `gemma4:31b`.
+Browse the [cloud model catalog](https://ollama.com/search?c=cloud). Through a signed-in Ollamax server, use a cloud name such as `gemma4:cloud` without a separate pull. For direct cloud requests, use the hosted identifier, such as `gemma4:31b`.
 
 ### Default model names on a local server
 

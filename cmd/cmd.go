@@ -665,9 +665,9 @@ func loadOrUnloadModel(cmd *cobra.Command, opts *runOptions) error {
 	} else if info.RemoteHost != "" || requestedCloud {
 		// Cloud model, no need to load/unload
 
-		isCloud := requestedCloud || strings.HasPrefix(info.RemoteHost, "https://ollamax.com")
+		isCloud := requestedCloud || strings.HasPrefix(info.RemoteHost, "https://ollama.com")
 
-		// Check if user is signed in for ollamax.com cloud models
+		// Check if user is signed in for ollama.com cloud models
 		if isCloud {
 			if _, err := client.Whoami(cmd.Context()); err != nil {
 				return err
@@ -681,7 +681,7 @@ func loadOrUnloadModel(cmd *cobra.Command, opts *runOptions) error {
 				remoteModel = opts.Model
 			}
 			if isCloud {
-				fmt.Fprintf(os.Stderr, "Connecting to '%s' on 'ollamax.com' ⚡\n", remoteModel)
+				fmt.Fprintf(os.Stderr, "Connecting to '%s' on 'ollama.com' ⚡\n", remoteModel)
 			} else {
 				fmt.Fprintf(os.Stderr, "Connecting to '%s' on '%s'\n", remoteModel, info.RemoteHost)
 			}
@@ -1105,7 +1105,7 @@ func SignoutHandler(cmd *cobra.Command, args []string) error {
 	if err != nil {
 		var aErr api.AuthorizationError
 		if errors.As(err, &aErr) && aErr.StatusCode == http.StatusUnauthorized {
-			fmt.Println("You are not signed in to ollamax.com")
+			fmt.Println("You are not signed in to ollama.com")
 			fmt.Println()
 			return nil
 		} else {
@@ -1113,7 +1113,7 @@ func SignoutHandler(cmd *cobra.Command, args []string) error {
 		}
 	}
 
-	fmt.Println("You have signed out of ollamax.com")
+	fmt.Println("You have signed out of ollama.com")
 	fmt.Println()
 	return nil
 }
@@ -1130,12 +1130,12 @@ func PushHandler(cmd *cobra.Command, args []string) error {
 	}
 
 	n := model.ParseName(args[0])
-	if strings.HasSuffix(n.Host, ".ollamax.ai") || strings.HasSuffix(n.Host, ".ollamax.com") {
+	if strings.HasSuffix(n.Host, ".ollamax.ai") || strings.HasSuffix(n.Host, ".ollama.com") {
 		_, err := client.Whoami(cmd.Context())
 		if err != nil {
 			var aErr api.AuthorizationError
 			if errors.As(err, &aErr) && aErr.StatusCode == http.StatusUnauthorized {
-				fmt.Println("You need to be signed in to push models to ollamax.com.")
+				fmt.Println("You need to be signed in to push models to ollama.com.")
 				fmt.Println()
 
 				if aErr.SigninURL != "" {
@@ -1203,8 +1203,8 @@ func PushHandler(cmd *cobra.Command, args []string) error {
 	spinner.Stop()
 
 	destination := n.String()
-	if strings.HasSuffix(n.Host, ".ollamax.ai") || strings.HasSuffix(n.Host, ".ollamax.com") {
-		destination = "https://ollamax.com/" + strings.TrimSuffix(n.DisplayShortest(), ":latest")
+	if strings.HasSuffix(n.Host, ".ollamax.ai") || strings.HasSuffix(n.Host, ".ollama.com") {
+		destination = "https://ollama.com/" + strings.TrimSuffix(n.DisplayShortest(), ":latest")
 	}
 	fmt.Printf("\nYou can find your model at:\n\n")
 	fmt.Printf("\t%s\n", destination)
@@ -2743,7 +2743,7 @@ func NewCLI() *cobra.Command {
 
 	signinCmd := &cobra.Command{
 		Use:     "signin",
-		Short:   "Sign in to ollamax.com",
+		Short:   "Sign in to ollama.com",
 		Args:    cobra.ExactArgs(0),
 		PreRunE: checkServerHeartbeat,
 		RunE:    SigninHandler,
@@ -2751,7 +2751,7 @@ func NewCLI() *cobra.Command {
 
 	loginCmd := &cobra.Command{
 		Use:     "login",
-		Short:   "Sign in to ollamax.com",
+		Short:   "Sign in to ollama.com",
 		Hidden:  true,
 		Args:    cobra.ExactArgs(0),
 		PreRunE: checkServerHeartbeat,
@@ -2760,7 +2760,7 @@ func NewCLI() *cobra.Command {
 
 	signoutCmd := &cobra.Command{
 		Use:     "signout",
-		Short:   "Sign out from ollamax.com",
+		Short:   "Sign out from ollama.com",
 		Args:    cobra.ExactArgs(0),
 		PreRunE: checkServerHeartbeat,
 		RunE:    SignoutHandler,
@@ -2768,7 +2768,7 @@ func NewCLI() *cobra.Command {
 
 	logoutCmd := &cobra.Command{
 		Use:     "logout",
-		Short:   "Sign out from ollamax.com",
+		Short:   "Sign out from ollama.com",
 		Hidden:  true,
 		Args:    cobra.ExactArgs(0),
 		PreRunE: checkServerHeartbeat,

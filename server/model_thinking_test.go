@@ -107,7 +107,7 @@ func TestModelThinking(t *testing.T) {
 		{"known template", Model{HasGoTemplate: true, templateDigest: known}, &model.Thinking{Values: []any{false, true}, Default: true}},
 		{"custom template", Model{HasGoTemplate: true, templateDigest: "custom"}, nil},
 		{"inactive template", Model{templateDigest: known}, nil},
-		{"remote", Model{Config: model.ConfigV2{RemoteHost: "https://ollamax.com", Renderer: "qwen3.8", Parser: "qwen3.5"}}, nil},
+		{"remote", Model{Config: model.ConfigV2{RemoteHost: "https://ollama.com", Renderer: "qwen3.8", Parser: "qwen3.5"}}, nil},
 		{"unknown", Model{}, nil},
 	} {
 		t.Run(tt.name, func(t *testing.T) {

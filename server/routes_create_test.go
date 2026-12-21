@@ -1656,7 +1656,7 @@ func TestCreateAndShowRemoteModel(t *testing.T) {
 	w := createRequest(t, s.CreateHandler, api.CreateRequest{
 		Model:      "test",
 		From:       "bob",
-		RemoteHost: "https://ollamax.com",
+		RemoteHost: "https://ollama.com",
 		Info: map[string]any{
 			"capabilities":       []string{"completion", "tools", "thinking"},
 			"model_family":       "gptoss",
@@ -1729,7 +1729,7 @@ func TestCreateRemoteModelRejectsDraftFiles(t *testing.T) {
 	w := createRequest(t, s.CreateHandler, api.CreateRequest{
 		Model:      "test-remote-draft",
 		From:       "bob",
-		RemoteHost: "https://ollamax.com",
+		RemoteHost: "https://ollama.com",
 		DraftFiles: map[string]string{"draft.gguf": digest},
 		Stream:     &stream,
 	})
@@ -1775,8 +1775,8 @@ func TestCreateFromCloudSourceSuffix(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if resp.RemoteHost != "https://ollamax.com:443" {
-		t.Fatalf("expected remote host https://ollamax.com:443, got %q", resp.RemoteHost)
+	if resp.RemoteHost != "https://ollama.com:443" {
+		t.Fatalf("expected remote host https://ollama.com:443, got %q", resp.RemoteHost)
 	}
 
 	if resp.RemoteModel != "gpt-oss:20b" {
@@ -3051,7 +3051,7 @@ func TestCreateFromRemoteModelPreservesRoutingAndMetadata(t *testing.T) {
 	w := createRequest(t, s.CreateHandler, api.CreateRequest{
 		Model:      "remote-source",
 		From:       "upstream-model",
-		RemoteHost: "https://ollamax.com",
+		RemoteHost: "https://ollama.com",
 		Info: map[string]any{
 			"capabilities":       []string{"completion", "tools"},
 			"model_family":       "gptoss",
