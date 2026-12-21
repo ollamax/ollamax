@@ -149,8 +149,8 @@ func TestGetIntegrationStatuses(t *testing.T) {
 	if len(got) < 5 {
 		t.Fatalf("got %d integrations, want the full registry", len(got))
 	}
-	if got[0].ID != "claude-desktop" || got[0].Name != "Claude Code (Desktop)" || got[0].Action != "connect" || got[0].Command != "" {
-		t.Fatalf("first integration = %+v, want command-free Claude Desktop connect", got[0])
+	if got[0].ID != "claude-desktop" || got[0].Name != "Claude Code（桌面版）" || got[0].Action != "connect" || got[0].Command != "" {
+		t.Fatalf("first integration = %+v, want command-free Claude Code desktop connect", got[0])
 	}
 	wantPrefix := []string{"claude-desktop", "claude", "codex", "openclaw", "opencode", "hermes", "hermes-desktop", "droid", "pi", "cline"}
 	for i, want := range wantPrefix {

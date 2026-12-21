@@ -429,7 +429,7 @@ Weigh anchor!
 
 	t.Run("license", func(t *testing.T) {
 		var b bytes.Buffer
-		license := "MIT License\nCopyright (c) Ollamax\n"
+		license := "MIT License\nCopyright (c) Ollama\n"
 		if err := showInfo(&api.ShowResponse{
 			Details: api.ModelDetails{
 				Family:            "test",
@@ -448,7 +448,7 @@ Weigh anchor!
 
   License
     MIT License             
-    Copyright (c) Ollamax    
+    Copyright (c) Ollama    
 
 `
 		if diff := cmp.Diff(expect, b.String()); diff != "" {
@@ -458,7 +458,7 @@ Weigh anchor!
 
 	t.Run("single license entry unchanged", func(t *testing.T) {
 		var b bytes.Buffer
-		license := "MIT License\nCopyright (c) Ollamax\n"
+		license := "MIT License\nCopyright (c) Ollama\n"
 		if err := showInfo(&api.ShowResponse{
 			Details: api.ModelDetails{
 				Family:            "test",
@@ -478,7 +478,7 @@ Weigh anchor!
 
   License
     MIT License             
-    Copyright (c) Ollamax    
+    Copyright (c) Ollama    
 
 `
 		if diff := cmp.Diff(expect, b.String()); diff != "" {
@@ -580,13 +580,13 @@ Weigh anchor!
 func TestPrintLicense(t *testing.T) {
 	t.Run("single license entry", func(t *testing.T) {
 		var b bytes.Buffer
-		license := "MIT License\nCopyright (c) Ollamax\n"
+		license := "MIT License\nCopyright (c) Ollama\n"
 		printLicense(&b, &api.ShowResponse{
 			License:  license,
 			Licenses: []string{license},
 		})
 		// matches what a single joined license printed before Licenses existed
-		expect := "MIT License\nCopyright (c) Ollamax\n\n"
+		expect := "MIT License\nCopyright (c) Ollama\n\n"
 		if diff := cmp.Diff(expect, b.String()); diff != "" {
 			t.Errorf("unexpected output (-want +got):\n%s", diff)
 		}
@@ -622,8 +622,8 @@ func TestPrintLicense(t *testing.T) {
 
 	t.Run("fallback to joined license from older servers", func(t *testing.T) {
 		var b bytes.Buffer
-		printLicense(&b, &api.ShowResponse{License: "MIT License\nCopyright (c) Ollamax\n"})
-		expect := "MIT License\nCopyright (c) Ollamax\n\n"
+		printLicense(&b, &api.ShowResponse{License: "MIT License\nCopyright (c) Ollama\n"})
+		expect := "MIT License\nCopyright (c) Ollama\n\n"
 		if diff := cmp.Diff(expect, b.String()); diff != "" {
 			t.Errorf("unexpected output (-want +got):\n%s", diff)
 		}
