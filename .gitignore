@@ -18,3 +18,5 @@ llama/vendor
 integration/testdata/models/
 
 .workbuddy/
+
+.wbapp_*.genie
