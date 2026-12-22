@@ -90,6 +90,12 @@ vi.mock("@tanstack/react-query", async (importOriginal) => ({
         error: null,
       };
     }
+    if (queryKey[0] === "engines") {
+      return { data: { engines: [] } };
+    }
+    if (queryKey[0] === "models") {
+      return { data: [] };
+    }
     return { data: { defaultContextLength: 65_536 } };
   },
   useMutation: ({
@@ -142,6 +148,13 @@ vi.mock("@/api", () => ({
   getInferenceCompute: vi.fn(),
   updateSettings: mocks.updateSettings,
   updateCloudSetting: mocks.updateCloudSetting,
+  getEnginePlugins: vi.fn().mockResolvedValue({ engines: [] }),
+  getModels: vi.fn().mockResolvedValue([]),
+  installEnginePlugin: vi.fn(),
+  refreshEnginePlugins: vi.fn(),
+  removeEnginePlugin: vi.fn(),
+  resetEnginePlugin: vi.fn(),
+  setEnginePluginEnabled: vi.fn(),
 }));
 
 function textContent(node: ReactTestInstance): string {

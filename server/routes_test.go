@@ -52,7 +52,7 @@ func TestGetExistingName(t *testing.T) {
 		{"myorg/newmodel:q8", "MyOrg/newmodel:q8"},
 		{"neworg/newmodel:q8", "neworg/newmodel:q8"},
 		{"defaultmodel", "DefaultModel:latest"},
-		{"registry.ollamax.ai/myorg/mymodel:q4", "MyOrg/MyModel:Q4"},
+		{"registry.ollama.ai/myorg/mymodel:q4", "MyOrg/MyModel:Q4"},
 		{"ollama.com/myorg/mymodel:q4", "ollama.com/myorg/mymodel:q4"},
 		{"registry.ollama.com/myorg/mymodel:q4", "registry.ollama.com/myorg/mymodel:q4"},
 		{"LOCALHOST:12345/myorg/mymodel:q4", "localhost:12345/MyOrg/MyModel:Q4"},
@@ -2339,7 +2339,7 @@ func TestFilterThinkTags(t *testing.T) {
 				{Role: "user", Content: "What is the answer?"},
 			},
 			model: &Model{
-				Name:      "registry.ollamax.ai/library/deepseek-r1:latest",
+				Name:      "registry.ollama.ai/library/deepseek-r1:latest",
 				ShortName: "deepseek-r1:7b",
 				Config:    model.ConfigV2{},
 			},

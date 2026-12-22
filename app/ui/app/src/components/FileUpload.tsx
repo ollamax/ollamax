@@ -240,7 +240,8 @@ export function FileUpload({
             <div className="bg-white/90 dark:bg-neutral-900/90 backdrop-blur-xl rounded-2xl p-12 mx-4 max-w-sm text-center border border-neutral-200/50 dark:border-neutral-700/50 shadow-2xl">
               <DocumentPlusIcon className="w-8 h-8 mx-auto mb-2 text-black dark:text-white" />
               <p className="text-neutral-500 dark:text-neutral-400 text-sm font-medium leading-relaxed">
-                {t("将文件拖到此处，或从剪贴板粘贴以添加到消息中")}</p>
+                {t("将文件拖到此处，或从剪贴板粘贴以添加到消息中")}
+              </p>
             </div>
           </div>
         </div>

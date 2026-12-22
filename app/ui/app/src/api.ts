@@ -289,9 +289,7 @@ export async function getClaudeDesktopAvailableModels(
     const seen = new Set<string>();
     return [...localModels, ...cloudModels]
       .filter((model: ModelResponse) => {
-        const base = model.name
-          .replace(/:latest$/, "")
-          .replace(/:cloud$/, "");
+        const base = model.name.replace(/:latest$/, "").replace(/:cloud$/, "");
         if (!base || seen.has(base)) return false;
 
         const families = model.details?.families;
@@ -593,9 +591,7 @@ export async function getModelRecommendations(): Promise<
     `${API_BASE}/api/experimental/model-recommendations`,
   );
   if (!response.ok) {
-    throw new Error(
-      `${t("获取模型推荐失败：")}${response.statusText}`,
-    );
+    throw new Error(`${t("获取模型推荐失败：")}${response.statusText}`);
   }
   const data: ModelRecommendationsResponse = await response.json();
   return data.recommendations || [];
@@ -604,9 +600,7 @@ export async function getModelRecommendations(): Promise<
 export async function getInferenceCompute(): Promise<InferenceComputeResponse> {
   const response = await fetch(`${API_BASE}/api/v1/inference-compute`);
   if (!response.ok) {
-    throw new Error(
-      `${t("获取推理算力失败：")}${response.statusText}`,
-    );
+    throw new Error(`${t("获取推理算力失败：")}${response.statusText}`);
   }
 
   const data = await response.json();
@@ -728,10 +722,9 @@ export async function setEnginePluginEnabled(
 }
 
 export async function refreshEnginePlugins(): Promise<void> {
-  const response = await fetch(
-    `${API_BASE}/api/v1/plugins/engines/refresh`,
-    { method: "POST" },
-  );
+  const response = await fetch(`${API_BASE}/api/v1/plugins/engines/refresh`, {
+    method: "POST",
+  });
   if (!response.ok) {
     throw new Error(t("刷新引擎失败"));
   }
@@ -818,9 +811,12 @@ export async function getStoreFiles(
   return (await response.json()) as { variants: StoreVariant[] };
 }
 
-export async function startStoreDownload(
-  target: { repo: string; files: string[]; quant: string; total: number },
-): Promise<StoreJob> {
+export async function startStoreDownload(target: {
+  repo: string;
+  files: string[];
+  quant: string;
+  total: number;
+}): Promise<StoreJob> {
   const response = await fetch(`${API_BASE}/api/v1/store/download`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },

@@ -118,7 +118,8 @@ function TitleBar({ onSignIn }: { onSignIn?: () => void }) {
           onClick={onSignIn}
           onMouseDown={(event) => event.stopPropagation()}
         >
-          {t("登录")}</button>
+          {t("登录")}
+        </button>
       )}
     </header>
   );
@@ -191,10 +192,12 @@ export function IntroScreen({
               draggable={false}
             />
             <h1 className="font-rounded text-2xl font-medium leading-8">
-              {t("欢迎使用 Ollamax！")}</h1>
+              {t("欢迎使用 Ollamax！")}
+            </h1>
           </div>
           <p className="mt-4 max-w-[380px] text-sm leading-6 text-neutral-500">
-            {t("用编程智能体运行开源模型，减少开支，同时保护数据隐私。")}</p>
+            {t("用编程智能体运行开源模型，减少开支，同时保护数据隐私。")}
+          </p>
           <div className="mx-auto mt-8 flex w-fit max-w-full flex-col gap-6 text-left">
             {getOllamaxFeatures().map((feature) => {
               const Icon = feature.icon;
@@ -222,7 +225,8 @@ export function IntroScreen({
             disabled={isLeaving}
             aria-busy={isLeaving || undefined}
           >
-            {t("继续")}</button>
+            {t("继续")}
+          </button>
           <InlineError message={completionError} />
           {completionError && onRetryCompletion && (
             <button
@@ -230,7 +234,8 @@ export function IntroScreen({
               className="mt-2 cursor-pointer rounded-md px-3 py-1 text-sm font-normal text-neutral-600 underline decoration-neutral-300 underline-offset-4 hover:text-neutral-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-500"
               onClick={onRetryCompletion}
             >
-              {t("重试")}</button>
+              {t("再试一次")}
+            </button>
           )}
         </div>
       </section>
@@ -271,11 +276,14 @@ export function WelcomeScreen({
       <OnboardingCard>
         <OnboardingIcon />
         <h1 className="mt-7 font-rounded text-2xl font-medium leading-8">
-          {t("创建账户")}</h1>
+          {t("创建账户")}
+        </h1>
         <p className="mt-3 max-w-[400px] text-sm leading-6 text-neutral-400">
-          {t("创建账户，以使用更快、更大的开源模型。")}</p>
+          {t("创建账户，以使用更快、更大的开源模型。")}
+        </p>
         <p className="mt-1 max-w-[400px] text-sm leading-6 text-neutral-400">
-          {t("你的数据绝不会被记录或用于训练。")}</p>
+          {t("你的数据绝不会被记录或用于训练。")}
+        </p>
 
         <div className="mt-7 flex w-full max-w-[240px] flex-col items-center">
           <button
@@ -297,7 +305,8 @@ export function WelcomeScreen({
             onClick={onLocal}
             disabled={isLeaving}
           >
-            {t("不用了，我在本地使用 Ollamax")}</button>
+            {t("不用了，我在本地使用 Ollamax")}
+          </button>
           <InlineError message={signInError ?? completionError} />
           {completionError && onRetryCompletion && (
             <button
@@ -305,7 +314,8 @@ export function WelcomeScreen({
               className="mt-2 cursor-pointer rounded-md px-3 py-1 text-sm font-normal text-neutral-600 underline decoration-neutral-300 underline-offset-4 hover:text-neutral-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-500"
               onClick={onRetryCompletion}
             >
-              {t("重试")}</button>
+              {t("再试一次")}
+            </button>
           )}
         </div>
       </OnboardingCard>
@@ -323,7 +333,8 @@ export function RunOllamaxScreen({
       <OnboardingCard>
         <OnboardingIcon compact />
         <h1 className="mt-6 font-rounded text-[22px] font-medium leading-7">
-          {t("运行 Ollamax")}</h1>
+          {t("运行 Ollamax")}
+        </h1>
 
         <div className="mt-6 grid h-12 w-full max-w-[330px] grid-cols-[minmax(0,1fr)_32px] items-center rounded-full bg-neutral-100 px-4 pr-3">
           <code className="min-w-0 truncate text-left font-mono text-sm">
@@ -338,7 +349,8 @@ export function RunOllamaxScreen({
         </div>
 
         <p className="mt-3 max-w-xs text-[13px] leading-5 text-neutral-400">
-          {t("在终端中运行以下命令以开始使用。")}</p>
+          {t("在终端中运行以下命令以开始使用。")}
+        </p>
 
         <InlineError message={completionError} />
         {completionError && (
@@ -347,7 +359,8 @@ export function RunOllamaxScreen({
             className="mt-2 cursor-pointer rounded-md px-3 py-1 text-sm font-normal text-neutral-600 underline decoration-neutral-300 underline-offset-4 hover:text-neutral-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-500"
             onClick={onRetryCompletion}
           >
-            {t("重试")}</button>
+            {t("再试一次")}
+          </button>
         )}
       </OnboardingCard>
     </main>
@@ -404,12 +417,16 @@ export function ClaudeConnectedIntro({ onDone }: { onDone: () => void }) {
             id="claude-connected-title"
             className="font-rounded text-lg font-medium leading-6 text-neutral-950 dark:text-neutral-100"
           >
-            {t("在 Claude 中轻松使用 Ollamax 模型")}</h2>
+            {t("在 Claude 中轻松使用 Ollamax 模型")}
+          </h2>
           <p
             id="claude-connected-description"
             className="mt-2 text-[13px] leading-5 text-neutral-500 dark:text-neutral-400"
           >
-            {t("Ollamax 会自动为你路由 Claude 模型。打开 Ollamax\r\n            设置即可更改 Claude Desktop 使用的模型。")}</p>
+            {t(
+              "Ollamax 会自动为你路由 Claude 模型。打开 Ollamax\r\n            设置即可更改 Claude Desktop 使用的模型。",
+            )}
+          </p>
           <div className="mt-11 flex justify-end">
             <button
               type="button"
@@ -417,7 +434,8 @@ export function ClaudeConnectedIntro({ onDone }: { onDone: () => void }) {
               className="rounded-full bg-neutral-100 px-6 py-2 text-sm font-normal text-neutral-950 transition-colors hover:bg-neutral-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-500 dark:bg-white dark:hover:bg-neutral-100"
               onClick={onDone}
             >
-              {t("继续")}</button>
+              {t("继续")}
+            </button>
           </div>
         </div>
       </section>
@@ -609,9 +627,7 @@ export function ConnectAppsScreen({
             },
             () => {
               if (screenMounted.current) {
-                setClaudeError(
-                  t("Ollamax 已连接 Claude，但无法打开该应用。"),
-                );
+                setClaudeError(t("Ollamax 已连接 Claude，但无法打开该应用。"));
               }
             },
           );
@@ -647,7 +663,9 @@ export function ConnectAppsScreen({
       let restartConfirmed = claudeRestartConfirmed.current;
       if (liveStatus.running && !restartConfirmed) {
         restartConfirmed = window.confirm(
-          t("要重启 Claude Desktop 以使用 Ollamax 吗？任何正在运行的任务都将停止。"),
+          t(
+            "要重启 Claude Desktop 以使用 Ollamax 吗？任何正在运行的任务都将停止。",
+          ),
         );
         if (!screenMounted.current) return;
         if (!restartConfirmed) {
@@ -838,9 +856,9 @@ export function ConnectAppsScreen({
       setClaudePhase("idle");
       setClaudeError(
         error instanceof ClaudeConnectionTimeoutError
-          ? (enabling
+          ? enabling
             ? t("Claude 连接耗时过长。请重试。")
-            : t("Claude 断开连接耗时过长。请重试。"))
+            : t("Claude 断开连接耗时过长。请重试。")
           : t("Ollamax 无法读取 Claude 连接状态。"),
       );
       return;
@@ -895,8 +913,12 @@ export function ConnectAppsScreen({
     if (status.running) {
       restartConfirmed = window.confirm(
         enabling
-          ? t("要重启 Claude Desktop 以使用 Ollamax 吗？任何正在运行的任务都将停止。")
-          : t("要重启 Claude Desktop 以移除 Ollamax 吗？任何正在运行的任务都将停止。"),
+          ? t(
+              "要重启 Claude Desktop 以使用 Ollamax 吗？任何正在运行的任务都将停止。",
+            )
+          : t(
+              "要重启 Claude Desktop 以移除 Ollamax 吗？任何正在运行的任务都将停止。",
+            ),
       );
       if (!screenMounted.current) return;
       if (!restartConfirmed) {
@@ -933,9 +955,9 @@ export function ConnectAppsScreen({
     } catch (error) {
       setClaudeError(
         error instanceof ClaudeConnectionTimeoutError
-          ? (enabling
+          ? enabling
             ? t("Claude 连接耗时过长。请重试。")
-            : t("Claude 断开连接耗时过长。请重试。"))
+            : t("Claude 断开连接耗时过长。请重试。")
           : enabling
             ? t("Ollamax 无法连接到 Claude。")
             : t("Ollamax 无法断开与 Claude 的连接。"),
@@ -1010,7 +1032,9 @@ export function ConnectAppsScreen({
         type="button"
         onClick={() => copyLaunchCommand(item)}
         aria-label={
-          copied ? `${item.name}${t(" 命令已复制")}` : `${t("复制 ")}${item.name}${t(" 命令")}`
+          copied
+            ? `${item.name}${t(" 命令已复制")}`
+            : `${t("复制 ")}${item.name}${t(" 命令")}`
         }
         title={t(item.description)}
         className="relative isolate flex min-w-0 items-center gap-3 rounded-2xl border border-neutral-200 bg-white px-4 py-3 text-left transition-colors duration-700 hover:bg-neutral-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-500 motion-reduce:transition-none dark:border-neutral-700 dark:bg-neutral-900 dark:hover:bg-neutral-800"
@@ -1094,7 +1118,8 @@ export function ConnectAppsScreen({
                       id="recommended-heading"
                       className="text-xs font-medium uppercase tracking-wider text-neutral-400 dark:text-neutral-500"
                     >
-                      {t("推荐")}</h2>
+                      {t("推荐")}
+                    </h2>
                     <div className="mt-2 space-y-2 bg-white dark:bg-neutral-900">
                       {claudeRow}
                       {codexIntegration && (
@@ -1125,15 +1150,18 @@ export function ConnectAppsScreen({
                   !codexIntegration &&
                   launchIntegrations.length === 0 && (
                     <p className="py-12 text-center text-sm text-neutral-400 dark:text-neutral-500">
-                      {t("未找到应用。")}</p>
+                      {t("未找到应用。")}
+                    </p>
                   )}
               </div>
             ) : statusError ? (
               <p role="alert" className="mt-8 text-sm text-red-600">
-                {t("无法加载集成。")}</p>
+                {t("无法加载集成。")}
+              </p>
             ) : (
               <p className="mt-8 text-sm text-neutral-400 dark:text-neutral-500">
-                {t("正在检查集成…")}</p>
+                {t("正在检查集成…")}
+              </p>
             )}
           </div>
         </section>

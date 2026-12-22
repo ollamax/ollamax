@@ -47,7 +47,7 @@ const (
 
 // CodexDesktopConfig describes the upstreams and Ollamax-only routing catalog.
 type CodexDesktopConfig struct {
-	OllamaxURL          string
+	OllamaxURL         string
 	ChatGPTURL         string
 	OpenAIURL          string
 	RoutingCatalogPath string
@@ -60,7 +60,7 @@ type CodexDesktopConfig struct {
 // CodexDesktop routes catalog-listed models to Ollamax and other requests to
 // their native upstream, using the existing Ollamax listener.
 type CodexDesktop struct {
-	ollamaxURL          *url.URL
+	ollamaxURL         *url.URL
 	chatGPTURL         *url.URL
 	openAIURL          *url.URL
 	routingCatalogPath string
@@ -68,7 +68,7 @@ type CodexDesktop struct {
 	maxBodyBytes       int64
 	logger             *slog.Logger
 	proxy              *httputil.ReverseProxy
-	ollamaxRequests     atomic.Uint64
+	ollamaxRequests    atomic.Uint64
 	chatGPTRequests    atomic.Uint64
 	upstreamErrors     atomic.Uint64
 	lastRoute          atomic.Value
@@ -84,7 +84,7 @@ type routeSnapshot struct {
 
 type statusResponse struct {
 	OK                 bool   `json:"ok"`
-	OllamaxRequests     uint64 `json:"ollamax_requests"`
+	OllamaxRequests    uint64 `json:"ollamax_requests"`
 	ChatGPTRequests    uint64 `json:"chatgpt_requests"`
 	UpstreamErrors     uint64 `json:"upstream_errors"`
 	LastModel          string `json:"last_model,omitempty"`
@@ -124,7 +124,7 @@ func NewCodexDesktop(config CodexDesktopConfig) (*CodexDesktop, error) {
 	}
 
 	handler := &CodexDesktop{
-		ollamaxURL:          ollamaxURL,
+		ollamaxURL:         ollamaxURL,
 		chatGPTURL:         chatGPTURL,
 		openAIURL:          openAIURL,
 		routingCatalogPath: config.RoutingCatalogPath,
@@ -513,7 +513,7 @@ func (h *CodexDesktop) writeActivity(format string, args ...any) {
 func (h *CodexDesktop) writeStatus(w http.ResponseWriter) {
 	status := statusResponse{
 		OK:              true,
-		OllamaxRequests:  h.ollamaxRequests.Load(),
+		OllamaxRequests: h.ollamaxRequests.Load(),
 		ChatGPTRequests: h.chatGPTRequests.Load(),
 		UpstreamErrors:  h.upstreamErrors.Load(),
 	}

@@ -504,8 +504,12 @@ export const CodexDesktopModelsSettings = forwardRef<
         if (
           !window.confirm(
             result.settings.connected
-              ? t("要重启 ChatGPT 以更新 Ollamax 模型吗？任何正在运行的任务都将停止。")
-              : t("要重启 ChatGPT 以添加 Ollamax 模型吗？任何正在运行的任务都将停止。"),
+              ? t(
+                  "要重启 ChatGPT 以更新 Ollamax 模型吗？任何正在运行的任务都将停止。",
+                )
+              : t(
+                  "要重启 ChatGPT 以添加 Ollamax 模型吗？任何正在运行的任务都将停止。",
+                ),
           )
         ) {
           return;
@@ -622,7 +626,9 @@ export const CodexDesktopModelsSettings = forwardRef<
                 ChatGPT
               </h2>
               <p className="mt-1 text-base/6 text-zinc-500 sm:text-sm/6 dark:text-zinc-400">
-                {t("最多选择")}{maxModels} {t("个 Ollamax 模型在 ChatGPT 中使用。")}</p>
+                {t("最多选择")}
+                {maxModels} {t("个 Ollamax 模型在 ChatGPT 中使用。")}
+              </p>
             </div>
             <div className="shrink-0">
               <Button
@@ -698,7 +704,7 @@ export const CodexDesktopModelsSettings = forwardRef<
                         ? t("正在加载模型…")
                         : settings?.usesDefaults && !hasChanges
                           ? t("推荐模型")
-                          : t("选择模型")}
+                          : t("选择多个模型")}
                     </span>
                   )}
                 </div>
@@ -710,7 +716,8 @@ export const CodexDesktopModelsSettings = forwardRef<
               >
                 {catalogLoading && (
                   <p role="status" className="px-3 py-2 text-neutral-400">
-                    {t("正在加载模型…")}</p>
+                    {t("正在加载模型…")}
+                  </p>
                 )}
                 <ModelOptions
                   models={models}

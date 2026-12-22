@@ -25,9 +25,13 @@ export function CodexConnectedIntro({ onDone }: { onDone: () => void }) {
           />
           <div className="p-6">
             <DialogTitle className="font-rounded text-lg font-medium leading-6 text-neutral-950 dark:text-neutral-100">
-              {t("在 ChatGPT 中使用 Ollamax 模型")}</DialogTitle>
+              {t("在 ChatGPT 中使用 Ollamax 模型")}
+            </DialogTitle>
             <Description className="mt-2 text-[13px] leading-5 text-neutral-500 dark:text-neutral-400">
-              {t("点击“继续”打开 ChatGPT。在 Codex 模式下，从模型选择器中为你的任务选择一个\r\n              Ollamax 模型。")}</Description>
+              {t(
+                "点击“继续”打开 ChatGPT。在 Codex 模式下，从模型选择器中为你的任务选择一个\r\n              Ollamax 模型。",
+              )}
+            </Description>
             <div className="mt-5 flex justify-end">
               <button
                 type="button"
@@ -35,7 +39,8 @@ export function CodexConnectedIntro({ onDone }: { onDone: () => void }) {
                 onClick={onDone}
                 className="rounded-full bg-neutral-100 px-6 py-2 text-sm font-normal text-neutral-950 transition-colors hover:bg-neutral-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-500 dark:bg-white dark:hover:bg-neutral-100"
               >
-                {t("继续")}</button>
+                {t("继续")}
+              </button>
             </div>
           </div>
         </DialogPanel>

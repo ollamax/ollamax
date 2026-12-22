@@ -10,7 +10,10 @@ export const Route = createFileRoute("/settings")({
 
 function SettingsRoute() {
   return (
-    <SidebarLayout title={t("设置")} sidebar={<AppSidebar current="settings" />}>
+    <SidebarLayout
+      title={t("设置")}
+      sidebar={<AppSidebar current="settings" />}
+    >
       <Settings />
     </SidebarLayout>
   );

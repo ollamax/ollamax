@@ -42,14 +42,14 @@ type gatewayModel struct {
 	MaxTokens           int    `json:"max_tokens"`
 	AnthropicFamilyTier string `json:"anthropic_family_tier"`
 	IsFamilyDefault     bool   `json:"is_family_default"`
-	OllamaxModel         string `json:"-"`
+	OllamaxModel        string `json:"-"`
 	SupportsVision      bool   `json:"-"`
 }
 
 // ClaudeDesktopConfig configures a Claude Desktop proxy instance.
 type ClaudeDesktopConfig struct {
 	ListenAddr         string
-	OllamaxURL          string
+	OllamaxURL         string
 	Model              string
 	Models             []ClaudeDesktopModel
 	Logger             *slog.Logger
@@ -74,8 +74,8 @@ type upstreamReadinessCheck struct {
 // interception or system trust changes are necessary.
 type ClaudeDesktop struct {
 	listenAddr         string
-	ollamaxURL          *url.URL
-	ollamaxProxy        *httputil.ReverseProxy
+	ollamaxURL         *url.URL
+	ollamaxProxy       *httputil.ReverseProxy
 	logger             *slog.Logger
 	model              string
 	modelsMu           sync.RWMutex
@@ -128,7 +128,7 @@ func NewClaudeDesktop(config ClaudeDesktopConfig) (*ClaudeDesktop, error) {
 	proxy.FlushInterval = -1
 	p := &ClaudeDesktop{
 		listenAddr:         config.ListenAddr,
-		ollamaxURL:          ollamaxURL,
+		ollamaxURL:         ollamaxURL,
 		logger:             logger,
 		model:              config.Model,
 		models:             SelectClaudeDesktopModels(config.Models, nil),

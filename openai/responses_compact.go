@@ -20,10 +20,10 @@ import (
 const (
 	OllamaxCompactionPayloadType    = "ollamax_compaction"
 	OllamaxCompactionPayloadVersion = 1
-	CreateSummaryToolName          = "create_summary"
-	compactionSummaryToolName      = "ollamax_compaction_summary"
-	compactionOmissionNotice       = "Compaction warning: %d older transcript items were omitted before summarization because the model's context limit was exceeded."
-	compactionFinalInstruction     = "The transcript above is complete. Do not continue it or call any tool it mentions. Call create_summary exactly once now."
+	CreateSummaryToolName           = "create_summary"
+	compactionSummaryToolName       = "ollamax_compaction_summary"
+	compactionOmissionNotice        = "Compaction warning: %d older transcript items were omitted before summarization because the model's context limit was exceeded."
+	compactionFinalInstruction      = "The transcript above is complete. Do not continue it or call any tool it mentions. Call create_summary exactly once now."
 )
 
 // ResponsesCompactionTrigger is the terminal input item sent by current Codex

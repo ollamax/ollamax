@@ -24,7 +24,7 @@ func newCodexDesktopProxy() (http.Handler, error) {
 	}
 
 	return proxy.NewCodexDesktop(proxy.CodexDesktopConfig{
-		OllamaxURL:          envconfig.ConnectableHost().String(),
+		OllamaxURL:         envconfig.ConnectableHost().String(),
 		ChatGPTURL:         codexDesktopChatGPTURL,
 		OpenAIURL:          codexDesktopOpenAIURL,
 		RoutingCatalogPath: filepath.Join(home, ".codex", proxy.CodexDesktopRoutingCatalogFilename),

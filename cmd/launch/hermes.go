@@ -38,10 +38,10 @@ const (
 )
 
 var (
-	hermesGOOS      = runtime.GOOS
-	hermesLookPath  = exec.LookPath
-	hermesCommand   = exec.Command
-	hermesUserHome  = os.UserHomeDir
+	hermesGOOS       = runtime.GOOS
+	hermesLookPath   = exec.LookPath
+	hermesCommand    = exec.Command
+	hermesUserHome   = os.UserHomeDir
 	hermesOllamaxURL = envconfig.ConnectableHost
 )
 

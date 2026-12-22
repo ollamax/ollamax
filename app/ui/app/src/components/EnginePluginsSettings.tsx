@@ -60,33 +60,39 @@ export function EnginePluginsSettings({
       setError(null);
       refresh();
     },
-    onError: (err) => setError(err instanceof Error ? err.message : String(err)),
+    onError: (err) =>
+      setError(err instanceof Error ? err.message : String(err)),
   });
   const remove = useMutation({
     mutationFn: removeEnginePlugin,
     onSuccess: refresh,
-    onError: (err) => setError(err instanceof Error ? err.message : String(err)),
+    onError: (err) =>
+      setError(err instanceof Error ? err.message : String(err)),
   });
   const toggle = useMutation({
     mutationFn: ({ id, enabled }: { id: string; enabled: boolean }) =>
       setEnginePluginEnabled(id, enabled),
     onSuccess: refresh,
-    onError: (err) => setError(err instanceof Error ? err.message : String(err)),
+    onError: (err) =>
+      setError(err instanceof Error ? err.message : String(err)),
   });
   const reset = useMutation({
     mutationFn: resetEnginePlugin,
     onSuccess: refresh,
-    onError: (err) => setError(err instanceof Error ? err.message : String(err)),
+    onError: (err) =>
+      setError(err instanceof Error ? err.message : String(err)),
   });
   const refreshEngines = useMutation({
     mutationFn: refreshEnginePlugins,
     onSuccess: refresh,
-    onError: (err) => setError(err instanceof Error ? err.message : String(err)),
+    onError: (err) =>
+      setError(err instanceof Error ? err.message : String(err)),
   });
   const saveSettings = useMutation({
     mutationFn: updateSettings,
     onSuccess: refresh,
-    onError: (err) => setError(err instanceof Error ? err.message : String(err)),
+    onError: (err) =>
+      setError(err instanceof Error ? err.message : String(err)),
   });
 
   const setBinding = (model: string, engineID: string) => {
@@ -154,7 +160,9 @@ export function EnginePluginsSettings({
         </Field>
 
         {error && (
-          <Text className="text-sm text-red-600 dark:text-red-400">{error}</Text>
+          <Text className="text-sm text-red-600 dark:text-red-400">
+            {error}
+          </Text>
         )}
 
         <Field>
@@ -196,7 +204,8 @@ export function EnginePluginsSettings({
                     {(engine.error || engine.last_error) && (
                       <Description className="truncate text-red-600 dark:text-red-400">
                         {t("失败次数")}
-                        {engine.failures ?? 0}: {engine.error || engine.last_error}
+                        {engine.failures ?? 0}:{" "}
+                        {engine.error || engine.last_error}
                       </Description>
                     )}
                   </div>
@@ -208,15 +217,16 @@ export function EnginePluginsSettings({
                         toggle.mutate({ id: engine.id, enabled: checked })
                       }
                     />
-                    {!engine.builtin && (engine.status !== "ok" || engine.auto_disabled) && (
-                      <Button
-                        type="button"
-                        disabled={reset.isPending}
-                        onClick={() => reset.mutate(engine.id)}
-                      >
-                        {t("重置")}
-                      </Button>
-                    )}
+                    {!engine.builtin &&
+                      (engine.status !== "ok" || engine.auto_disabled) && (
+                        <Button
+                          type="button"
+                          disabled={reset.isPending}
+                          onClick={() => reset.mutate(engine.id)}
+                        >
+                          {t("重置")}
+                        </Button>
+                      )}
                     {!engine.builtin && (
                       <Button
                         type="button"

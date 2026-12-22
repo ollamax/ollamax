@@ -1,7 +1,7 @@
 import { createHighlighter } from "shiki";
 import type { ThemeRegistration } from "shiki";
 
-const oneLightTheme: ThemeRegistration = {
+export const oneLightTheme: ThemeRegistration = {
   name: "one-light",
   type: "light",
   colors: {
@@ -63,7 +63,7 @@ const oneLightTheme: ThemeRegistration = {
   ],
 };
 
-const oneDarkTheme: ThemeRegistration = {
+export const oneDarkTheme: ThemeRegistration = {
   name: "one-dark",
   type: "dark",
   colors: {

@@ -327,7 +327,7 @@ func TestClineModels(t *testing.T) {
 	t.Run("returns nil when provider is not ollamax", func(t *testing.T) {
 		os.MkdirAll(configDir, 0o755)
 		config := map[string]any{
-			"actModeApiProvider":   "anthropic",
+			"actModeApiProvider":    "anthropic",
 			"actModeOllamaxModelId": "some-model",
 		}
 		data, _ := json.Marshal(config)
@@ -341,7 +341,7 @@ func TestClineModels(t *testing.T) {
 	t.Run("returns model when ollamax is configured", func(t *testing.T) {
 		os.MkdirAll(configDir, 0o755)
 		config := map[string]any{
-			"actModeApiProvider":   "ollamax",
+			"actModeApiProvider":    "ollamax",
 			"actModeOllamaxModelId": "kimi-k2.5:cloud",
 		}
 		data, _ := json.Marshal(config)
@@ -379,7 +379,7 @@ func TestClineModels(t *testing.T) {
 		os.MkdirAll(configDir, 0o755)
 		os.MkdirAll(filepath.Dir(providersPath), 0o755)
 		legacyConfig := map[string]any{
-			"actModeApiProvider":   "anthropic",
+			"actModeApiProvider":    "anthropic",
 			"actModeOllamaxModelId": "legacy-ollamax-model",
 		}
 		data, _ := json.Marshal(legacyConfig)

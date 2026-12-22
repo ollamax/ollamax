@@ -198,9 +198,7 @@ export function ChatSidebar({ currentChatId }: ChatSidebarProps) {
 
   const handleDeleteChat = useCallback(
     async (chatId: string) => {
-      const confirmed = window.confirm(
-        t("确定要删除此对话吗？"),
-      );
+      const confirmed = window.confirm(t("确定要删除此对话吗？"));
 
       if (!confirmed) return;
 
@@ -286,7 +284,8 @@ export function ChatSidebar({ currentChatId }: ChatSidebarProps) {
       >
         {error && sortedChats.length === 0 ? (
           <div className="px-2 pt-4 text-sm text-red-500">
-            {t("加载对话失败")}</div>
+            {t("加载对话失败")}
+          </div>
         ) : (
           <div className="flex flex-col gap-3 pt-4">
             {visibleGroups.map((group) => (
@@ -357,7 +356,8 @@ export function ChatSidebar({ currentChatId }: ChatSidebarProps) {
                         </span>
                         {copiedChatId === chat.id && (
                           <span className="ml-2 text-xs text-green-600 dark:text-green-400">
-                            {t("已复制！")}</span>
+                            {t("已复制！")}
+                          </span>
                         )}
                       </Link>
                     )}

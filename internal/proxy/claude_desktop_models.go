@@ -95,7 +95,7 @@ type ClaudeDesktopModel struct {
 	Description      string
 	DisplayName      string
 	RequiredPlan     string
-	OllamaxModel      string
+	OllamaxModel     string
 	Cloud            bool
 	Recommended      bool
 	AccountCloud     bool
@@ -450,7 +450,7 @@ func newClaudeDesktopModel(name, description, requiredPlan string, maxTokens int
 		Description:  description,
 		DisplayName:  displayName,
 		RequiredPlan: requiredPlan,
-		OllamaxModel:  ollamaxModel,
+		OllamaxModel: ollamaxModel,
 		Cloud:        cloud,
 		// Local models are checked against installed inventory. A cloud model
 		// constructed without plan metadata must be verified by an authoritative
@@ -460,7 +460,7 @@ func newClaudeDesktopModel(name, description, requiredPlan string, maxTokens int
 			Type:           "model",
 			DisplayName:    displayName,
 			MaxTokens:      maxTokens,
-			OllamaxModel:    ollamaxModel,
+			OllamaxModel:   ollamaxModel,
 			SupportsVision: name == "kimi-k3:cloud",
 		},
 	}

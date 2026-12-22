@@ -33,9 +33,10 @@ export function ChatMetricsLine({
   if (!metrics) {
     const start = new Date(String(createdAt ?? "")).getTime();
     const end = new Date(String(updatedAt ?? "")).getTime();
-    const duration = Number.isFinite(start) && Number.isFinite(end) && end > start
-      ? (end - start) / 1000
-      : 0;
+    const duration =
+      Number.isFinite(start) && Number.isFinite(end) && end > start
+        ? (end - start) / 1000
+        : 0;
     if (duration <= 0) return null;
     return (
       <span
@@ -50,7 +51,9 @@ export function ChatMetricsLine({
             <span aria-hidden="true">·</span>
           </>
         )}
-        <span>{t("总耗时")} {formatSeconds(duration)}</span>
+        <span>
+          {t("总耗时")} {formatSeconds(duration)}
+        </span>
       </span>
     );
   }
@@ -76,7 +79,9 @@ export function ChatMetricsLine({
       )}
       {ttft > 0 && (
         <>
-          <span>{t("首字")} {formatSeconds(ttft)}</span>
+          <span>
+            {t("首字")} {formatSeconds(ttft)}
+          </span>
           <span aria-hidden="true">·</span>
         </>
       )}
@@ -91,11 +96,15 @@ export function ChatMetricsLine({
       )}
       {tokensPerSecond > 0 && (
         <>
-          <span className="tabular-nums">{tokensPerSecond.toFixed(1)} tok/s</span>
+          <span className="tabular-nums">
+            {tokensPerSecond.toFixed(1)} tok/s
+          </span>
           <span aria-hidden="true">·</span>
         </>
       )}
-      {metrics.totalDuration > 0 && <span>{formatSeconds(metrics.totalDuration)}</span>}
+      {metrics.totalDuration > 0 && (
+        <span>{formatSeconds(metrics.totalDuration)}</span>
+      )}
     </span>
   );
 }

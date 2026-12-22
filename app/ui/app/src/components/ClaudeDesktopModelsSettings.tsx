@@ -182,7 +182,8 @@ function ClaudeModelPicker({
           <>
             {loading && (
               <p role="status" className="px-3 py-2 text-neutral-400">
-                {t("正在加载模型…")}</p>
+                {t("正在加载模型…")}
+              </p>
             )}
             <ClaudeModelPickerOptions
               routeName={routeName}
@@ -504,9 +505,7 @@ export const ClaudeDesktopModelsSettings = forwardRef<
   const applyChanges = async () => {
     const applyMappings = window.applyClaudeDesktopMappings;
     if (!applyMappings) {
-      setError(
-        t("Claude 路由设置仅在 Ollamax macOS 应用中可用。"),
-      );
+      setError(t("Claude 路由设置仅在 Ollamax macOS 应用中可用。"));
       return;
     }
     if (assignedModels.length === 0) {
@@ -650,7 +649,8 @@ export const ClaudeDesktopModelsSettings = forwardRef<
           id="apps-settings-heading"
           className="px-1 text-xs font-medium uppercase tracking-wider text-neutral-400 dark:text-neutral-500"
         >
-          {t("应用")}</h2>
+          {t("应用")}
+        </h2>
       )}
       <div
         aria-labelledby="claude-settings-heading"
@@ -672,7 +672,8 @@ export const ClaudeDesktopModelsSettings = forwardRef<
                   Claude
                 </h2>
                 <p className="mt-1 text-base/6 text-zinc-500 sm:text-sm/6 dark:text-zinc-400">
-                  {t("为每个模型选项选择 Claude 使用的 Ollamax 模型。")}</p>
+                  {t("为每个模型选项选择 Claude 使用的 Ollamax 模型。")}
+                </p>
               </div>
               <Button
                 type="button"

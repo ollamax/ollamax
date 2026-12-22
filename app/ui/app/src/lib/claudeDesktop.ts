@@ -1,4 +1,4 @@
-import { t } from "@/i18n";
+import { getLanguage, t } from "@/i18n";
 import type {
   ClaudeDesktopModelStatus,
   ClaudeDesktopStatus,
@@ -68,6 +68,9 @@ export function optimisticClaudeConnectionState(
 }
 
 export function claudeDesktopRequestCountLabel(count: number): string {
+  if (getLanguage() === "en") {
+    return `${count} ${count === 1 ? "request" : "requests"} this session`;
+  }
   return `${t("本次会话 ")}${count}${t(" 个请求")}`;
 }
 

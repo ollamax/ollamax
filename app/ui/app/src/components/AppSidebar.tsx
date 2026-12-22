@@ -1,7 +1,11 @@
 import { t } from "@/i18n";
 import { Link } from "@/components/ui/link";
 import { ChatIcon } from "@/components/ChatIcon";
-import { Cog6ToothIcon, MagnifyingGlassIcon, RectangleGroupIcon } from "@heroicons/react/24/outline";
+import {
+  Cog6ToothIcon,
+  MagnifyingGlassIcon,
+  RectangleGroupIcon,
+} from "@heroicons/react/24/outline";
 
 type AppSection = "apps" | "chat" | "store" | "settings";
 

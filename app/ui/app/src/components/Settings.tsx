@@ -148,8 +148,7 @@ export default function Settings() {
   const codexModelsSettingsRef = useRef<CodexDesktopModelsSettingsHandle>(null);
   const savedConfirmationTimeoutRef = useRef<number | null>(null);
   useBlocker({
-    shouldBlockFn: () =>
-      !window.confirm(t("放弃尚未应用的应用模型更改？")),
+    shouldBlockFn: () => !window.confirm(t("放弃尚未应用的应用模型更改？")),
     enableBeforeUnload: hasClaudeDraftChanges || hasCodexDraftChanges,
     disabled: !hasClaudeDraftChanges && !hasCodexDraftChanges,
   });
@@ -378,9 +377,7 @@ export default function Settings() {
       });
     } catch (error) {
       console.error("Failed to reset settings:", error);
-      setResetError(
-        t("Ollamax 无法重置所有设置。请检查上方设置后重试。"),
-      );
+      setResetError(t("Ollamax 无法重置所有设置。请检查上方设置后重试。"));
     } finally {
       setResettingToDefaults(false);
     }
@@ -413,9 +410,7 @@ export default function Settings() {
     } catch (error) {
       console.error("Error connecting to Ollamax account:", error);
       setConnectionError(
-        error instanceof Error
-          ? error.message
-          : t("无法连接到 Ollamax 账户"),
+        error instanceof Error ? error.message : t("无法连接到 Ollamax 账户"),
       );
       setIsAwaitingConnection(false);
     }
@@ -505,14 +500,16 @@ export default function Settings() {
                             window.open("https://ollama.com/settings", "_blank")
                           }
                         >
-                          {t("管理")}</Button>
+                          {t("管理")}
+                        </Button>
                         <Button
                           type="button"
                           color="zinc"
                           className="px-3 py-2 text-sm"
                           onClick={() => void handleDisconnectOllamaxAccount()}
                         >
-                          {t("退出登录")}</Button>
+                          {t("退出登录")}
+                        </Button>
                       </div>
                     </div>
                     {user?.avatarurl && (
@@ -600,7 +597,9 @@ export default function Settings() {
                       <Label>{t("云端")}</Label>
                       <Description>
                         {cloudOverriddenByEnv
-                          ? t("当前 OLLAMAX_NO_CLOUD 环境变量正在强制关闭云端功能。")
+                          ? t(
+                              "当前 OLLAMAX_NO_CLOUD 环境变量正在强制关闭云端功能。",
+                            )
                           : t("启用云端模型和联网搜索。")}
                       </Description>
                     </div>
@@ -653,7 +652,8 @@ export default function Settings() {
                     <div>
                       <Label>{t("允许网络访问 Ollamax")}</Label>
                       <Description>
-                        {t("允许其他设备或服务访问 Ollamax。")}</Description>
+                        {t("允许其他设备或服务访问 Ollamax。")}
+                      </Description>
                     </div>
                   </div>
                   <div className="flex-shrink-0">
@@ -700,7 +700,8 @@ export default function Settings() {
                         }}
                       >
                         <FolderIcon className="w-4 h-4 mr-1" />
-                        {t("浏览")}</Button>
+                        {t("浏览")}
+                      </Button>
                     </div>
                   </div>
                 </div>
@@ -713,7 +714,10 @@ export default function Settings() {
                   <div className="w-full">
                     <Label>{t("上下文长度")}</Label>
                     <Description>
-                      {t("上下文长度决定本地大语言模型能记住并用于生成回复的对话内容长度。")}</Description>
+                      {t(
+                        "上下文长度决定本地大语言模型能记住并用于生成回复的对话内容长度。",
+                      )}
+                    </Description>
                     <div className="mt-3">
                       <Slider
                         value={
@@ -751,7 +755,8 @@ export default function Settings() {
                 id="apps-settings-heading"
                 className="px-1 text-xs font-medium uppercase tracking-wider text-neutral-400 dark:text-neutral-500"
               >
-                {t("应用")}</h2>
+                {t("应用")}
+              </h2>
               <ClaudeDesktopModelsSettings
                 ref={claudeModelsSettingsRef}
                 accountKey={`${user?.id ?? "signed-out"}:${user?.plan ?? ""}:${cloudStatusKnown ? cloudDisabled : "unknown"}`}
@@ -780,7 +785,8 @@ export default function Settings() {
                       <div>
                         <Label>{t("启用智能体模式")}</Label>
                         <Description>
-                          {t("使用多轮工具来满足用户请求")}</Description>
+                          {t("使用多轮工具来满足用户请求")}
+                        </Description>
                       </div>
                     </div>
                     <Switch
@@ -798,7 +804,8 @@ export default function Settings() {
                       <div>
                         <Label>{t("启用工具模式")}</Label>
                         <Description>
-                          {t("使用单轮工具来满足用户请求")}</Description>
+                          {t("使用单轮工具来满足用户请求")}
+                        </Description>
                       </div>
                     </div>
                     <Switch
@@ -845,7 +852,8 @@ export default function Settings() {
               color="green"
               className="!bg-green-500 !text-white dark:!bg-green-600"
             >
-              {t("已保存")}</Badge>
+              {t("已保存")}
+            </Badge>
           </div>
         )}
       </div>

@@ -994,7 +994,7 @@ type fakeClaudeDesktopController struct {
 }
 
 func (f *fakeClaudeDesktopController) UsesOllamaxGateway() bool { return f.configured }
-func (f *fakeClaudeDesktopController) Running() bool           { return f.running }
+func (f *fakeClaudeDesktopController) Running() bool            { return f.running }
 func (f *fakeClaudeDesktopController) Open() error {
 	f.opened = true
 	f.running = true
@@ -1424,7 +1424,7 @@ func TestApplyClaudeDesktopMappingsRollsBackWhenRestartFails(t *testing.T) {
 	models := proxy.SelectClaudeDesktopModels(proxy.DefaultClaudeDesktopModels(), []string{"glm-5.2:cloud"})
 	gateway, err := proxy.NewClaudeDesktop(proxy.ClaudeDesktopConfig{
 		ListenAddr: "127.0.0.1:0",
-		OllamaxURL:  "http://127.0.0.1:11434",
+		OllamaxURL: "http://127.0.0.1:11434",
 		Model:      models[0].OllamaxModel,
 		Models:     models,
 	})
@@ -1690,7 +1690,7 @@ func testResetClaudeDesktopMappingsSerializesLifecycleChange(t *testing.T, name 
 	current := proxy.MapClaudeDesktopModels(proxy.DefaultClaudeDesktopModels(), previousMappings)
 	gateway, err := proxy.NewClaudeDesktop(proxy.ClaudeDesktopConfig{
 		ListenAddr: "127.0.0.1:0",
-		OllamaxURL:  "http://127.0.0.1:11434",
+		OllamaxURL: "http://127.0.0.1:11434",
 		Model:      current[0].OllamaxModel,
 		Models:     current,
 	})
@@ -2547,7 +2547,7 @@ func TestClaudeDesktopConnectionStatusPrefersActiveGatewayMappings(t *testing.T)
 	})
 	gateway, err := proxy.NewClaudeDesktop(proxy.ClaudeDesktopConfig{
 		ListenAddr: "127.0.0.1:0",
-		OllamaxURL:  "http://127.0.0.1:11434",
+		OllamaxURL: "http://127.0.0.1:11434",
 		Model:      activeModels[0].OllamaxModel,
 		Models:     activeModels,
 	})

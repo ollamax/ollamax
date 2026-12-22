@@ -136,7 +136,7 @@ func ValidateRedirectScheme(loc *url.URL, baseURL string) error {
 // and must be public.
 var allowedRedirectHosts = []string{
 	"ollama.com",
-	"ollamax.ai",
+	"ollama.ai",
 	"hf.co",
 	"huggingface.co",
 	"cloudflarestorage.com",

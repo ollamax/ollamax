@@ -10,7 +10,10 @@ export const Route = createFileRoute("/store")({
 
 function StoreRoute() {
   return (
-    <SidebarLayout title={t("模型商店")} sidebar={<AppSidebar current="store" />}>
+    <SidebarLayout
+      title={t("模型商店")}
+      sidebar={<AppSidebar current="store" />}
+    >
       <StoreScreen />
     </SidebarLayout>
   );

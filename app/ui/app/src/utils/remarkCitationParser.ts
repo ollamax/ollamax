@@ -83,8 +83,12 @@ export default function remarkMyDelimiter() {
         index !== undefined &&
         index > 0
       ) {
-        const currentNode = node as any;
-        const prevNode = parent.children[index - 1] as any;
+        type CitationNode = {
+          type?: string;
+          data?: { hProperties?: { cursor?: unknown } };
+        };
+        const currentNode = node as unknown as CitationNode;
+        const prevNode = parent.children[index - 1] as unknown as CitationNode;
 
         // Check if both nodes are citations with the same cursor
         if (

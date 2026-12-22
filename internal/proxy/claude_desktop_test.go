@@ -141,7 +141,7 @@ func TestGatewayRoutesSelectedKimiByExactRoute(t *testing.T) {
 	}
 	p, err := NewClaudeDesktop(ClaudeDesktopConfig{
 		ListenAddr: "127.0.0.1:0",
-		OllamaxURL:  upstream.URL,
+		OllamaxURL: upstream.URL,
 		Model:      selected[0].OllamaxModel,
 		Models:     selected,
 	})
@@ -206,7 +206,7 @@ func TestGatewayRoutesEveryMappedModelIDToExactOllamaxRoute(t *testing.T) {
 	})
 	p, err := NewClaudeDesktop(ClaudeDesktopConfig{
 		ListenAddr: "127.0.0.1:0",
-		OllamaxURL:  upstream.URL,
+		OllamaxURL: upstream.URL,
 		Model:      models[0].OllamaxModel,
 		Models:     models,
 	})
@@ -225,7 +225,7 @@ func TestGatewayRoutesEveryMappedModelIDToExactOllamaxRoute(t *testing.T) {
 	})
 
 	routes := []struct {
-		id     string
+		id      string
 		ollamax string
 	}{
 		{"claude-fable-5", "glm-5.2:cloud"},
@@ -286,7 +286,7 @@ func TestGatewayRoutesClaudeAutoClassifierAsOrdinaryMessages(t *testing.T) {
 	tests := []struct {
 		name          string
 		models        []ClaudeDesktopModel
-		ollamaxModel   string
+		ollamaxModel  string
 		maxTokens     int
 		stopSequences []string
 		responseText  string
@@ -295,7 +295,7 @@ func TestGatewayRoutesClaudeAutoClassifierAsOrdinaryMessages(t *testing.T) {
 		{
 			name:          "stage one selected local model",
 			models:        local,
-			ollamaxModel:   "qwen3.5:latest",
+			ollamaxModel:  "qwen3.5:latest",
 			maxTokens:     2112,
 			stopSequences: []string{"</block>"},
 			responseText:  "malformed classifier output",
@@ -308,7 +308,7 @@ func TestGatewayRoutesClaudeAutoClassifierAsOrdinaryMessages(t *testing.T) {
 		{
 			name:         "stage two selected cloud model",
 			models:       cloud,
-			ollamaxModel:  "glm-5.2:cloud",
+			ollamaxModel: "glm-5.2:cloud",
 			maxTokens:    10240,
 			responseText: "<block>yes</block><category>Synthetic risk</category><reason>Denied by the synthetic fixture.</reason>",
 			configure: func(config *ClaudeDesktopConfig) {
@@ -350,7 +350,7 @@ func TestGatewayRoutesClaudeAutoClassifierAsOrdinaryMessages(t *testing.T) {
 
 			config := ClaudeDesktopConfig{
 				ListenAddr: "127.0.0.1:0",
-				OllamaxURL:  upstream.URL,
+				OllamaxURL: upstream.URL,
 				Model:      tt.ollamaxModel,
 				Models:     tt.models,
 			}
@@ -476,7 +476,7 @@ func TestGatewayPropagatesClaudeAutoClassifierCancellationAndTimeout(t *testing.
 			models := SelectClaudeDesktopModels(nil, []string{"qwen3.5:latest"})
 			p, err := NewClaudeDesktop(ClaudeDesktopConfig{
 				ListenAddr: "127.0.0.1:0",
-				OllamaxURL:  "http://127.0.0.1:1",
+				OllamaxURL: "http://127.0.0.1:1",
 				Model:      "qwen3.5:latest",
 				Models:     models,
 				ListLocalModels: func(context.Context) ([]string, error) {
@@ -552,7 +552,7 @@ func TestGatewayPrunesCloudModelsWhenSignedOut(t *testing.T) {
 	})
 	p, err := NewClaudeDesktop(ClaudeDesktopConfig{
 		ListenAddr: "127.0.0.1:0",
-		OllamaxURL:  upstream.URL,
+		OllamaxURL: upstream.URL,
 		Model:      "kimi-k3:cloud",
 		Models:     models,
 		ResolveAccessState: func(context.Context) (ClaudeDesktopAccessState, error) {
@@ -649,7 +649,7 @@ func TestGatewayReevaluatesModelAccessBeforeRouting(t *testing.T) {
 	})
 	p, err := NewClaudeDesktop(ClaudeDesktopConfig{
 		ListenAddr: "127.0.0.1:0",
-		OllamaxURL:  upstream.URL,
+		OllamaxURL: upstream.URL,
 		Model:      models[0].OllamaxModel,
 		Models:     models,
 		ResolveAccessState: func(context.Context) (ClaudeDesktopAccessState, error) {
@@ -782,7 +782,7 @@ func TestGatewayRefreshesEntitlementsWithoutRestart(t *testing.T) {
 	updated := ClaudeDesktopModelsFromRecommendations([]api.ModelRecommendation{{Model: "changing-model:cloud", RequiredPlan: "pro"}})
 	p, err := NewClaudeDesktop(ClaudeDesktopConfig{
 		ListenAddr: "127.0.0.1:0",
-		OllamaxURL:  upstream.URL,
+		OllamaxURL: upstream.URL,
 		Model:      initial[0].OllamaxModel,
 		Models:     initial,
 		RefreshModels: func(context.Context, []ClaudeDesktopModel) ([]ClaudeDesktopModel, error) {
@@ -832,7 +832,7 @@ func TestGatewayDiscardsRefreshThatRacesWithModelUpdate(t *testing.T) {
 	release := make(chan struct{})
 	p, err := NewClaudeDesktop(ClaudeDesktopConfig{
 		ListenAddr: "127.0.0.1:0",
-		OllamaxURL:  "http://127.0.0.1:11434",
+		OllamaxURL: "http://127.0.0.1:11434",
 		Model:      initial[0].OllamaxModel,
 		Models:     initial,
 		RefreshModels: func(_ context.Context, current []ClaudeDesktopModel) ([]ClaudeDesktopModel, error) {
@@ -872,7 +872,7 @@ func TestGatewayContinuesRequestWhenSlotChangesDuringRefresh(t *testing.T) {
 	release := make(chan struct{})
 	p, err := NewClaudeDesktop(ClaudeDesktopConfig{
 		ListenAddr: "127.0.0.1:0",
-		OllamaxURL:  upstream.URL,
+		OllamaxURL: upstream.URL,
 		Model:      initial[0].OllamaxModel,
 		Models:     initial,
 		RefreshModels: func(_ context.Context, current []ClaudeDesktopModel) ([]ClaudeDesktopModel, error) {
@@ -947,7 +947,7 @@ func TestGatewayContinuesTokenCountWhenSlotChangesDuringRefresh(t *testing.T) {
 	release := make(chan struct{})
 	p, err := NewClaudeDesktop(ClaudeDesktopConfig{
 		ListenAddr: "127.0.0.1:0",
-		OllamaxURL:  "http://127.0.0.1:11434",
+		OllamaxURL: "http://127.0.0.1:11434",
 		Model:      initial[0].OllamaxModel,
 		Models:     initial,
 		RefreshModels: func(_ context.Context, current []ClaudeDesktopModel) ([]ClaudeDesktopModel, error) {
@@ -1040,7 +1040,7 @@ func TestGatewayRoutesAdmittedRequestAfterSlotReassignment(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			p, err := NewClaudeDesktop(ClaudeDesktopConfig{
 				ListenAddr: "127.0.0.1:0",
-				OllamaxURL:  "http://127.0.0.1:11434",
+				OllamaxURL: "http://127.0.0.1:11434",
 				Model:      tt.initial[0].OllamaxModel,
 				Models:     tt.initial,
 			})
@@ -1082,7 +1082,7 @@ func TestGatewayLocalRequestSkipsAccountResolution(t *testing.T) {
 	models := SelectClaudeDesktopModels(nil, []string{"qwen3:8b"})
 	p, err := NewClaudeDesktop(ClaudeDesktopConfig{
 		ListenAddr: "127.0.0.1:0",
-		OllamaxURL:  upstream.URL,
+		OllamaxURL: upstream.URL,
 		Model:      models[0].OllamaxModel,
 		Models:     models,
 		RefreshModels: func(context.Context, []ClaudeDesktopModel) ([]ClaudeDesktopModel, error) {
@@ -1759,7 +1759,7 @@ func TestGatewayCachesSuccessfulUpstreamReadiness(t *testing.T) {
 	}
 	p, err := NewClaudeDesktop(ClaudeDesktopConfig{
 		ListenAddr: "127.0.0.1:0",
-		OllamaxURL:  "http://" + listener.Addr().String(),
+		OllamaxURL: "http://" + listener.Addr().String(),
 		Model:      "glm-5.2:cloud",
 	})
 	if err != nil {
@@ -1789,7 +1789,7 @@ func TestGatewayCachesSuccessfulUpstreamReadiness(t *testing.T) {
 func TestGatewaySharesFailedUpstreamReadinessCheck(t *testing.T) {
 	p, err := NewClaudeDesktop(ClaudeDesktopConfig{
 		ListenAddr: "127.0.0.1:0",
-		OllamaxURL:  "http://127.0.0.1:1",
+		OllamaxURL: "http://127.0.0.1:1",
 		Model:      "glm-5.2:cloud",
 	})
 	if err != nil {
@@ -1826,7 +1826,7 @@ func TestGatewaySharesFailedUpstreamReadinessCheck(t *testing.T) {
 func TestGatewayCloseCancelsUpstreamReadinessCheck(t *testing.T) {
 	p, err := NewClaudeDesktop(ClaudeDesktopConfig{
 		ListenAddr: "127.0.0.1:0",
-		OllamaxURL:  "http://127.0.0.1:1",
+		OllamaxURL: "http://127.0.0.1:1",
 		Model:      "glm-5.2:cloud",
 	})
 	if err != nil {

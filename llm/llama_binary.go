@@ -12,10 +12,10 @@ import (
 
 type llamaCppBinarySearch struct {
 	libOllamaxPath string
-	executable    string
-	workingDir    string
-	goos          string
-	goarch        string
+	executable     string
+	workingDir     string
+	goos           string
+	goarch         string
 }
 
 func defaultLlamaCppBinarySearch() llamaCppBinarySearch {
@@ -29,10 +29,10 @@ func defaultLlamaCppBinarySearch() llamaCppBinarySearch {
 	workingDir, _ := os.Getwd()
 	return llamaCppBinarySearch{
 		libOllamaxPath: ml.LibOllamaxPath,
-		executable:    executable,
-		workingDir:    workingDir,
-		goos:          runtime.GOOS,
-		goarch:        runtime.GOARCH,
+		executable:     executable,
+		workingDir:     workingDir,
+		goos:           runtime.GOOS,
+		goarch:         runtime.GOARCH,
 	}
 }
 

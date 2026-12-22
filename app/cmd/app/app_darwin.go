@@ -108,7 +108,7 @@ var (
 	claudeCloudModelsEndpoint = func() string {
 		return strings.TrimRight(appui.OllamaxDotCom, "/") + "/api/tags"
 	}
-	signOllamaxData            = ollamaxAuth.Sign
+	signOllamaxData           = ollamaxAuth.Sign
 	claudeModelsLoader        = loadClaudeDesktopModels
 	claudeCloudModelsResolver = currentClaudeDesktopCloudModels
 	claudeAvailableModels     []proxy.ClaudeDesktopModel
@@ -613,7 +613,7 @@ func startClaudeAppProxy() error {
 	}
 	gateway, err := proxy.NewClaudeDesktop(proxy.ClaudeDesktopConfig{
 		ListenAddr: claudeProxyListenAddr,
-		OllamaxURL:  ollamaxURL.String(),
+		OllamaxURL: ollamaxURL.String(),
 		Model:      activeModels[0].OllamaxModel,
 		Models:     activeModels,
 		Logger:     slog.Default(),

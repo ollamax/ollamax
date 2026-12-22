@@ -1,7 +1,10 @@
 import { t } from "@/i18n";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { MagnifyingGlassIcon, ArrowDownTrayIcon } from "@heroicons/react/24/outline";
+import {
+  MagnifyingGlassIcon,
+  ArrowDownTrayIcon,
+} from "@heroicons/react/24/outline";
 import {
   getStoreFiles,
   getStoreJob,
@@ -127,7 +130,8 @@ export function StoreScreen() {
       setJob(started);
       queryClient.invalidateQueries({ queryKey: ["models"] });
     },
-    onError: (err) => setError(err instanceof Error ? err.message : String(err)),
+    onError: (err) =>
+      setError(err instanceof Error ? err.message : String(err)),
   });
 
   const selectedVariant = variants.find((v) => v.quant === variantQuant);
@@ -149,7 +153,8 @@ export function StoreScreen() {
       </div>
       {owner && (
         <div className="mb-3 flex items-center gap-2 text-sm text-neutral-500 dark:text-neutral-400">
-          {t("作者：")}{owner}
+          {t("作者：")}
+          {owner}
           <Button type="button" color="white" onClick={() => setOwner("")}>
             {t("清除筛选")}
           </Button>
@@ -161,16 +166,22 @@ export function StoreScreen() {
         </div>
       )}
       {!error && searchError && (
-        <div className="mb-3 text-sm text-red-600 dark:text-red-400">{searchError}</div>
+        <div className="mb-3 text-sm text-red-600 dark:text-red-400">
+          {searchError}
+        </div>
       )}
       {error && !searchError && (
-        <div className="mb-3 text-sm text-red-600 dark:text-red-400">{error}</div>
+        <div className="mb-3 text-sm text-red-600 dark:text-red-400">
+          {error}
+        </div>
       )}
 
       <div className="flex min-h-0 flex-1 flex-col gap-4 lg:flex-row lg:gap-6">
         <div className="flex w-full shrink-0 flex-col lg:w-[420px]">
           <div className="max-h-[42vh] min-h-0 flex-1 overflow-y-auto pr-1 lg:max-h-none">
-            {loading && models.length === 0 && <p className="text-sm text-neutral-400">{t("正在搜索模型…")}</p>}
+            {loading && models.length === 0 && (
+              <p className="text-sm text-neutral-400">{t("正在搜索模型…")}</p>
+            )}
             {!loading && models.length === 0 && (
               <p className="text-sm text-neutral-400">{t("未找到模型")}</p>
             )}
@@ -212,9 +223,13 @@ export function StoreScreen() {
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center justify-between gap-2">
                       <span className="truncate font-medium">{model.name}</span>
-                      <span className="shrink-0 text-xs text-neutral-400">魔搭</span>
+                      <span className="shrink-0 text-xs text-neutral-400">
+                        魔搭
+                      </span>
                     </div>
-                    <div className="mt-1 truncate text-xs text-neutral-400">{model.id}</div>
+                    <div className="mt-1 truncate text-xs text-neutral-400">
+                      {model.id}
+                    </div>
                     {model.description && (
                       <p className="mt-2 line-clamp-2 text-sm text-neutral-600 dark:text-neutral-300">
                         {model.description}
@@ -239,7 +254,8 @@ export function StoreScreen() {
                       ))}
                     </div>
                     <div className="mt-2 text-xs text-neutral-400">
-                      {t("下载")} {model.downloads.toLocaleString()} · {formatSize(model.storageSize)}
+                      {t("下载")} {model.downloads.toLocaleString()} ·{" "}
+                      {formatSize(model.storageSize)}
                     </div>
                   </div>
                 </div>
@@ -254,15 +270,17 @@ export function StoreScreen() {
               disabled={loadingMore}
               onClick={() => void load(page + 1, true)}
             >
-              {loadingMore ? t("加载中…") : t("加载更多")}
-              {" "}{t("共")} {total.toLocaleString()} {t("个模型")}
+              {loadingMore ? t("加载中…") : t("加载更多")} {t("共")}{" "}
+              {total.toLocaleString()} {t("个模型")}
             </Button>
           )}
         </div>
 
         <div className="min-h-[50vh] w-full flex-1 overflow-y-auto rounded-2xl border border-neutral-200 p-4 dark:border-neutral-700 lg:min-h-0 lg:p-6">
           {!selected ? (
-            <p className="text-sm text-neutral-400">{t("选择一个模型查看详情")}</p>
+            <p className="text-sm text-neutral-400">
+              {t("选择一个模型查看详情")}
+            </p>
           ) : (
             <div className="space-y-5">
               <div className="flex items-start gap-4">
@@ -281,9 +299,13 @@ export function StoreScreen() {
               <div>
                 <h3 className="mb-2 text-sm font-medium">{t("可下载版本")}</h3>
                 {files.isLoading ? (
-                  <p className="text-sm text-neutral-400">{t("正在获取版本…")}</p>
+                  <p className="text-sm text-neutral-400">
+                    {t("正在获取版本…")}
+                  </p>
                 ) : variants.length === 0 ? (
-                  <p className="text-sm text-neutral-400">{t("该模型没有 GGUF 文件")}</p>
+                  <p className="text-sm text-neutral-400">
+                    {t("该模型没有 GGUF 文件")}
+                  </p>
                 ) : (
                   <div className="space-y-1">
                     {variants.map((item) => (
@@ -319,7 +341,9 @@ export function StoreScreen() {
                 <div className="space-y-3">
                   <Button
                     type="button"
-                    disabled={download.isPending || currentJob?.status === "downloading"}
+                    disabled={
+                      download.isPending || currentJob?.status === "downloading"
+                    }
                     onClick={() => {
                       setError(null);
                       download.mutate({

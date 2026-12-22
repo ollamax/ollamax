@@ -569,9 +569,12 @@ export const useSendMessage = (chatId: string) => {
                       thinkingTimeEnd: event.thinkingTimeEnd,
                     }),
                     {
-                      tool_result: (event as any).toolResultData,
-                      ...((event as any).toolName
-                        ? { tool_name: (event as any).toolName }
+                      tool_result: (event as { toolResultData?: unknown })
+                        .toolResultData,
+                      ...((event as { toolName?: string }).toolName
+                        ? {
+                            tool_name: (event as { toolName: string }).toolName,
+                          }
                         : {}),
                     },
                   ),

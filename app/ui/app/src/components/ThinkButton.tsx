@@ -49,7 +49,9 @@ export const ThinkButton = forwardRef<HTMLButtonElement, ThinkButtonProps>(
         ref.current &&
         mode === "thinkingLevel"
       ) {
-        (ref.current as any).closeDropdown = () => setIsDropdownOpen(false);
+        (
+          ref.current as HTMLButtonElement & { closeDropdown?: () => void }
+        ).closeDropdown = () => setIsDropdownOpen(false);
       }
     }, [ref, mode]);
 
@@ -162,4 +164,3 @@ export const ThinkButton = forwardRef<HTMLButtonElement, ThinkButtonProps>(
     );
   },
 );
-

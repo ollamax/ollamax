@@ -204,7 +204,8 @@ function BrowserToolResult({
                   : processedContent.url.replace(/_search$/i, "");
                 return (
                   <>
-                    {t("搜索结果：")}<InlineSearchTerm term={term} />
+                    {t("搜索结果：")}
+                    <InlineSearchTerm term={term} />
                   </>
                 );
               })()}
@@ -218,9 +219,11 @@ function BrowserToolResult({
             </span>
           )}
           <span className="text-neutral-500 text-sm ml-2">
-            {t("（第")}{processedContent.startingLine}-
-            {processedContent.startingLine + processedContent.lines.length - 1} {t("行，共")}{" "}
-            {processedContent.totalLines} {t("行）")}</span>
+            {t("（第")}
+            {processedContent.startingLine}-
+            {processedContent.startingLine + processedContent.lines.length - 1}{" "}
+            {t("行，共")} {processedContent.totalLines} {t("行）")}
+          </span>
         </div>
       </div>
       <div
@@ -264,8 +267,13 @@ function ToolRoleContent({
   lastToolQuery?: string;
 }) {
   const content = message.content;
-  const rawToolResult = (message as any).tool_result;
-  const toolName = (message as any).tool_name || (message as any).toolName;
+  const toolMessage = message as unknown as {
+    tool_result?: unknown;
+    tool_name?: string;
+    toolName?: string;
+  };
+  const rawToolResult: unknown = toolMessage.tool_result;
+  const toolName = toolMessage.tool_name || toolMessage.toolName;
   const [isCollapsed, setIsCollapsed] = useState(true);
 
   if (browserToolResult && typeof browserToolResult === "object") {
@@ -282,7 +290,7 @@ function ToolRoleContent({
         </pre>
       )}
 
-      {rawToolResult && (
+      {!!rawToolResult && (
         <div className="flex flex-col w-full text-neutral-600 dark:text-neutral-400 relative select-text hover:text-neutral-800 dark:hover:text-neutral-200 transition-colors">
           <div
             className="flex cursor-pointer group/browser self-start relative"
@@ -322,12 +330,16 @@ function ToolRoleContent({
                         (lastToolQuery && lastToolQuery.trim()) ||
                         (rawToolResult &&
                         typeof rawToolResult === "object" &&
-                        typeof (rawToolResult as any).query === "string"
-                          ? (rawToolResult as any).query.trim()
+                        typeof (rawToolResult as { query?: unknown }).query ===
+                          "string"
+                          ? String(
+                              (rawToolResult as { query: string }).query,
+                            ).trim()
                           : "");
                       return q ? (
                         <>
-                          {t("搜索结果：")}<InlineSearchTerm term={q} />
+                          {t("搜索结果：")}
+                          <InlineSearchTerm term={q} />
                         </>
                       ) : (
                         t("联网搜索结果")
@@ -339,12 +351,14 @@ function ToolRoleContent({
                           (lastToolQuery && lastToolQuery.trim()) ||
                           (rawToolResult &&
                           typeof rawToolResult === "object" &&
-                          typeof (rawToolResult as any).url === "string"
-                            ? (rawToolResult as any).url
+                          typeof (rawToolResult as { url?: unknown }).url ===
+                            "string"
+                            ? String((rawToolResult as { url: string }).url)
                             : "");
                         return u ? (
                           <>
-                            {t("获取结果：")}<span className="break-all">{u}</span>
+                            {t("获取结果：")}
+                            <span className="break-all">{u}</span>
                           </>
                         ) : (
                           t("网页获取结果")
@@ -444,7 +458,8 @@ function BrowserToolCallDisplay({
           <path d="M0 7.01367C0 10.8809 3.14648 14.0273 7.01367 14.0273C8.54297 14.0273 9.94043 13.5352 11.0918 12.709L15.416 17.042C15.6182 17.2441 15.8818 17.3408 16.1631 17.3408C16.7607 17.3408 17.1738 16.8926 17.1738 16.3037C17.1738 16.0225 17.0684 15.7676 16.8838 15.583L12.5859 11.2588C13.4912 10.0811 14.0273 8.61328 14.0273 7.01367C14.0273 3.14648 10.8809 0 7.01367 0C3.14648 0 0 3.14648 0 7.01367ZM1.50293 7.01367C1.50293 3.97266 3.97266 1.50293 7.01367 1.50293C10.0547 1.50293 12.5244 3.97266 12.5244 7.01367C12.5244 10.0547 10.0547 12.5244 7.01367 12.5244C3.97266 12.5244 1.50293 10.0547 1.50293 7.01367Z" />
         </svg>
         <div className="ml-6">
-          {t("正在搜索")}<InlineSearchTerm term={query} />
+          {t("正在搜索")}
+          <InlineSearchTerm term={query} />
           &#8230;
         </div>
       </div>
@@ -465,7 +480,10 @@ function BrowserToolCallDisplay({
             <path d="M0 7.01367C0 10.8809 3.14648 14.0273 7.01367 14.0273C8.54297 14.0273 9.94043 13.5352 11.0918 12.709L15.416 17.042C15.6182 17.2441 15.8818 17.3408 16.1631 17.3408C16.7607 17.3408 17.1738 16.8926 17.1738 16.3037C17.1738 16.0225 17.0684 15.7676 16.8838 15.583L12.5859 11.2588C13.4912 10.0811 14.0273 8.61328 14.0273 7.01367C14.0273 3.14648 10.8809 0 7.01367 0C3.14648 0 0 3.14648 0 7.01367ZM1.50293 7.01367C1.50293 3.97266 3.97266 1.50293 7.01367 1.50293C10.0547 1.50293 12.5244 3.97266 12.5244 7.01367C12.5244 10.0547 10.0547 12.5244 7.01367 12.5244C3.97266 12.5244 1.50293 10.0547 1.50293 7.01367Z" />
           </svg>
           <div className="ml-6">
-            {t("正在打开链接 #")}{id}{t("，来自")}{cursorToPage(cursor, browserToolResult)}
+            {t("正在打开链接 #")}
+            {id}
+            {t("，来自")}
+            {cursorToPage(cursor, browserToolResult)}
           </div>
         </div>
       );
@@ -505,7 +523,10 @@ function BrowserToolCallDisplay({
           <path d="M0 7.01367C0 10.8809 3.14648 14.0273 7.01367 14.0273C8.54297 14.0273 9.94043 13.5352 11.0918 12.709L15.416 17.042C15.6182 17.2441 15.8818 17.3408 16.1631 17.3408C16.7607 17.3408 17.1738 16.8926 17.1738 16.3037C17.1738 16.0225 17.0684 15.7676 16.8838 15.583L12.5859 11.2588C13.4912 10.0811 14.0273 8.61328 14.0273 7.01367C14.0273 3.14648 10.8809 0 7.01367 0C3.14648 0 0 3.14648 0 7.01367ZM1.50293 7.01367C1.50293 3.97266 3.97266 1.50293 7.01367 1.50293C10.0547 1.50293 12.5244 3.97266 12.5244 7.01367C12.5244 10.0547 10.0547 12.5244 7.01367 12.5244C3.97266 12.5244 1.50293 10.0547 1.50293 7.01367Z" />
         </svg>
         <div className="ml-6">
-          {t("正在")}{cursorToPage(cursor, browserToolResult)}{t("中搜索")}<InlineSearchTerm term={pattern} />
+          {t("正在")}
+          {cursorToPage(cursor, browserToolResult)}
+          {t("中搜索")}
+          <InlineSearchTerm term={pattern} />
         </div>
       </div>
     );
@@ -513,9 +534,15 @@ function BrowserToolCallDisplay({
 
   return (
     <div>
-      <code>{t("名称：")}{toolCall.function.name}</code>
+      <code>
+        {t("名称：")}
+        {toolCall.function.name}
+      </code>
       <pre>
-        <code>{t("参数：")}{toolCall.function.arguments}</code>
+        <code>
+          {t("参数：")}
+          {toolCall.function.arguments}
+        </code>
       </pre>
     </div>
   );
@@ -550,7 +577,8 @@ function ToolCallDisplay({
           <path d="M0 7.01367C0 10.8809 3.14648 14.0273 7.01367 14.0273C8.54297 14.0273 9.94043 13.5352 11.0918 12.709L15.416 17.042C15.6182 17.2441 15.8818 17.3408 16.1631 17.3408C16.7607 17.3408 17.1738 16.8926 17.1738 16.3037C17.1738 16.0225 17.0684 15.7676 16.8838 15.583L12.5859 11.2588C13.4912 10.0811 14.0273 8.61328 14.0273 7.01367C14.0273 3.14648 10.8809 0 7.01367 0C3.14648 0 0 3.14648 0 7.01367ZM1.50293 7.01367C1.50293 3.97266 3.97266 1.50293 7.01367 1.50293C10.0547 1.50293 12.5244 3.97266 12.5244 7.01367C12.5244 10.0547 10.0547 12.5244 7.01367 12.5244C3.97266 12.5244 1.50293 10.0547 1.50293 7.01367Z" />
         </svg>
         <div className="ml-6">
-          {t("正在搜索")}<InlineSearchTerm term={query} />
+          {t("正在搜索")}
+          <InlineSearchTerm term={query} />
           &#8230;
         </div>
       </div>
@@ -576,7 +604,8 @@ function ToolCallDisplay({
           <path d="M0 7.01367C0 10.8809 3.14648 14.0273 7.01367 14.0273C8.54297 14.0273 9.94043 13.5352 11.0918 12.709L15.416 17.042C15.6182 17.2441 15.8818 17.3408 16.1631 17.3408C16.7607 17.3408 17.1738 16.8926 17.1738 16.3037C17.1738 16.0225 17.0684 15.7676 16.8838 15.583L12.5859 11.2588C13.4912 10.0811 14.0273 8.61328 14.0273 7.01367C14.0273 3.14648 10.8809 0 7.01367 0C3.14648 0 0 3.14648 0 7.01367ZM1.50293 7.01367C1.50293 3.97266 3.97266 1.50293 7.01367 1.50293C10.0547 1.50293 12.5244 3.97266 12.5244 7.01367C12.5244 10.0547 10.0547 12.5244 7.01367 12.5244C3.97266 12.5244 1.50293 10.0547 1.50293 7.01367Z" />
         </svg>
         <div className="ml-6">
-          {t("正在获取")}<InlineSearchTerm term={url} />
+          {t("正在获取")}
+          <InlineSearchTerm term={url} />
           &#8230;
         </div>
       </div>
@@ -599,8 +628,8 @@ function ToolCallDisplay({
         "file",
         "path",
       ].find((k) => Object.prototype.hasOwnProperty.call(argsObj, k));
-      if (preferredKey && typeof (argsObj as any)[preferredKey] === "string") {
-        preview = String((argsObj as any)[preferredKey]);
+      if (preferredKey && typeof argsObj[preferredKey] === "string") {
+        preview = String(argsObj[preferredKey]);
       }
     } catch (err) {
       console.error(
@@ -623,7 +652,8 @@ function ToolCallDisplay({
           <path d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" />
         </svg>
         <div className="ml-6">
-          {t("正在调用")}<span className="font-mono">{toolCall.function.name}</span>
+          {t("正在调用")}
+          <span className="font-mono">{toolCall.function.name}</span>
           {preview ? (
             <>
               ：<InlineSearchTerm term={preview} />
@@ -739,7 +769,8 @@ function ToolCallDisplay({
           {parsedArgs && (
             <div className="mb-4">
               <div className="text-xs font-semibold text-neutral-600 dark:text-neutral-400 mb-1">
-                {t("参数：")}</div>
+                {t("参数：")}
+              </div>
               <pre className="text-xs bg-neutral-100 dark:bg-neutral-800 p-2 rounded overflow-x-auto">
                 <code className="text-neutral-800 dark:text-neutral-200">
                   {typeof parsedArgs === "object"
@@ -753,7 +784,8 @@ function ToolCallDisplay({
           {toolCall.function.result && (
             <div>
               <div className="text-xs font-semibold text-neutral-600 dark:text-neutral-400 mb-1">
-                {t("结果：")}</div>
+                {t("结果：")}
+              </div>
               <pre className="text-xs bg-neutral-100 dark:bg-neutral-800 p-2 rounded overflow-x-auto max-h-40">
                 <code className="text-neutral-800 dark:text-neutral-200">
                   {typeof toolCall.function.result === "object"
@@ -863,7 +895,8 @@ function UserMessage({
                      }`}
             onClick={isFaded ? undefined : handleEdit}
           >
-            {t("编辑")}</button>
+            {t("编辑")}
+          </button>
         </div>
       </div>
     </div>

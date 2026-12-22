@@ -22,8 +22,8 @@ import (
 )
 
 var (
-	errStalled  = errors.New("download stalled")
-	errSlow     = errors.New("download too slow")
+	errStalled   = errors.New("download stalled")
+	errSlow      = errors.New("download too slow")
 	errDiskWrite = errors.New("blob write failed") // local disk/IO error; partial .tmp is untrustworthy
 )
 

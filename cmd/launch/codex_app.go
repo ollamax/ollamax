@@ -34,9 +34,9 @@ const (
 	codexAppModelCatalogFilename   = proxy.CodexDesktopModelCatalogFilename
 	codexAppRoutingCatalogFilename = proxy.CodexDesktopRoutingCatalogFilename
 	codexAppAutoReviewModelEnv     = "OLLAMAX_CODEX_AUTO_REVIEW_MODEL"
-	codexAppOllamaxProfileDirName   = "chatgpt-ollamax"
-	codexAppOllamaxUserDataName     = "electron-data"
-	codexAppOllamaxPIDFilename      = "chatgpt.pid"
+	codexAppOllamaxProfileDirName  = "chatgpt-ollamax"
+	codexAppOllamaxUserDataName    = "electron-data"
+	codexAppOllamaxPIDFilename     = "chatgpt.pid"
 	codexAppSingletonLockName      = "SingletonLock"
 	codexAppSingletonSocketName    = "SingletonSocket"
 	codexAppSingletonCookieName    = "SingletonCookie"

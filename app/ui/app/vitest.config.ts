@@ -16,6 +16,7 @@ export default defineConfig((configEnv) =>
       test: {
         environment: "node",
         globals: true,
+        setupFiles: ["./src/test-setup.ts"],
         ...(configEnv.mode === "browser"
           ? {
               include: ["src/**/*.browser.test.tsx"],

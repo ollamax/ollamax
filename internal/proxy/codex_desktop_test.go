@@ -1316,7 +1316,7 @@ func TestCodexDesktopPassesNativeModelToOpenAIAPIWithAPIKey(t *testing.T) {
 	defer openAI.Close()
 
 	handler, err := NewCodexDesktop(CodexDesktopConfig{
-		OllamaxURL:          ollamax.URL,
+		OllamaxURL:         ollamax.URL,
 		ChatGPTURL:         chatGPT.URL + "/backend-api/codex",
 		OpenAIURL:          openAI.URL + "/v1",
 		RoutingCatalogPath: writeCatalog(t, "glm-5.2:cloud"),
@@ -1372,7 +1372,7 @@ func TestCodexDesktopRejectsManagedAPIKeyForNativeModel(t *testing.T) {
 	defer openAI.Close()
 
 	handler, err := NewCodexDesktop(CodexDesktopConfig{
-		OllamaxURL:          ollamax.URL,
+		OllamaxURL:         ollamax.URL,
 		ChatGPTURL:         chatGPT.URL + "/backend-api/codex",
 		OpenAIURL:          openAI.URL + "/v1",
 		RoutingCatalogPath: writeCatalog(t, "glm-5.2:cloud"),
@@ -1703,7 +1703,7 @@ func TestCodexDesktopWritesSafeActivityLog(t *testing.T) {
 
 	activityLogPath := filepath.Join(t.TempDir(), "logs", "codex-proxy.log")
 	handler, err := NewCodexDesktop(CodexDesktopConfig{
-		OllamaxURL:          ollamax.URL,
+		OllamaxURL:         ollamax.URL,
 		ChatGPTURL:         "https://chatgpt.com/backend-api/codex",
 		RoutingCatalogPath: writeCatalog(t, "glm-5.2:cloud"),
 		ActivityLogPath:    activityLogPath,
@@ -1771,7 +1771,7 @@ func TestCodexDesktopRecordsMidstreamAbortWithoutPanicking(t *testing.T) {
 	activityLogPath := filepath.Join(t.TempDir(), "codex-proxy.log")
 	streamErr := errors.New("upstream stream failed")
 	handler, err := NewCodexDesktop(CodexDesktopConfig{
-		OllamaxURL:          "http://127.0.0.1:11434",
+		OllamaxURL:         "http://127.0.0.1:11434",
 		ChatGPTURL:         "https://chatgpt.com/backend-api/codex",
 		RoutingCatalogPath: writeCatalog(t, "glm-5.3-flash:cloud"),
 		ActivityLogPath:    activityLogPath,
@@ -1831,7 +1831,7 @@ func TestCodexDesktopRecordsMidstreamAbortWithoutPanicking(t *testing.T) {
 func TestCodexDesktopRecordsClientCanceledStream(t *testing.T) {
 	activityLogPath := filepath.Join(t.TempDir(), "codex-proxy.log")
 	handler, err := NewCodexDesktop(CodexDesktopConfig{
-		OllamaxURL:          "http://127.0.0.1:11434",
+		OllamaxURL:         "http://127.0.0.1:11434",
 		ChatGPTURL:         "https://chatgpt.com/backend-api/codex",
 		RoutingCatalogPath: writeCatalog(t, "glm-5.3-flash:cloud"),
 		ActivityLogPath:    activityLogPath,
@@ -1954,7 +1954,7 @@ func postCompressedCodexRequest(t *testing.T, proxyURL, body string) {
 func newTestCodexDesktop(t *testing.T, ollamaxURL, chatGPTURL, catalogPath string) *CodexDesktop {
 	t.Helper()
 	handler, err := NewCodexDesktop(CodexDesktopConfig{
-		OllamaxURL:          ollamaxURL,
+		OllamaxURL:         ollamaxURL,
 		ChatGPTURL:         chatGPTURL,
 		RoutingCatalogPath: catalogPath,
 	})

@@ -90,7 +90,9 @@ export const ModelPicker = forwardRef<
 
   useEffect(() => {
     if (ref && typeof ref === "object" && ref.current) {
-      (ref.current as any).closeDropdown = () => setIsOpen(false);
+      (
+        ref.current as HTMLButtonElement & { closeDropdown?: () => void }
+      ).closeDropdown = () => setIsOpen(false);
     }
   }, [ref, setIsOpen]);
 
@@ -302,7 +304,8 @@ export const ModelList = forwardRef(function ModelList(
     >
       {models.length === 0 ? (
         <div className="px-3 py-2 text-neutral-500 dark:text-neutral-400">
-          {t("未找到模型")}</div>
+          {t("未找到模型")}
+        </div>
       ) : (
         models.map((model, index) => {
           return (

@@ -8,7 +8,7 @@ import (
 
 const (
 	UnknownOllamaxKeyErrMsg = "unknown ollamax key"
-	InvalidModelNameErrMsg = "invalid model name"
+	InvalidModelNameErrMsg  = "invalid model name"
 )
 
 // TODO: This should have a structured response from the API

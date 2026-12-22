@@ -34,9 +34,7 @@ export function useModels(searchQuery = "") {
     const rest = local.filter((m) => !featuredSet.has(m.model));
     const merged = [...recommended, ...rest];
 
-    const visible = cloudDisabled
-      ? merged.filter((m) => !m.isCloud())
-      : merged;
+    const visible = cloudDisabled ? merged.filter((m) => !m.isCloud()) : merged;
     return filterBySearch(visible, searchQuery);
   }, [localQuery.data, searchQuery, cloudDisabled, recommendations]);
 

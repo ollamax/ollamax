@@ -1,4 +1,4 @@
-import { t } from "@/i18n";
+import { getLanguage, t } from "@/i18n";
 import { CodexConnectedIntro } from "./CodexConnectedIntro";
 import type { IntegrationStatus } from "@/api";
 import { INTEGRATION_ICONS } from "@/lib/launchCommands";
@@ -18,16 +18,17 @@ import { useCallback, useEffect, useRef, useState } from "react";
 export const CODEX_DESKTOP_INSTALL_TIMEOUT_MS = 120_000;
 const acknowledgmentKey = ["codex-desktop-acknowledgment"];
 
-const CONNECTION_PHASE_KEYS = {
-  idle: true,
-  installing: true,
-  "waiting-for-install": true,
-  connecting: true,
-  saving: true,
-  disconnecting: true,
-} as const;
+const CONNECTION_PHASE_KEYS = [
+  "idle",
+  "installing",
+  "waiting-for-install",
+  "connecting",
+  "saving",
+  "disconnecting",
+] as const;
 
-type CodexConnectPhase = keyof typeof CONNECTION_PHASE_KEYS;
+type CodexConnectPhase = (typeof CONNECTION_PHASE_KEYS)[number];
+void CONNECTION_PHASE_KEYS;
 
 function getConnectionProgress(): Record<
   CodexConnectPhase,
@@ -93,10 +94,12 @@ function codexDesktopDescription(
   status: CodexDesktopStatus | null,
   defaultDescription: string,
 ): string {
-  if (status?.disconnectPending)
-    return t("无法断开 ChatGPT 连接，请重试。");
+  if (status?.disconnectPending) return t("无法断开 ChatGPT 连接，请重试。");
   if (!status?.connected) return defaultDescription;
   const requestCount = status.requests ?? 0;
+  if (getLanguage() === "en") {
+    return `Connected to Ollamax · ${requestCount} ${requestCount === 1 ? "request" : "requests"} this session`;
+  }
   return `${t("已连接到 Ollamax · 本次会话 ")}${requestCount}${t(" 次请求")}`;
 }
 
@@ -201,8 +204,7 @@ export function CodexDesktopRow({
       setError(null);
       setNotice(null);
     } catch {
-      if (isCurrent())
-        setError(t("Ollamax 无法读取 ChatGPT 连接状态。"));
+      if (isCurrent()) setError(t("Ollamax 无法读取 ChatGPT 连接状态。"));
     }
   }, []);
 
@@ -270,9 +272,7 @@ export function CodexDesktopRow({
         completing = true;
 
         if (next.running) {
-          setError(
-            t("ChatGPT 已安装。点击“连接”以使用 Ollamax 模型重启它。"),
-          );
+          setError(t("ChatGPT 已安装。点击“连接”以使用 Ollamax 模型重启它。"));
           return;
         }
 
@@ -286,13 +286,9 @@ export function CodexDesktopRow({
         if (!mounted.current) return;
         setStatus(result.status);
         if (result.restartConfirmationRequired) {
-          setError(
-            t("ChatGPT 已安装。点击“连接”以使用 Ollamax 模型重启它。"),
-          );
+          setError(t("ChatGPT 已安装。点击“连接”以使用 Ollamax 模型重启它。"));
         } else if (result.error || !result.status.connected) {
-          setError(
-            result.error || t("Ollamax 无法将其模型添加到 ChatGPT。"),
-          );
+          setError(result.error || t("Ollamax 无法将其模型添加到 ChatGPT。"));
         } else {
           setNotice(t("Ollamax 模型已添加，与 Codex 模型并存"));
         }
@@ -333,13 +329,12 @@ export function CodexDesktopRow({
         phase === "installing" ||
         phase === "waiting-for-install" ||
         phase === "connecting";
-  const progress = getConnectionProgress()[savingAcknowledgment ? "saving" : phase];
+  const progress =
+    getConnectionProgress()[savingAcknowledgment ? "saving" : phase];
   const statusLabel = progress?.label ?? null;
   const actionError =
     error ??
-    (acknowledgmentFailed
-      ? t("Ollamax 无法保存你的进度，请重试。")
-      : null);
+    (acknowledgmentFailed ? t("Ollamax 无法保存你的进度，请重试。") : null);
   const description =
     actionError ??
     notice ??
@@ -420,7 +415,9 @@ export function CodexDesktopRow({
         setStatus(liveStatus);
         if (liveStatus.running && !restartConfirmed) {
           restartConfirmed = window.confirm(
-            t("要重启 ChatGPT 以添加 Ollamax 模型吗？任何正在运行的任务都将停止。"),
+            t(
+              "要重启 ChatGPT 以添加 Ollamax 模型吗？任何正在运行的任务都将停止。",
+            ),
           );
           if (!restartConfirmed) return;
         }
@@ -443,8 +440,12 @@ export function CodexDesktopRow({
         if (
           !window.confirm(
             enabled
-              ? t("要重启 ChatGPT 以添加 Ollamax 模型吗？任何正在运行的任务都将停止。")
-              : t("要重启 ChatGPT 以移除 Ollamax 模型吗？任何正在运行的任务都将停止。"),
+              ? t(
+                  "要重启 ChatGPT 以添加 Ollamax 模型吗？任何正在运行的任务都将停止。",
+                )
+              : t(
+                  "要重启 ChatGPT 以移除 Ollamax 模型吗？任何正在运行的任务都将停止。",
+                ),
           ) ||
           !mounted.current
         ) {
@@ -521,7 +522,8 @@ export function CodexDesktopRow({
             onClick={() => void retryAcknowledgment()}
             className="text-xs font-medium text-neutral-700 hover:underline disabled:cursor-wait disabled:opacity-50 dark:text-neutral-300"
           >
-            {t("重试")}</button>
+            {t("重试")}
+          </button>
         )}
         <IntegrationConnectButton
           connected={displayedConnected}

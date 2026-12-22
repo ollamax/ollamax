@@ -11,7 +11,7 @@ import (
 )
 
 const (
-	maxSplitGGUFParts         = maxCreateFiles
+	maxSplitGGUFParts          = maxCreateFiles
 	splitGGUFMinOllamaxVersion = "0.35.0"
 )
 

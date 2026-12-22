@@ -11,7 +11,7 @@ import (
 // failWriter fails after accepting a limited number of bytes, simulating a
 // disk-full / I/O error mid-download.
 type failWriter struct {
-	allow int
+	allow   int
 	written int
 }
 

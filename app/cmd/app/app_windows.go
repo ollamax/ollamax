@@ -38,7 +38,7 @@ var (
 	appPath         = filepath.Join(os.Getenv("LOCALAPPDATA"), "Programs", "Ollamax")
 	appLogPath      = filepath.Join(os.Getenv("LOCALAPPDATA"), "Ollamax", "app.log")
 	startupShortcut = filepath.Join(os.Getenv("APPDATA"), "Microsoft", "Windows", "Start Menu", "Programs", "Startup", "Ollamax.lnk")
-	ollamaxPath      string
+	ollamaxPath     string
 	DesktopAppName  = "ollamax app.exe"
 )
 
