@@ -310,7 +310,8 @@ function checkEnv {
     } else {
         $script:VERSION=$env:VERSION
     }
-    $pattern = "(\d+[.]\d+[.]\d+).*"
+    # Accept 3 or 4 numeric components (e.g. 0.0.0.1-beta1 -> 0.0.0.1).
+    $pattern = "(\d+(?:[.]\d+){2,3})"
     if ($script:VERSION -match $pattern) {
         $script:PKG_VERSION=$matches[1]
     } else {
