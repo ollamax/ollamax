@@ -1,0 +1,15 @@
+# gitleaks configuration. Extends the default ruleset and allow-lists known
+# false positives inherited from upstream Ollama (generic-api-key matches on
+# identifiers like `case key == "..."` and test fixtures).
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Upstream Ollama false positives (generic-api-key on code identifiers)"
+paths = [
+  '''compatmigrate/glm_ocr\.go''',
+  '''compatmigrate/mistral_pixtral\.go''',
+  '''internal/proxy/codex_desktop_test\.go''',
+  '''model/parsers/glm46\.go''',
+  '''model/renderers/glm4_publisher_test\.go''',
+]
