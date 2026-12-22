@@ -15,9 +15,6 @@ concurrency:
   group: ollamax-ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
-env:
-  CGO_ENABLED: '0'
-
 jobs:
   # Go: format + vet + portable core, on all three platforms.
   go:
@@ -38,7 +35,7 @@ jobs:
       - name: gofmt (hard gate)
         shell: bash
         run: |
-          unformatted=$(gofmt -l .)
+          unformatted=$(gofmt -l $(git ls-files '*.go'))
           if [ -n "$unformatted" ]; then
             echo "::error::gofmt needed on:"; echo "$unformatted"; exit 1
           fi
@@ -49,6 +46,8 @@ jobs:
 
       - name: go test -race -shuffle (portable core)
         shell: bash
+        env:
+          CGO_ENABLED: '1'
         run: go test -race -shuffle=on -count=1 ./envconfig/... ./format/... ./api/... ./modelstore/... ./engineplugins/... ./llm/... ./transfer/... ./types/...
 
       # Platform-independent suites, all three OSes.
