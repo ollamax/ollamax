@@ -423,55 +423,66 @@ func Quant(file string) string {
 // components. ModelScope owner/name/quant must never escape modelsRoot.
 var safeSegment = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$`)
 
-func (m *Manager) Start(repo string, files []string, quant string, total int64, modelsRoot, ollamaxExe string) (Job, error) {
+// resolveJobTarget validates user-supplied repo/files/quant and resolves the
+// on-disk target directory. It is pure: safe to call without starting a
+// download and without touching the filesystem.
+func resolveJobTarget(repo string, files []string, quant, modelsRoot string) (owner, name, resolvedQuant, jobPath string, err error) {
 	owner, name, ok := strings.Cut(repo, "/")
 	if !ok || owner == "" || name == "" {
-		return Job{}, fmt.Errorf("invalid model id %q", repo)
+		return "", "", "", "", fmt.Errorf("invalid model id %q", repo)
 	}
 	if !safeSegment.MatchString(owner) || !safeSegment.MatchString(name) {
-		return Job{}, fmt.Errorf("invalid model id %q: unsafe owner or name", repo)
+		return "", "", "", "", fmt.Errorf("invalid model id %q: unsafe owner or name", repo)
 	}
 	if len(files) == 0 {
-		return Job{}, fmt.Errorf("no files selected")
+		return "", "", "", "", fmt.Errorf("no files selected")
 	}
 	if modelsRoot == "" {
-		return Job{}, fmt.Errorf("model directory is not configured")
+		return "", "", "", "", fmt.Errorf("model directory is not configured")
 	}
 	if quant == "" {
 		quant = Quant(filepath.Base(files[0]))
 	}
 	if !safeSegment.MatchString(quant) {
-		return Job{}, fmt.Errorf("invalid quant %q", quant)
+		return "", "", "", "", fmt.Errorf("invalid quant %q", quant)
 	}
 	// Remote file paths must stay inside the model root as well. Reject any
 	// path with traversal segments before reducing it to a basename.
 	for _, remote := range files {
 		for _, seg := range strings.FieldsFunc(remote, func(r rune) bool { return r == '/' || r == '\\' }) {
 			if seg == ".." || seg == "." {
-				return Job{}, fmt.Errorf("invalid file name %q", remote)
+				return "", "", "", "", fmt.Errorf("invalid file name %q", remote)
 			}
 		}
 		base := filepath.Base(remote)
 		if base == "." || base == "/" || base == ".." || strings.ContainsAny(base, `\/`) {
-			return Job{}, fmt.Errorf("invalid file name %q", remote)
+			return "", "", "", "", fmt.Errorf("invalid file name %q", remote)
 		}
 		if !safeSegment.MatchString(strings.TrimSuffix(base, filepath.Ext(base))) {
-			return Job{}, fmt.Errorf("invalid file name %q", remote)
+			return "", "", "", "", fmt.Errorf("invalid file name %q", remote)
 		}
 	}
 
-	jobPath := filepath.Join(modelsRoot, "store", owner, name, quant)
+	jobPath = filepath.Join(modelsRoot, "store", owner, name, quant)
 	absRoot, err := filepath.Abs(modelsRoot)
 	if err != nil {
-		return Job{}, err
+		return "", "", "", "", err
 	}
 	absJob, err := filepath.Abs(jobPath)
 	if err != nil {
-		return Job{}, err
+		return "", "", "", "", err
 	}
 	rel, err := filepath.Rel(absRoot, absJob)
 	if err != nil || rel == "." || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
-		return Job{}, fmt.Errorf("model path escapes root")
+		return "", "", "", "", fmt.Errorf("model path escapes root")
+	}
+	return owner, name, quant, jobPath, nil
+}
+
+func (m *Manager) Start(repo string, files []string, quant string, total int64, modelsRoot, ollamaxExe string) (Job, error) {
+	owner, name, quant, jobPath, err := resolveJobTarget(repo, files, quant, modelsRoot)
+	if err != nil {
+		return Job{}, err
 	}
 
 	m.mu.Lock()
