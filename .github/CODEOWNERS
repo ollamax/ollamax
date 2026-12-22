@@ -1,0 +1,10 @@
+# Default reviewers for every change
+* @ollamax
+
+# Security-sensitive paths require an extra review
+/.github/workflows/ @ollamax
+/.github/dependabot.yml @ollamax
+/SECURITY.md @ollamax
+/transfer/ @ollamax
+/modelstore/ @ollamax
+/engineplugins/ @ollamax
