@@ -697,8 +697,7 @@ describe("ClaudeDesktopModelsSettings interactions", () => {
     }
     let focusHandler: (() => void) | undefined;
     let resolveRefresh:
-      | ((status: ReturnType<typeof testStatus>) => void)
-      | undefined;
+      ((status: ReturnType<typeof testStatus>) => void) | undefined;
     const staleRefresh = new Promise<ReturnType<typeof testStatus>>(
       (resolve) => {
         resolveRefresh = resolve;
