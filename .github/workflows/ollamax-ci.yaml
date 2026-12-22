@@ -35,7 +35,7 @@ jobs:
       - name: gofmt (hard gate)
         shell: bash
         run: |
-          unformatted=$(gofmt -l $(git ls-files '*.go'))
+          unformatted=$(find . -name '*.go' -not -path './build/*' -not -path './dist/*' -print0 | xargs -0 gofmt -l)
           if [ -n "$unformatted" ]; then
             echo "::error::gofmt needed on:"; echo "$unformatted"; exit 1
           fi

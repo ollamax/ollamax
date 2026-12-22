@@ -6,8 +6,17 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"runtime"
 	"testing"
 )
+
+// testExeName mirrors exeName() so fixtures work on every platform.
+func testExeName() string {
+	if runtime.GOOS == "windows" {
+		return "llama-server.exe"
+	}
+	return "llama-server"
+}
 
 func makeZip(t *testing.T, entries map[string]string) []byte {
 	t.Helper()
@@ -33,7 +42,7 @@ func TestInstallListEnableRemove(t *testing.T) {
 	t.Setenv("LOCALAPPDATA", root)
 
 	data := makeZip(t, map[string]string{
-		"build/bin/llama-server.exe": "fake binary",
+		"build/bin/" + testExeName(): "fake binary",
 		"build/bin/ggml-cpu.dll":     "fake dll",
 	})
 
@@ -86,7 +95,7 @@ func TestPluginFailureIsolation(t *testing.T) {
 	t.Setenv("OLLAMAX_ENGINE_NO_PROBE", "1")
 
 	data := makeZip(t, map[string]string{
-		"build/bin/llama-server.exe": "fake binary",
+		"build/bin/" + testExeName(): "fake binary",
 	})
 	engine, err := InstallZip(bytes.NewReader(data), "llama-b7777-bin-win-vulkan-x64.zip")
 	if err != nil {
