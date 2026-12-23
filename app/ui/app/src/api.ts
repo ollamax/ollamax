@@ -805,6 +805,9 @@ export interface StoreJob {
   error: string;
   downloaded: number;
   total: number;
+  speed?: number;
+  connections?: number;
+  sha256Verified?: boolean;
   path: string;
 }
 
@@ -864,5 +867,14 @@ export async function getStoreJob(id: string): Promise<StoreJob> {
   if (!response.ok) {
     throw new Error(t("查询下载进度失败"));
   }
+  return (await response.json()) as StoreJob;
+}
+
+export async function pauseStoreJob(id: string): Promise<StoreJob> {
+  const response = await fetch(
+    `${API_BASE}/api/v1/store/jobs/${encodeURIComponent(id)}/pause`,
+    { method: "POST" },
+  );
+  await assertOk(response, t("暂停下载失败"));
   return (await response.json()) as StoreJob;
 }

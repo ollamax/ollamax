@@ -1,18 +1,27 @@
 package modelstore
 
-// Resumable, multi-connection downloader for ModelScope GGUF files.
+// Multi-connection, resumable downloader for ModelScope GGUF files.
 //
-// Design:
-//   - A file is split into N byte ranges; each range has its own .part.N file
-//     and goroutine. Completed ranges are skipped on restart (resume).
-//   - Each range request uses HTTP Range. If the server ignores Range (200
-//     instead of 206), that worker falls back to a plain full download.
-//   - After all workers finish, the parts are concatenated into the final
-//     target and the parts are removed.
-//   - Progress is reported through an atomic counter shared with the job.
+// Architecture (v2 — direct offset writes, no re-assembly):
+//   - The target file is pre-allocated (Truncate to size) and every worker
+//     writes its byte range directly into the target via WriteAt. This removes
+//     the old N .part files + full-file concatenation pass, cutting disk writes
+//     and peak disk usage in half on low-end hardware.
+//   - Pending byte ranges are split into pieces (default 16 MiB) and pulled
+//     from a channel by a pool of workers (default 8). Fast connections do
+//     more work; a slow connection never stalls the whole file (no straggler).
+//   - Completed ranges are persisted atomically to <target>.state.json so a
+//     pause, crash, or cancel resumes from the exact missing byte intervals.
+//   - Strict Range enforcement: if a worker gets HTTP 200 instead of 206, all
+//     parallel workers abort and the download falls back to a clean single
+//     stream, preventing corrupted files with duplicated ranges.
+//   - SHA-256 is verified before declaring success; a mismatch removes the
+//     corrupt file.
 
 import (
+	"context"
 	"crypto/sha256"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -24,33 +33,75 @@ import (
 	"strings"
 	"sync"
 	"sync/atomic"
+	"time"
 )
 
 const (
-	// defaultConnections balances throughput against ModelScope rate limits.
 	defaultConnections = 8
-	minChunkSize       = 8 << 20 // 8 MiB: below this, use a single connection
-	maxConnections     = 16
+	minChunkSize       = 8 << 20  // 8 MiB (used by planChunks)
+	maxConnections     = 32       // pool cap for high-bandwidth links
+	defaultPieceSize   = 16 << 20 // 16 MiB work items in the shared queue
+	minPieceSize       = 4 << 20
+	maxPieceSize       = 64 << 20
 )
 
-// chunk is one byte range assigned to a worker.
-type chunk struct {
-	index int
-	start int64 // inclusive
-	end   int64 // inclusive
+var errServerIgnoredRange = errors.New("server ignored Range header (HTTP 200)")
+
+// DownloadOptions tunes parallelism and piece size.
+type DownloadOptions struct {
+	Connections int
+	PieceSize   int64
 }
 
-// planChunks divides [0, size) into at most conn chunks. Returns a single
-// chunk for small or unknown sizes so we never issue pointless requests.
+func (o DownloadOptions) normalized() DownloadOptions {
+	if o.Connections <= 0 {
+		o.Connections = defaultConnections
+		if env := os.Getenv("OLLAMAX_STORE_CONNECTIONS"); env != "" {
+			if n, err := strconv.Atoi(env); err == nil && n > 0 {
+				o.Connections = n
+			}
+		}
+	}
+	if o.Connections > maxConnections {
+		o.Connections = maxConnections
+	}
+	if o.Connections < 1 {
+		o.Connections = 1
+	}
+	if o.PieceSize < minPieceSize {
+		o.PieceSize = defaultPieceSize
+	}
+	if o.PieceSize > maxPieceSize {
+		o.PieceSize = maxPieceSize
+	}
+	return o
+}
+
+// byteRange is an inclusive [start, end] byte interval.
+type byteRange struct {
+	Start int64 `json:"start"`
+	End   int64 `json:"end"`
+}
+
+func (r byteRange) length() int64 { return r.End - r.Start + 1 }
+
+// chunk is retained for planChunks and fixed-range planning.
+type chunk struct {
+	index int
+	start int64
+	end   int64
+}
+
+// planChunks divides [0, size) into at most conn contiguous ranges.
 func planChunks(size int64, conn int) []chunk {
 	if conn < 1 {
 		conn = defaultConnections
 	}
-	if conn > maxConnections {
-		conn = maxConnections
+	if conn > 16 {
+		conn = 16
 	}
 	if size <= 0 {
-		return []chunk{{index: 0, start: 0, end: -1}} // unknown size
+		return []chunk{{index: 0, start: 0, end: -1}}
 	}
 	if size <= minChunkSize || conn == 1 {
 		return []chunk{{index: 0, start: 0, end: size - 1}}
@@ -59,16 +110,13 @@ func planChunks(size int64, conn int) []chunk {
 	if want := (size + minChunkSize - 1) / minChunkSize; want < int64(n) {
 		n = int(want)
 	}
-	if n < 1 {
-		n = 1
-	}
 	base := size / int64(n)
 	rem := size % int64(n)
 	out := make([]chunk, 0, n)
 	var start int64
 	for i := 0; i < n; i++ {
 		length := base
-		if i < int(rem) {
+		if int64(i) < rem {
 			length++
 		}
 		end := start + length - 1
@@ -78,63 +126,449 @@ func planChunks(size int64, conn int) []chunk {
 	return out
 }
 
-// downloadFile downloads url to target with resume + parallel connections.
-// downloaded is an atomic progress counter; expectedSha256, when non-empty,
-// is verified against the assembled file.
-func downloadFile(downloadURL, target, expectedSha256 string, downloaded *atomic.Int64) error {
-	partsDir := target + ".parts"
-	if err := os.MkdirAll(partsDir, 0o755); err != nil {
-		return err
+// mergeRanges sorts and merges overlapping/adjacent intervals.
+func mergeRanges(in []byteRange) []byteRange {
+	if len(in) == 0 {
+		return nil
+	}
+	sorted := append([]byteRange(nil), in...)
+	sort.Slice(sorted, func(i, j int) bool {
+		if sorted[i].Start != sorted[j].Start {
+			return sorted[i].Start < sorted[j].Start
+		}
+		return sorted[i].End < sorted[j].End
+	})
+	out := []byteRange{sorted[0]}
+	for _, r := range sorted[1:] {
+		last := &out[len(out)-1]
+		if r.Start <= last.End+1 {
+			if r.End > last.End {
+				last.End = r.End
+			}
+			continue
+		}
+		out = append(out, r)
+	}
+	return out
+}
+
+// missingRanges returns the intervals in [0, size) not covered by completed.
+func missingRanges(size int64, completed []byteRange) []byteRange {
+	merged := mergeRanges(completed)
+	var out []byteRange
+	var cur int64
+	for _, r := range merged {
+		if r.Start >= size {
+			break
+		}
+		if r.End < 0 {
+			continue
+		}
+		start := r.Start
+		if start < 0 {
+			start = 0
+		}
+		end := r.End
+		if end >= size {
+			end = size - 1
+		}
+		if cur < start {
+			out = append(out, byteRange{Start: cur, End: start - 1})
+		}
+		if end+1 > cur {
+			cur = end + 1
+		}
+	}
+	if cur < size {
+		out = append(out, byteRange{Start: cur, End: size - 1})
+	}
+	return out
+}
+
+func splitPieces(ranges []byteRange, pieceSize int64) []byteRange {
+	var out []byteRange
+	for _, r := range ranges {
+		for s := r.Start; s <= r.End; s += pieceSize {
+			end := s + pieceSize - 1
+			if end > r.End {
+				end = r.End
+			}
+			out = append(out, byteRange{Start: s, End: end})
+		}
+	}
+	return out
+}
+
+// downloadState records completed byte intervals on disk for resume.
+type downloadState struct {
+	Size      int64       `json:"size"`
+	SHA256    string      `json:"sha256,omitempty"`
+	Completed []byteRange `json:"completed"`
+}
+
+func statePath(target string) string { return target + ".state.json" }
+
+func loadState(target string, size int64, sha string) []byteRange {
+	data, err := os.ReadFile(statePath(target))
+	if err != nil {
+		return nil
+	}
+	var st downloadState
+	if err := json.Unmarshal(data, &st); err != nil {
+		return nil
+	}
+	if st.Size != size || strings.ToLower(st.SHA256) != strings.ToLower(sha) {
+		return nil
+	}
+	if info, err := os.Stat(target); err != nil || info.Size() != size {
+		return nil
+	}
+	return mergeRanges(st.Completed)
+}
+
+// writeState persists state atomically (write temp + rename). Caller holds mu.
+func writeState(target string, size int64, sha string, completed []byteRange) {
+	st := downloadState{Size: size, SHA256: sha, Completed: mergeRanges(completed)}
+	data, err := json.Marshal(st)
+	if err != nil {
+		return
+	}
+	tmp := statePath(target) + ".tmp"
+	if err := os.WriteFile(tmp, data, 0o644); err != nil {
+		return
+	}
+	_ = os.Rename(tmp, statePath(target))
+}
+
+// progressReporter throttles callbacks to at most one per interval.
+type progressReporter struct {
+	mu       sync.Mutex
+	lastAt   time.Time
+	callback func(int64)
+	interval time.Duration
+}
+
+func (p *progressReporter) report(downloaded int64, force bool) {
+	if p.callback == nil {
+		return
+	}
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	now := time.Now()
+	if !force && now.Sub(p.lastAt) < p.interval {
+		return
+	}
+	p.lastAt = now
+	p.callback(downloaded)
+}
+
+// DownloadFile downloads downloadURL to target with parallel offset writes,
+// resumable state, optional SHA-256 verification, context cancellation, and a
+// throttled progress callback reporting total bytes present on disk.
+func DownloadFile(ctx context.Context, downloadURL, target, expectedSha256 string, opts DownloadOptions, onProgress func(int64)) error {
+	if downloadURL == "" || target == "" {
+		return errors.New("download url and target are required")
+	}
+	opts = opts.normalized()
+
+	// Fast path: an already-complete, hash-verified file needs zero network IO.
+	if expectedSha256 != "" {
+		if info, err := os.Stat(target); err == nil && info.Mode().IsRegular() {
+			if verifySHA256(target, expectedSha256) == nil {
+				if onProgress != nil {
+					onProgress(info.Size())
+				}
+				return nil
+			}
+		}
 	}
 
-	// Resolve total size via HEAD; fall back to a Range:0-0 GET if HEAD is
-	// rejected. A -1 size means streaming single-connection mode.
-	size, ranged, err := probe(downloadURL)
+	rep := &progressReporter{lastAt: time.Now().Add(-time.Second), callback: onProgress, interval: 100 * time.Millisecond}
+	rep.report(0, true)
+
+	size, ranged, err := probeContext(ctx, downloadURL)
 	if err != nil {
 		return err
 	}
 
-	chunks := planChunks(size, defaultConnections)
-	if !ranged {
-		chunks = []chunk{{index: 0, start: 0, end: -1}}
+	if !ranged || size <= 0 {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		return downloadSingle(ctx, downloadURL, target, expectedSha256, rep)
+	}
+
+	err = downloadParallel(ctx, downloadURL, target, size, expectedSha256, opts, rep)
+	if errors.Is(err, errServerIgnoredRange) {
+		// Inconsistent server behavior: reset target and state and fall back to
+		// a clean single stream so the file can never contain duplicated data.
+		_ = os.Remove(target)
+		_ = os.Remove(statePath(target))
+		if cerr := ctx.Err(); cerr != nil {
+			return cerr
+		}
+		rep.report(0, true)
+		return downloadSingle(ctx, downloadURL, target, expectedSha256, rep)
+	}
+	return err
+}
+
+func downloadSingle(ctx context.Context, downloadURL, target, expectedSha256 string, rep *progressReporter) error {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, downloadURL, nil)
+	if err != nil {
+		return err
+	}
+	auth(req)
+	resp, err := client().Do(req)
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK && resp.StatusCode != http.StatusPartialContent {
+		return fmt.Errorf("download failed: HTTP %d", resp.StatusCode)
+	}
+	if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
+		return err
+	}
+	out, err := os.OpenFile(target, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, 0o644)
+	if err != nil {
+		return err
+	}
+	buf := make([]byte, 1<<20)
+	var written int64
+	for {
+		if err := ctx.Err(); err != nil {
+			out.Close()
+			return err
+		}
+		n, readErr := resp.Body.Read(buf)
+		if n > 0 {
+			if _, werr := out.Write(buf[:n]); werr != nil {
+				out.Close()
+				return werr
+			}
+			written += int64(n)
+			rep.report(written, false)
+		}
+		if errors.Is(readErr, io.EOF) {
+			break
+		}
+		if readErr != nil {
+			out.Close()
+			return readErr
+		}
+	}
+	if err := out.Close(); err != nil {
+		return err
+	}
+	rep.report(written, true)
+	return finishVerify(target, expectedSha256)
+}
+
+func downloadParallel(ctx context.Context, downloadURL, target string, size int64, expectedSha256 string, opts DownloadOptions, rep *progressReporter) error {
+	if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
+		return err
+	}
+	completed := loadState(target, size, expectedSha256)
+
+	f, err := os.OpenFile(target, os.O_CREATE|os.O_RDWR, 0o644)
+	if err != nil {
+		return err
+	}
+	// Windows cannot delete an open file; close before hashing/removal.
+	closeFile := func() {
+		_ = f.Close()
+	}
+	defer closeFile()
+	if err := f.Truncate(size); err != nil {
+		return fmt.Errorf("pre-allocate target: %w", err)
+	}
+
+	var initial int64
+	for _, r := range completed {
+		initial += r.length()
+	}
+	if initial > size {
+		initial = size
+		completed = []byteRange{{Start: 0, End: size - 1}}
+	}
+	var downloaded atomic.Int64
+	downloaded.Store(initial)
+	rep.report(initial, true)
+
+	pending := missingRanges(size, completed)
+	if len(pending) == 0 {
+		rep.report(size, true)
+		closeFile()
+		if err := finishVerify(target, expectedSha256); err != nil {
+			return err
+		}
+		_ = os.Remove(statePath(target))
+		return nil
+	}
+	pieces := splitPieces(pending, opts.PieceSize)
+
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+
+	queue := make(chan byteRange, len(pieces))
+	for _, p := range pieces {
+		queue <- p
+	}
+	close(queue)
+
+	var (
+		mu        sync.Mutex
+		firstErr  error
+		doneRange []byteRange
+	)
+	doneRange = append(doneRange, completed...)
+
+	workerCount := opts.Connections
+	if len(pieces) < workerCount {
+		workerCount = len(pieces)
 	}
 
 	var wg sync.WaitGroup
-	errs := make([]error, len(chunks))
-	for _, c := range chunks {
+	for i := 0; i < workerCount; i++ {
 		wg.Add(1)
-		go func(c chunk) {
+		go func() {
 			defer wg.Done()
-			errs[c.index] = downloadChunk(downloadURL, partsDir, c, downloaded)
-		}(c)
+			for {
+				select {
+				case <-ctx.Done():
+					return
+				case r, ok := <-queue:
+					if !ok {
+						return
+					}
+					err := fetchRange(ctx, downloadURL, f, r, &downloaded, rep)
+					if err != nil {
+						mu.Lock()
+						if firstErr == nil {
+							firstErr = err
+							cancel()
+						}
+						mu.Unlock()
+						return
+					}
+					mu.Lock()
+					doneRange = append(doneRange, r)
+					writeState(target, size, expectedSha256, doneRange)
+					mu.Unlock()
+				}
+			}
+		}()
 	}
 	wg.Wait()
-	for _, e := range errs {
-		if e != nil {
-			return e
-		}
-	}
 
-	if err := assemble(partsDir, target, chunks); err != nil {
+	if firstErr != nil {
+		mu.Lock()
+		writeState(target, size, expectedSha256, doneRange)
+		mu.Unlock()
+		return firstErr
+	}
+	if err := ctx.Err(); err != nil {
+		// Context cancelled (pause/uninstall app): persist progress for resume.
+		mu.Lock()
+		writeState(target, size, expectedSha256, doneRange)
+		mu.Unlock()
 		return err
 	}
-	if expectedSha256 != "" {
-		if err := verifySHA256(target, expectedSha256); err != nil {
-			return err
+	if err := f.Sync(); err != nil {
+		return err
+	}
+	closeFile()
+	rep.report(size, true)
+	if err := finishVerify(target, expectedSha256); err != nil {
+		return err
+	}
+	_ = os.Remove(statePath(target))
+	return nil
+}
+
+func fetchRange(ctx context.Context, downloadURL string, f *os.File, r byteRange, downloaded *atomic.Int64, rep *progressReporter) error {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, downloadURL, nil)
+	if err != nil {
+		return err
+	}
+	req.Header.Set("Range", fmt.Sprintf("bytes=%d-%d", r.Start, r.End))
+	auth(req)
+	resp, err := client().Do(req)
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode == http.StatusOK {
+		// Server ignored Range: abort parallel download (never write part of a
+		// full file at a range offset).
+		return errServerIgnoredRange
+	}
+	if resp.StatusCode != http.StatusPartialContent {
+		return fmt.Errorf("range request failed: HTTP %d", resp.StatusCode)
+	}
+	buf := make([]byte, 1<<20)
+	var offset = r.Start
+	for {
+		n, readErr := resp.Body.Read(buf)
+		if n > 0 {
+			if offset+int64(n)-1 > r.End {
+				n = int(r.End - offset + 1)
+			}
+			if n > 0 {
+				if _, werr := f.WriteAt(buf[:n], offset); werr != nil {
+					return werr
+				}
+				offset += int64(n)
+				cur := downloaded.Add(int64(n))
+				rep.report(cur, false)
+			}
+		}
+		if errors.Is(readErr, io.EOF) {
+			break
+		}
+		if readErr != nil {
+			return readErr
 		}
 	}
-	return os.RemoveAll(partsDir)
+	if offset-1 != r.End {
+		return fmt.Errorf("range %d-%d short read: got %d bytes", r.Start, r.End, offset-r.Start)
+	}
+	return nil
+}
+
+func finishVerify(target, expectedSha256 string) error {
+	if expectedSha256 == "" {
+		return nil
+	}
+	if err := verifySHA256(target, expectedSha256); err != nil {
+		// Remove corrupt payload so a retry never reuses poison bytes.
+		if rmErr := os.Remove(target); rmErr != nil && !os.IsNotExist(rmErr) {
+			return fmt.Errorf("%w; also failed to remove corrupt file: %v", err, rmErr)
+		}
+		_ = os.Remove(statePath(target))
+		return err
+	}
+	return nil
 }
 
 // probe returns the object size and whether the server supports byte ranges.
 func probe(downloadURL string) (int64, bool, error) {
-	req, err := http.NewRequest(http.MethodHead, downloadURL, nil)
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	defer cancel()
+	return probeContext(ctx, downloadURL)
+}
+
+func probeContext(ctx context.Context, downloadURL string) (int64, bool, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodHead, downloadURL, nil)
 	if err == nil {
 		auth(req)
 		resp, err := client().Do(req)
 		if err == nil {
 			length := resp.ContentLength
 			acceptRanges := strings.EqualFold(resp.Header.Get("Accept-Ranges"), "bytes")
+			_, _ = io.Copy(io.Discard, resp.Body)
 			resp.Body.Close()
 			if length >= 0 {
 				return length, acceptRanges, nil
@@ -142,8 +576,7 @@ func probe(downloadURL string) (int64, bool, error) {
 		}
 	}
 
-	// Some endpoints reject HEAD. Probe with a 1-byte range instead.
-	req, err = http.NewRequest(http.MethodGet, downloadURL, nil)
+	req, err = http.NewRequestWithContext(ctx, http.MethodGet, downloadURL, nil)
 	if err != nil {
 		return -1, false, err
 	}
@@ -154,17 +587,15 @@ func probe(downloadURL string) (int64, bool, error) {
 		return -1, false, err
 	}
 	defer resp.Body.Close()
-	io.Copy(io.Discard, io.LimitReader(resp.Body, 1))
+	_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, 1))
 	if resp.StatusCode == http.StatusPartialContent {
-		// Content-Range: bytes 0-0/TOTAL
 		if total, ok := parseTotal(resp.Header.Get("Content-Range")); ok {
 			return total, true, nil
 		}
 		return -1, true, nil
 	}
-	// Server ignored Range: size unknown, single stream.
 	if resp.StatusCode == http.StatusOK {
-		return -1, false, nil
+		return resp.ContentLength, false, nil
 	}
 	return -1, false, fmt.Errorf("probe failed: HTTP %d", resp.StatusCode)
 }
@@ -179,104 +610,6 @@ func parseTotal(contentRange string) (int64, bool) {
 		return 0, false
 	}
 	return total, true
-}
-
-// downloadChunk fetches one range to .part.N, resuming from an existing file.
-func downloadChunk(downloadURL, partsDir string, c chunk, downloaded *atomic.Int64) error {
-	partPath := filepath.Join(partsDir, "part."+strconv.Itoa(c.index))
-	var resume int64
-	if st, err := os.Stat(partPath); err == nil {
-		resume = st.Size()
-		if c.end >= 0 && resume > c.end-c.start+1 {
-			resume = c.end - c.start + 1 // clamp stale oversized part
-		}
-	}
-
-	req, err := http.NewRequest(http.MethodGet, downloadURL, nil)
-	if err != nil {
-		return err
-	}
-	auth(req)
-	ranged := c.end >= 0
-	if ranged {
-		start := c.start + resume
-		if start <= c.end {
-			req.Header.Set("Range", fmt.Sprintf("bytes=%d-%d", start, c.end))
-		}
-	}
-	resp, err := client().Do(req)
-	if err != nil {
-		return err
-	}
-	defer resp.Body.Close()
-
-	// If we asked for a range but got 200, the server ignored it: restart the
-	// whole chunk from zero (resume bytes in the existing file are unusable).
-	if ranged && resp.StatusCode == http.StatusOK {
-		resume = 0
-	} else if ranged && resp.StatusCode != http.StatusPartialContent {
-		return fmt.Errorf("range request failed: HTTP %d", resp.StatusCode)
-	} else if !ranged && resp.StatusCode != http.StatusOK && resp.StatusCode != http.StatusPartialContent {
-		return fmt.Errorf("download failed: HTTP %d", resp.StatusCode)
-	}
-
-	flags := os.O_CREATE | os.O_WRONLY
-	if resume == 0 {
-		flags |= os.O_TRUNC
-	}
-	out, err := os.OpenFile(partPath, flags, 0o644)
-	if err != nil {
-		return err
-	}
-	if resume > 0 {
-		if _, err := out.Seek(0, io.SeekEnd); err != nil {
-			out.Close()
-			return err
-		}
-	}
-	buf := make([]byte, 1<<20)
-	for {
-		n, readErr := resp.Body.Read(buf)
-		if n > 0 {
-			if _, err := out.Write(buf[:n]); err != nil {
-				out.Close()
-				return err
-			}
-			downloaded.Add(int64(n))
-		}
-		if errors.Is(readErr, io.EOF) {
-			break
-		}
-		if readErr != nil {
-			out.Close()
-			return readErr
-		}
-	}
-	return out.Close()
-}
-
-// assemble concatenates part files in chunk order into target.
-func assemble(partsDir, target string, chunks []chunk) error {
-	out, err := os.OpenFile(target, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, 0o644)
-	if err != nil {
-		return err
-	}
-	buf := make([]byte, 1<<20)
-	for _, c := range chunks {
-		partPath := filepath.Join(partsDir, "part."+strconv.Itoa(c.index))
-		in, err := os.Open(partPath)
-		if err != nil {
-			out.Close()
-			return err
-		}
-		if _, err := io.CopyBuffer(out, in, buf); err != nil {
-			in.Close()
-			out.Close()
-			return err
-		}
-		in.Close()
-	}
-	return out.Close()
 }
 
 func verifySHA256(path, want string) error {
@@ -294,14 +627,4 @@ func verifySHA256(path, want string) error {
 		return fmt.Errorf("sha256 mismatch: got %s, want %s", got, want)
 	}
 	return nil
-}
-
-// sortedChunkIndexes is used by tests and diagnostics.
-func sortedChunkIndexes(chunks []chunk) []int {
-	out := make([]int, 0, len(chunks))
-	for _, c := range chunks {
-		out = append(out, c.index)
-	}
-	sort.Ints(out)
-	return out
 }

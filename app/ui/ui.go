@@ -105,12 +105,34 @@ func (s *Server) startStoreDownload(w http.ResponseWriter, r *http.Request) erro
 	if err := json.NewDecoder(r.Body).Decode(&request); err != nil {
 		return fmt.Errorf("invalid request body: %w", err)
 	}
+	// Resolve authoritative file list (size + SHA-256) on the server rather than
+	// trusting the client, so downloads are always hash-verified.
+	if specs, _, err := modelstore.ResolveVariantFiles(request.Repo, request.Quant); err == nil && len(specs) > 0 {
+		job, err := storeManager.StartFileList(
+			request.Repo, specs, request.Quant, storeModelsRoot(s), storeOllamaxExe(),
+		)
+		if err != nil {
+			return fmt.Errorf("failed to start download: %w", err)
+		}
+		w.Header().Set("Content-Type", "application/json")
+		return json.NewEncoder(w).Encode(job)
+	}
 	job, err := storeManager.Start(
 		request.Repo, request.Files, request.Quant, request.Total,
 		storeModelsRoot(s), storeOllamaxExe(),
 	)
 	if err != nil {
 		return fmt.Errorf("failed to start download: %w", err)
+	}
+	w.Header().Set("Content-Type", "application/json")
+	return json.NewEncoder(w).Encode(job)
+}
+
+func (s *Server) pauseStoreJob(w http.ResponseWriter, r *http.Request) error {
+	storeManager.Pause(r.PathValue("id"))
+	job, ok := storeManager.Get(r.PathValue("id"))
+	if !ok {
+		return fmt.Errorf("download job not found")
 	}
 	w.Header().Set("Content-Type", "application/json")
 	return json.NewEncoder(w).Encode(job)
@@ -432,6 +454,7 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("GET /api/v1/store/files/{repo...}", handle(s.getStoreFiles))
 	mux.Handle("POST /api/v1/store/download", handle(s.startStoreDownload))
 	mux.Handle("GET /api/v1/store/jobs/{id}", handle(s.getStoreJob))
+	mux.Handle("POST /api/v1/store/jobs/{id}/pause", handle(s.pauseStoreJob))
 	if s.IntegrationModels != nil {
 		mux.Handle("GET /api/v1/integrations/{integration}/models", handle(func(w http.ResponseWriter, r *http.Request) error {
 			s.IntegrationModels.ServeHTTP(w, r)
