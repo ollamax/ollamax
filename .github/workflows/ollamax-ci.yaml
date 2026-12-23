@@ -16,14 +16,14 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # Go: format + vet + portable core, on all three platforms.
+  # Go: format + vet + portable core on the fast, reliable runners (hard gate).
   go:
     name: Go (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        os: [ubuntu-latest, windows-latest]
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -61,6 +61,43 @@ jobs:
         if: matrix.os == 'ubuntu-latest'
         shell: bash
         run: go test -count=1 ./manifest/... ./compatmigrate/... ./cmd/launch/... ./cmd/bench/... ./cmd/config/... ./cmd/tui/... ./app/updater/...
+
+  # macOS runs on the same suite but is excluded from the hard gate: public
+  # macOS runners frequently sit in the queue past GitHub's auto-cancel window
+  # before any code runs. A real failure still shows red in Actions and is
+  # checked explicitly by ci-pass; only queue cancellation is tolerated.
+  go-macos:
+    name: Go (macos-latest)
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: gofmt (hard gate)
+        shell: bash
+        run: |
+          unformatted=$(find . -name '*.go' -not -path './build/*' -not -path './dist/*' -print0 | xargs -0 gofmt -l)
+          if [ -n "$unformatted" ]; then
+            echo "::error::gofmt needed on:"; echo "$unformatted"; exit 1
+          fi
+
+      - name: go vet (portable packages)
+        shell: bash
+        run: go vet ./envconfig/... ./format/... ./api/... ./modelstore/... ./engineplugins/... ./llm/... ./transfer/... ./types/... ./parser/...
+
+      - name: go test -race -shuffle (portable core)
+        shell: bash
+        env:
+          CGO_ENABLED: '1'
+        run: go test -race -shuffle=on -count=1 ./envconfig/... ./format/... ./api/... ./modelstore/... ./engineplugins/... ./llm/... ./transfer/... ./types/...
+
+      - name: go test (portable suites)
+        shell: bash
+        run: go test -count=1 ./server/... ./model/renderers/...
 
   # Frontend: reproducible install, build, static checks, tests, coverage.
   frontend:
@@ -101,17 +138,24 @@ jobs:
   # Single required status check for branch protection.
   ci-pass:
     name: CI pass
-    needs: [go, frontend, workflow-lint]
+    needs: [go, go-macos, frontend, workflow-lint]
     if: always()
     runs-on: ubuntu-latest
     steps:
       - name: Verify all gates
         env:
           GO: ${{ needs.go.result }}
+          MACOS: ${{ needs.go-macos.result }}
           FE: ${{ needs.frontend.result }}
           WL: ${{ needs.workflow-lint.result }}
         run: |
-          echo "go=$GO frontend=$FE workflow-lint=$WL"
+          echo "go=$GO macos=$MACOS frontend=$FE workflow-lint=$WL"
           if [ "$GO" != "success" ] || [ "$FE" != "success" ] || [ "$WL" != "success" ]; then
             echo "::error::one or more CI gates failed"; exit 1
+          fi
+          if [ "$MACOS" = "failure" ]; then
+            echo "::error::macOS Go suite failed"; exit 1
+          fi
+          if [ "$MACOS" != "success" ]; then
+            echo "::warning::macOS Go suite did not complete (runner queue/cancellation); Linux+Windows gates passed"
           fi
