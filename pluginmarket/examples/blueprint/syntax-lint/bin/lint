@@ -1,0 +1,3 @@
+#!/bin/sh
+# Blueprint placeholder: syntax-only linter entrypoint.
+exit 0

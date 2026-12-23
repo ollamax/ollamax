@@ -1,0 +1,20 @@
+{
+  "id": "ollamax/terminal-sandbox",
+  "name": "终端沙盒",
+  "version": "0.1.0",
+  "description": "Executes shell commands inside a restricted workspace sandbox with an allowlisted profile.",
+  "capabilities": [
+    "sandbox"
+  ],
+  "permissions": [
+    "process:spawn",
+    "fs:workspace-write"
+  ],
+  "entry": "sandbox.json",
+  "engines": {
+    "ollamax": ">=0.0.0.1 <1.0.0"
+  },
+  "license": "MIT",
+  "homepage": "https://github.com/ollamax/ollamax",
+  "author": "Ollamax"
+}

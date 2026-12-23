@@ -42,13 +42,13 @@ jobs:
 
       - name: go vet (portable packages)
         shell: bash
-        run: go vet ./envconfig/... ./format/... ./api/... ./modelstore/... ./engineplugins/... ./llm/... ./transfer/... ./types/... ./parser/...
+        run: go vet ./envconfig/... ./format/... ./api/... ./modelstore/... ./engineplugins/... ./pluginmarket/... ./llm/... ./transfer/... ./types/... ./parser/...
 
       - name: go test -race -shuffle (portable core)
         shell: bash
         env:
           CGO_ENABLED: '1'
-        run: go test -race -shuffle=on -count=1 ./envconfig/... ./format/... ./api/... ./modelstore/... ./engineplugins/... ./llm/... ./transfer/... ./types/...
+        run: go test -race -shuffle=on -count=1 ./envconfig/... ./format/... ./api/... ./modelstore/... ./engineplugins/... ./pluginmarket/... ./llm/... ./transfer/... ./types/...
 
       # Platform-independent suites, all three OSes.
       - name: go test (portable suites)
@@ -97,13 +97,13 @@ jobs:
 
       - name: go vet (portable packages)
         shell: bash
-        run: go vet ./envconfig/... ./format/... ./api/... ./modelstore/... ./engineplugins/... ./llm/... ./transfer/... ./types/... ./parser/...
+        run: go vet ./envconfig/... ./format/... ./api/... ./modelstore/... ./engineplugins/... ./pluginmarket/... ./llm/... ./transfer/... ./types/... ./parser/...
 
       - name: go test -race -shuffle (portable core)
         shell: bash
         env:
           CGO_ENABLED: '1'
-        run: go test -race -shuffle=on -count=1 ./envconfig/... ./format/... ./api/... ./modelstore/... ./engineplugins/... ./llm/... ./transfer/... ./types/...
+        run: go test -race -shuffle=on -count=1 ./envconfig/... ./format/... ./api/... ./modelstore/... ./engineplugins/... ./pluginmarket/... ./llm/... ./transfer/... ./types/...
 
       - name: go test (portable suites)
         shell: bash

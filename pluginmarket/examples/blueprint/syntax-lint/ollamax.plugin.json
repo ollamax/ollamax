@@ -1,0 +1,19 @@
+{
+  "id": "ollamax/syntax-lint",
+  "name": "语法校验",
+  "version": "0.1.0",
+  "description": "Validates source code syntax for common languages without executing the program.",
+  "capabilities": [
+    "tool"
+  ],
+  "permissions": [
+    "fs:readonly"
+  ],
+  "entry": "bin/lint",
+  "engines": {
+    "ollamax": ">=0.0.0.1 <1.0.0"
+  },
+  "license": "MIT",
+  "homepage": "https://github.com/ollamax/ollamax",
+  "author": "Ollamax"
+}

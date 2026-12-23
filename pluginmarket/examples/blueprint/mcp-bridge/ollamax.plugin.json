@@ -1,0 +1,19 @@
+{
+  "id": "ollamax/mcp-bridge",
+  "name": "MCP 连接器",
+  "version": "0.1.0",
+  "description": "Bridges Model Context Protocol servers into Ollamax tool calls with explicit consent.",
+  "capabilities": [
+    "mcp"
+  ],
+  "permissions": [
+    "net:loopback"
+  ],
+  "entry": "mcp-servers.json",
+  "engines": {
+    "ollamax": ">=0.0.0.1 <1.0.0"
+  },
+  "license": "MIT",
+  "homepage": "https://github.com/ollamax/ollamax",
+  "author": "Ollamax"
+}

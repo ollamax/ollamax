@@ -1,0 +1,16 @@
+{
+  "id": "ollamax/calculator",
+  "name": "计算器",
+  "version": "0.1.0",
+  "description": "Deterministic math and unit conversion tool running out-of-process with no network access.",
+  "capabilities": [
+    "tool"
+  ],
+  "entry": "bin/calc",
+  "engines": {
+    "ollamax": ">=0.0.0.1 <1.0.0"
+  },
+  "license": "MIT",
+  "homepage": "https://github.com/ollamax/ollamax",
+  "author": "Ollamax"
+}

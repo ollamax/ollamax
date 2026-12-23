@@ -1,0 +1,238 @@
+{
+  "format": 1,
+  "title": {
+    "en": "Ollamax Marketplace (Blueprint)",
+    "zh": "Ollamax 插件商城（蓝图样例）"
+  },
+  "description": {
+    "en": "Example index for the five blueprint plugin slots.",
+    "zh": "覆盖网页蓝图五个插件位的示例索引。"
+  },
+  "metadata": {
+    "categories": {
+      "mcp": {
+        "title": {
+          "en": "MCP Connectors",
+          "zh": "MCP 连接器"
+        }
+      },
+      "sandbox": {
+        "title": {
+          "en": "Sandbox",
+          "zh": "沙盒与安全"
+        }
+      },
+      "skill": {
+        "title": {
+          "en": "Skills",
+          "zh": "技能包"
+        }
+      },
+      "tool": {
+        "title": {
+          "en": "Tools",
+          "zh": "工具"
+        }
+      }
+    },
+    "labels": {
+      "featured": {
+        "title": {
+          "en": "Blueprint",
+          "zh": "蓝图位"
+        }
+      },
+      "mcp": {
+        "title": {
+          "en": "MCP",
+          "zh": "MCP"
+        }
+      },
+      "sandbox": {
+        "title": {
+          "en": "Sandbox",
+          "zh": "沙盒"
+        }
+      },
+      "skill": {
+        "title": {
+          "en": "Skill",
+          "zh": "技能"
+        }
+      },
+      "tool": {
+        "title": {
+          "en": "Tool",
+          "zh": "工具"
+        }
+      }
+    }
+  },
+  "plugins": [
+    {
+      "name": "ollamax/skills-pack",
+      "title": {
+        "en": "Skills 技能包",
+        "zh": "Skills 技能包"
+      },
+      "description": {
+        "en": "Reusable task instruction packs loaded on demand into the model context.",
+        "zh": "Reusable task instruction packs loaded on demand into the model context."
+      },
+      "author": "Ollamax",
+      "homepage": "https://github.com/ollamax/ollamax",
+      "metadata": {
+        "category": "skill",
+        "labels": [
+          "featured"
+        ]
+      },
+      "versions": [
+        {
+          "version": "0.1.0",
+          "publishTimestamp": 1797984000,
+          "source": {
+            "type": "https",
+            "url": "https://github.com/ollamax/ollamax/releases/download/plugins/skills-pack-0.1.0.zip",
+            "sha256": "2bdbcf37e61883b5b7f6e1d84ee646784260b3a65c9ab6c5727b825751ca8b40"
+          },
+          "engines": {
+            "ollamax": "\u003e=0.0.0.1 \u003c1.0.0"
+          }
+        }
+      ]
+    },
+    {
+      "name": "ollamax/mcp-bridge",
+      "title": {
+        "en": "MCP 连接器",
+        "zh": "MCP 连接器"
+      },
+      "description": {
+        "en": "Bridges Model Context Protocol servers into Ollamax tool calls with explicit consent.",
+        "zh": "Bridges Model Context Protocol servers into Ollamax tool calls with explicit consent."
+      },
+      "author": "Ollamax",
+      "homepage": "https://github.com/ollamax/ollamax",
+      "metadata": {
+        "category": "mcp",
+        "labels": [
+          "featured"
+        ]
+      },
+      "versions": [
+        {
+          "version": "0.1.0",
+          "publishTimestamp": 1797984000,
+          "source": {
+            "type": "https",
+            "url": "https://github.com/ollamax/ollamax/releases/download/plugins/mcp-bridge-0.1.0.zip",
+            "sha256": "173d061b5160623c41b5368df2c9460f7d71b8c26b9d3206f34364994efa4447"
+          },
+          "engines": {
+            "ollamax": "\u003e=0.0.0.1 \u003c1.0.0"
+          }
+        }
+      ]
+    },
+    {
+      "name": "ollamax/calculator",
+      "title": {
+        "en": "计算器",
+        "zh": "计算器"
+      },
+      "description": {
+        "en": "Deterministic math and unit conversion tool running out-of-process with no network access.",
+        "zh": "Deterministic math and unit conversion tool running out-of-process with no network access."
+      },
+      "author": "Ollamax",
+      "homepage": "https://github.com/ollamax/ollamax",
+      "metadata": {
+        "category": "tool",
+        "labels": [
+          "featured"
+        ]
+      },
+      "versions": [
+        {
+          "version": "0.1.0",
+          "publishTimestamp": 1797984000,
+          "source": {
+            "type": "https",
+            "url": "https://github.com/ollamax/ollamax/releases/download/plugins/calculator-0.1.0.zip",
+            "sha256": "564d28be9779e942887479c42c5e1e1510ce87bab740296e74524a0a18e22273"
+          },
+          "engines": {
+            "ollamax": "\u003e=0.0.0.1 \u003c1.0.0"
+          }
+        }
+      ]
+    },
+    {
+      "name": "ollamax/terminal-sandbox",
+      "title": {
+        "en": "终端沙盒",
+        "zh": "终端沙盒"
+      },
+      "description": {
+        "en": "Executes shell commands inside a restricted workspace sandbox with an allowlisted profile.",
+        "zh": "Executes shell commands inside a restricted workspace sandbox with an allowlisted profile."
+      },
+      "author": "Ollamax",
+      "homepage": "https://github.com/ollamax/ollamax",
+      "metadata": {
+        "category": "sandbox",
+        "labels": [
+          "featured"
+        ]
+      },
+      "versions": [
+        {
+          "version": "0.1.0",
+          "publishTimestamp": 1797984000,
+          "source": {
+            "type": "https",
+            "url": "https://github.com/ollamax/ollamax/releases/download/plugins/terminal-sandbox-0.1.0.zip",
+            "sha256": "d7f90a184301432dd5a894fecb073a63e8ee39c2f13ec73f8d88e0194fd5dd55"
+          },
+          "engines": {
+            "ollamax": "\u003e=0.0.0.1 \u003c1.0.0"
+          }
+        }
+      ]
+    },
+    {
+      "name": "ollamax/syntax-lint",
+      "title": {
+        "en": "语法校验",
+        "zh": "语法校验"
+      },
+      "description": {
+        "en": "Validates source code syntax for common languages without executing the program.",
+        "zh": "Validates source code syntax for common languages without executing the program."
+      },
+      "author": "Ollamax",
+      "homepage": "https://github.com/ollamax/ollamax",
+      "metadata": {
+        "category": "tool",
+        "labels": [
+          "featured"
+        ]
+      },
+      "versions": [
+        {
+          "version": "0.1.0",
+          "publishTimestamp": 1797984000,
+          "source": {
+            "type": "https",
+            "url": "https://github.com/ollamax/ollamax/releases/download/plugins/syntax-lint-0.1.0.zip",
+            "sha256": "516074a8fb22ef08c98b6ca3031f6e54ad160087dbb8518ae944e6e6b635733c"
+          },
+          "engines": {
+            "ollamax": "\u003e=0.0.0.1 \u003c1.0.0"
+          }
+        }
+      ]
+    }
+  ]
+}
