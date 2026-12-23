@@ -4,6 +4,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"math"
+	"net/http"
 	"strings"
 	"testing"
 	"time"
@@ -588,8 +589,15 @@ func TestNewError(t *testing.T) {
 		want string
 	}{
 		{400, "invalid_request_error"},
+		{401, "authentication_error"},
+		{403, "permission_error"},
 		{404, "not_found_error"},
+		{409, "conflict_error"},
+		{422, "invalid_request_error"},
+		{429, "rate_limit_error"},
 		{500, "api_error"},
+		{503, "server_error"},
+		{504, "server_error"},
 	}
 
 	for _, tt := range tests {
@@ -600,6 +608,22 @@ func TestNewError(t *testing.T) {
 		if result.Error.Message != "test message" {
 			t.Errorf("NewError(%d) message = %q, want %q", tt.code, result.Error.Message, "test message")
 		}
+		if result.Error.Param != nil || result.Error.Code != nil {
+			t.Errorf("NewError(%d) should leave param/code nil, got %v/%v", tt.code, result.Error.Param, result.Error.Code)
+		}
+	}
+}
+
+func TestNewErrorWithDetails(t *testing.T) {
+	result := NewErrorWithDetails(http.StatusBadRequest, "invalid value", "encoding_format", "invalid_value")
+	if result.Error.Type != "invalid_request_error" {
+		t.Errorf("type = %q, want invalid_request_error", result.Error.Type)
+	}
+	if result.Error.Param != "encoding_format" {
+		t.Errorf("param = %v, want encoding_format", result.Error.Param)
+	}
+	if result.Error.Code == nil || *result.Error.Code != "invalid_value" {
+		t.Errorf("code = %v, want invalid_value", result.Error.Code)
 	}
 }
 
