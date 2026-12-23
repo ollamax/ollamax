@@ -10,6 +10,13 @@ import remarkCitationParser from "@/utils/remarkCitationParser";
 import CopyButton from "./CopyButton";
 import type { BundledLanguage } from "shiki";
 import { highlighter, oneDarkTheme, oneLightTheme } from "@/lib/highlighter";
+import { MarkdownStreamingContext } from "@/lib/markdownStream";
+import {
+  SyntaxHighlightCache,
+  runWhenIdle,
+  type HighlightedToken,
+  type TokenPicker,
+} from "@/lib/syntaxHighlight";
 
 interface StreamingMarkdownContentProps {
   content: string;
@@ -51,9 +58,24 @@ const safeRehypePlugins = [
   ] as [typeof harden, Parameters<typeof harden>[0]],
 ];
 
+const sharedHighlightCache = new SyntaxHighlightCache(((
+  code: string,
+  lang: string,
+  theme: "light" | "dark",
+) => {
+  if (!highlighter) return [];
+  return highlighter.codeToTokensBase(code, {
+    lang: lang as BundledLanguage,
+    theme: theme === "light" ? oneLightTheme : oneDarkTheme,
+  });
+}) as TokenPicker);
+
+// Renders ONE <pre> tree (never two). While streaming, renders plain text with
+// zero Shiki/WASM work; once streaming completes (or on an idle frame) applies
+// cached tokens combining light and dark colors via CSS light-dark().
 const CodeBlock = React.memo(
   ({ children }: React.HTMLAttributes<HTMLPreElement>) => {
-    // Extract code and language from children
+    const isStreaming = React.useContext(MarkdownStreamingContext);
     const codeElement = children as React.ReactElement<{
       className?: string;
       children: React.ReactNode;
@@ -62,26 +84,31 @@ const CodeBlock = React.memo(
       codeElement.props.className?.replace(/language-/, "") || "";
     const codeText = extractText(codeElement.props.children);
 
-    // Synchronously highlight code using the pre-loaded highlighter
-    const tokens = React.useMemo(() => {
-      if (!highlighter) return null;
+    const [tokens, setTokens] = React.useState<HighlightedToken[][] | null>(
+      () =>
+        isStreaming ? null : sharedHighlightCache.peek(language, codeText),
+    );
 
-      try {
-        return {
-          light: highlighter.codeToTokensBase(codeText, {
-            lang: language as BundledLanguage,
-            theme: oneLightTheme,
-          }),
-          dark: highlighter.codeToTokensBase(codeText, {
-            lang: language as BundledLanguage,
-            theme: oneDarkTheme,
-          }),
-        };
-      } catch (error) {
-        console.error("Failed to highlight code:", error);
-        return null;
+    React.useEffect(() => {
+      if (isStreaming) {
+        setTokens(null);
+        return;
       }
-    }, [codeText, language]);
+      const hit = sharedHighlightCache.peek(language, codeText);
+      if (hit) {
+        setTokens(hit);
+        return;
+      }
+      let active = true;
+      const cancel = runWhenIdle(() => {
+        const computed = sharedHighlightCache.compute(language, codeText);
+        if (active) setTokens(computed);
+      });
+      return () => {
+        active = false;
+        cancel();
+      };
+    }, [codeText, language, isStreaming]);
 
     return (
       <div className="relative bg-neutral-100 dark:bg-neutral-800 rounded-2xl overflow-hidden my-6">
@@ -97,45 +124,20 @@ const CodeBlock = React.memo(
             className="copy-button text-neutral-500 dark:text-neutral-400 bg-neutral-100 dark:bg-neutral-800 ml-auto"
           />
         </div>
-        {/* Light mode */}
-        <pre className="dark:hidden m-0 bg-neutral-100 text-sm overflow-x-auto p-4">
+        <pre className="m-0 bg-neutral-100 text-neutral-800 dark:bg-neutral-800 dark:text-neutral-200 text-sm overflow-x-auto p-4">
           <code className="font-mono text-sm">
-            {tokens?.light
-              ? tokens.light.map((line, i) => (
+            {tokens
+              ? tokens.map((line, i) => (
                   <React.Fragment key={i}>
                     {line.map((token, j) => (
                       <span
                         key={j}
-                        style={{
-                          color: token.color,
-                        }}
+                        style={token.color ? { color: token.color } : undefined}
                       >
                         {token.content}
                       </span>
                     ))}
-                    {i < tokens.light.length - 1 && "\n"}
-                  </React.Fragment>
-                ))
-              : codeText}
-          </code>
-        </pre>
-        {/* Dark mode */}
-        <pre className="hidden dark:block m-0 bg-neutral-800 text-sm overflow-x-auto p-4">
-          <code className="font-mono text-sm">
-            {tokens?.dark
-              ? tokens.dark.map((line, i) => (
-                  <React.Fragment key={i}>
-                    {line.map((token, j) => (
-                      <span
-                        key={j}
-                        style={{
-                          color: token.color,
-                        }}
-                      >
-                        {token.content}
-                      </span>
-                    ))}
-                    {i < tokens.dark.length - 1 && "\n"}
+                    {i < tokens.length - 1 && "\n"}
                   </React.Fragment>
                 ))
               : codeText}
@@ -229,80 +231,84 @@ const StreamingMarkdownContent: React.FC<StreamingMarkdownContentProps> =
           content={content}
           isStreaming={isStreaming}
         >
-          <Streamdown
-            parseIncompleteMarkdown={isStreaming}
-            isAnimating={isStreaming}
-            rehypePlugins={safeRehypePlugins}
-            remarkPlugins={remarkPlugins}
-            controls={false}
-            components={{
-              img: ({ alt }: React.ImgHTMLAttributes<HTMLImageElement>) =>
-                alt ? <span>{alt}</span> : null,
-              pre: CodeBlock,
-              table: ({
-                children,
-                ...props
-              }: React.HTMLAttributes<HTMLTableElement>) => (
-                <div className="overflow-x-auto max-w-full">
-                  <table
-                    {...props}
-                    className="border-collapse w-full border border-neutral-200 dark:border-neutral-700 rounded-lg overflow-hidden"
-                  >
-                    {children}
-                  </table>
-                </div>
-              ),
-              // @ts-expect-error: custom citation type
-              "ol-citation": ({
-                cursor,
-              }: {
-                cursor: number;
-                start: number;
-                end: number;
-              }) => {
-                const pageStack = browserToolResult?.page_stack;
-                const hasValidPage = pageStack && cursor < pageStack.length;
-                const pageUrl = hasValidPage ? pageStack[cursor] : null;
-
-                const getPageTitle = (url: string) => {
-                  if (url.startsWith("search_results_")) {
-                    const searchTerm = url.substring("search_results_".length);
-                    return `${t("搜索：")}${searchTerm}`;
-                  }
-                  try {
-                    const urlObj = new URL(url);
-                    return urlObj.hostname;
-                  } catch {
-                    return url;
-                  }
-                };
-
-                const citationElement = (
-                  <span className="text-xs text-neutral-500 dark:text-neutral-400 bg-neutral-100 dark:bg-neutral-800 rounded-full px-2 py-1 ml-1">
-                    [{cursor}]
-                  </span>
-                );
-
-                if (pageUrl && /^https?:\/\//i.test(pageUrl)) {
-                  return (
-                    <a
-                      href={pageUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center hover:opacity-80 transition-opacity no-underline"
-                      title={getPageTitle(pageUrl)}
+          <MarkdownStreamingContext.Provider value={isStreaming}>
+            <Streamdown
+              parseIncompleteMarkdown={isStreaming}
+              isAnimating={isStreaming}
+              rehypePlugins={safeRehypePlugins}
+              remarkPlugins={remarkPlugins}
+              controls={false}
+              components={{
+                img: ({ alt }: React.ImgHTMLAttributes<HTMLImageElement>) =>
+                  alt ? <span>{alt}</span> : null,
+                pre: CodeBlock,
+                table: ({
+                  children,
+                  ...props
+                }: React.HTMLAttributes<HTMLTableElement>) => (
+                  <div className="overflow-x-auto max-w-full">
+                    <table
+                      {...props}
+                      className="border-collapse w-full border border-neutral-200 dark:border-neutral-700 rounded-lg overflow-hidden"
                     >
-                      {citationElement}
-                    </a>
-                  );
-                }
+                      {children}
+                    </table>
+                  </div>
+                ),
+                // @ts-expect-error: custom citation type
+                "ol-citation": ({
+                  cursor,
+                }: {
+                  cursor: number;
+                  start: number;
+                  end: number;
+                }) => {
+                  const pageStack = browserToolResult?.page_stack;
+                  const hasValidPage = pageStack && cursor < pageStack.length;
+                  const pageUrl = hasValidPage ? pageStack[cursor] : null;
 
-                return citationElement;
-              },
-            }}
-          >
-            {content}
-          </Streamdown>
+                  const getPageTitle = (url: string) => {
+                    if (url.startsWith("search_results_")) {
+                      const searchTerm = url.substring(
+                        "search_results_".length,
+                      );
+                      return `${t("搜索：")}${searchTerm}`;
+                    }
+                    try {
+                      const urlObj = new URL(url);
+                      return urlObj.hostname;
+                    } catch {
+                      return url;
+                    }
+                  };
+
+                  const citationElement = (
+                    <span className="text-xs text-neutral-500 dark:text-neutral-400 bg-neutral-100 dark:bg-neutral-800 rounded-full px-2 py-1 ml-1">
+                      [{cursor}]
+                    </span>
+                  );
+
+                  if (pageUrl && /^https?:\/\//i.test(pageUrl)) {
+                    return (
+                      <a
+                        href={pageUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center hover:opacity-80 transition-opacity no-underline"
+                        title={getPageTitle(pageUrl)}
+                      >
+                        {citationElement}
+                      </a>
+                    );
+                  }
+
+                  return citationElement;
+                },
+              }}
+            >
+              {content}
+            </Streamdown>
+          </MarkdownStreamingContext.Provider>
         </StreamingMarkdownErrorBoundary>
       </div>
     );

@@ -80,7 +80,7 @@ export const ThinkButton = forwardRef<HTMLButtonElement, ThinkButtonProps>(
           ref={ref}
           title={isActive ? t("关闭思考模式") : t("开启思考模式")}
           onClick={onToggle}
-          className={`select-none flex items-center justify-center rounded-full h-9 w-9 bg-white dark:bg-neutral-700 focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer transition-all whitespace-nowrap border border-transparent ${
+          className={`select-none flex items-center justify-center rounded-full h-9 w-9 bg-white dark:bg-neutral-700 focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer transition-colors duration-150 ease-out active:scale-[0.96] motion-reduce:transition-none whitespace-nowrap border border-transparent ${
             isActive
               ? "text-[rgba(0,115,255,1)] dark:text-[rgba(70,155,255,1)]"
               : "text-neutral-500 dark:text-neutral-400"
@@ -112,7 +112,7 @@ export const ThinkButton = forwardRef<HTMLButtonElement, ThinkButtonProps>(
             setIsDropdownOpen(newState);
             onDropdownToggle?.(newState);
           }}
-          className={`select-none flex items-center justify-center gap-1 rounded-full h-9 px-3 bg-white dark:bg-neutral-700 focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer transition-all whitespace-nowrap border border-transparent text-[rgba(0,115,255,1)] dark:text-[rgba(70,155,255,1)]`}
+          className={`select-none flex items-center justify-center gap-1 rounded-full h-9 px-3 bg-white dark:bg-neutral-700 focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer transition-colors duration-150 ease-out active:scale-[0.96] motion-reduce:transition-none whitespace-nowrap border border-transparent text-[rgba(0,115,255,1)] dark:text-[rgba(70,155,255,1)]`}
         >
           <div className="justify-center items-center flex space-x-2">
             <svg

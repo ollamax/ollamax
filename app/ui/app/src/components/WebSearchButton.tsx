@@ -16,7 +16,7 @@ export const WebSearchButton = forwardRef<HTMLButtonElement, ButtonProps>(
         ref={ref}
         title={isActive ? t("关闭联网搜索") : t("开启联网搜索")}
         onClick={onToggle}
-        className={`select-none flex items-center justify-center rounded-full h-9 w-9 bg-white dark:bg-neutral-700 focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer transition-all whitespace-nowrap border border-transparent ${
+        className={`select-none flex items-center justify-center rounded-full h-9 w-9 bg-white dark:bg-neutral-700 focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer transition-colors duration-150 ease-out active:scale-[0.96] motion-reduce:transition-none whitespace-nowrap border border-transparent ${
           isActive
             ? "text-[rgba(0,115,255,1)] dark:text-[rgba(70,155,255,1)]"
             : "text-neutral-500 dark:text-neutral-400"

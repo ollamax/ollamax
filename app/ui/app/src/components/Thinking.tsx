@@ -114,7 +114,7 @@ export default function Thinking({
         </svg>
         {/* Arrow */}
         <svg
-          className={`h-4 w-4 absolute transition-all ${
+          className={`h-4 w-4 absolute transition-[transform,opacity] duration-150 ease-out ${
             isCollapsed
               ? "-rotate-90 opacity-0 group-hover/thinking:opacity-100"
               : "rotate-0 opacity-100"

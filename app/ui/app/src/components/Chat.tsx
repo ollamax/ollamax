@@ -1,5 +1,6 @@
 import { t } from "@/i18n";
 import MessageList from "./MessageList";
+import { OllamaxGlyph } from "./ui/minimal-illustrations";
 import ChatForm from "./ChatForm";
 import { FileUpload } from "./FileUpload";
 import { DisplayStale } from "./DisplayStale";
@@ -202,6 +203,12 @@ export default function Chat({ chatId }: { chatId: string }) {
       {chatId === "new" ? (
         <div className="flex flex-col h-screen justify-center relative">
           <div className="px-6">
+            <div className="pointer-events-none mx-auto mb-6 flex select-none flex-col items-center text-neutral-400 dark:text-neutral-500">
+              <OllamaxGlyph className="h-14 w-14" />
+              <span className="mt-2 text-[11px] tracking-[0.2em] text-neutral-400/80 dark:text-neutral-500/80">
+                ollama + x = ollamax
+              </span>
+            </div>
             <ChatForm
               hasMessages={false}
               onSubmit={handleChatFormSubmit}
