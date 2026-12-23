@@ -16,14 +16,14 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # Go: format + vet + portable core, on all three platforms.
+  # Go: format + vet + portable core on the fast, reliable runners (hard gate).
   go:
     name: Go (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        os: [ubuntu-latest, windows-latest]
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -61,6 +61,43 @@ jobs:
         if: matrix.os == 'ubuntu-latest'
         shell: bash
         run: go test -count=1 ./manifest/... ./compatmigrate/... ./cmd/launch/... ./cmd/bench/... ./cmd/config/... ./cmd/tui/... ./app/updater/...
+
+  # On-demand native macOS suite (manual dispatch only — avoids 16-minute
+  # queue cancellations blocking every PR; cgo/Cocoa packages cannot be
+  # cross-compiled from Linux with CGO_ENABLED=0).
+  go-macos:
+    name: Go (macos-latest, manual)
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: gofmt (hard gate)
+        shell: bash
+        run: |
+          unformatted=$(find . -name '*.go' -not -path './build/*' -not -path './dist/*' -print0 | xargs -0 gofmt -l)
+          if [ -n "$unformatted" ]; then
+            echo "::error::gofmt needed on:"; echo "$unformatted"; exit 1
+          fi
+
+      - name: go vet (portable packages)
+        shell: bash
+        run: go vet ./envconfig/... ./format/... ./api/... ./modelstore/... ./engineplugins/... ./llm/... ./transfer/... ./types/... ./parser/...
+
+      - name: go test -race -shuffle (portable core)
+        shell: bash
+        env:
+          CGO_ENABLED: '1'
+        run: go test -race -shuffle=on -count=1 ./envconfig/... ./format/... ./api/... ./modelstore/... ./engineplugins/... ./llm/... ./transfer/... ./types/...
+
+      - name: go test (portable suites)
+        shell: bash
+        run: go test -count=1 ./server/... ./model/renderers/...
 
   # Frontend: reproducible install, build, static checks, tests, coverage.
   frontend:

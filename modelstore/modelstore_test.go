@@ -1,6 +1,9 @@
 package modelstore
 
-import "testing"
+import (
+	"path/filepath"
+	"testing"
+)
 
 func TestGroupVariantsShards(t *testing.T) {
 	files := []File{
@@ -38,8 +41,7 @@ func TestQuant(t *testing.T) {
 	}
 }
 
-func TestStartRejectsPathTraversal(t *testing.T) {
-	m := NewManager()
+func TestResolveJobTargetRejectsPathTraversal(t *testing.T) {
 	root := t.TempDir()
 	cases := []struct {
 		repo  string
@@ -52,11 +54,13 @@ func TestStartRejectsPathTraversal(t *testing.T) {
 		{"owner/model", "Q4_K_M", []string{"../../etc/passwd"}},
 	}
 	for _, c := range cases {
-		if _, err := m.Start(c.repo, c.files, c.quant, 1, root, "ollamax"); err == nil {
-			t.Errorf("Start(%q, %q, %q) should reject traversal", c.repo, c.quant, c.files)
+		if _, _, _, _, err := resolveJobTarget(c.repo, c.files, c.quant, root); err == nil {
+			t.Errorf("resolveJobTarget(%q, %q, %q) should reject traversal", c.repo, c.quant, c.files)
 		}
 	}
-	if _, err := m.Start("owner/model", []string{"model.gguf"}, "Q4_K_M", 1, root, "/nonexistent/ollamax"); err != nil {
-		t.Errorf("valid Start failed: %v", err)
+	if _, _, _, path, err := resolveJobTarget("owner/model", []string{"model.gguf"}, "Q4_K_M", root); err != nil {
+		t.Errorf("valid resolveJobTarget failed: %v", err)
+	} else if filepath.Base(path) != "Q4_K_M" {
+		t.Errorf("unexpected target path %q", path)
 	}
 }

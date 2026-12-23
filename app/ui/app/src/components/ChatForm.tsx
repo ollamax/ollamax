@@ -125,15 +125,13 @@ function ChatForm({
 
   const handleThinkingLevelDropdownToggle = (isOpen: boolean) => {
     const picker = modelPickerRef.current as
-      | (HTMLButtonElement & { closeDropdown?: () => void })
-      | null;
+      (HTMLButtonElement & { closeDropdown?: () => void }) | null;
     if (isOpen && picker?.closeDropdown) picker.closeDropdown();
   };
 
   const handleModelPickerDropdownToggle = (isOpen: boolean) => {
     const picker = thinkingLevelButtonRef.current as
-      | (HTMLButtonElement & { closeDropdown?: () => void })
-      | null;
+      (HTMLButtonElement & { closeDropdown?: () => void }) | null;
     if (isOpen && picker?.closeDropdown) picker.closeDropdown();
   };
 
