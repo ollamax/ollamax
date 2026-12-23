@@ -1,4 +1,5 @@
 import { t } from "@/i18n";
+import { harden } from "rehype-harden";
 import React from "react";
 import {
   Streamdown,
@@ -34,7 +35,21 @@ const extractText = (node: React.ReactNode): string => {
   return "";
 };
 
-const safeRehypePlugins = [defaultRehypePlugins.katex];
+// Streamdown's rehypePlugins prop replaces the entire default array, so we
+// must explicitly keep rehype-harden with a tight protocol/origin allowlist.
+const safeRehypePlugins = [
+  defaultRehypePlugins.katex,
+  [
+    harden,
+    {
+      allowedProtocols: ["http", "https", "mailto"],
+      allowedLinkPrefixes: ["http://", "https://", "mailto:", "#", "/"],
+      allowedImagePrefixes: [],
+      allowDataImages: false,
+      allowBlob: false,
+    },
+  ] as [typeof harden, Parameters<typeof harden>[0]],
+];
 
 const CodeBlock = React.memo(
   ({ children }: React.HTMLAttributes<HTMLPreElement>) => {
@@ -268,7 +283,7 @@ const StreamingMarkdownContent: React.FC<StreamingMarkdownContentProps> =
                   </span>
                 );
 
-                if (pageUrl && pageUrl.startsWith("http")) {
+                if (pageUrl && /^https?:\/\//i.test(pageUrl)) {
                   return (
                     <a
                       href={pageUrl}
