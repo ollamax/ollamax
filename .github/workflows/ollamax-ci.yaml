@@ -62,6 +62,15 @@ jobs:
         shell: bash
         run: go test -count=1 ./manifest/... ./compatmigrate/... ./cmd/launch/... ./cmd/bench/... ./cmd/config/... ./cmd/tui/... ./app/updater/...
 
+      - name: marketplace sample index is up-to-date
+        if: matrix.os == 'ubuntu-latest'
+        shell: bash
+        run: |
+          tmp=$(mktemp)
+          go run ./cmd/ollamax-market generate --spec pluginmarket/examples/sources.json --output "$tmp"
+          go run ./cmd/ollamax-market verify "$tmp"
+          diff -u pluginmarket/examples/ollamax-market.index.json "$tmp"
+
       - name: go test (desktop UI security headers)
         if: matrix.os == 'windows-latest'
         shell: bash
