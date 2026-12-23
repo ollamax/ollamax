@@ -166,6 +166,16 @@ declare global {
     ) => Promise<ClaudeDesktopActionResult>;
     setOnboardingWindow?: (enabled: boolean) => void;
     menu: (items: MenuItem[]) => Promise<string | null>;
+    selectFiles?: () => void;
+    selectModelsDirectory?: () => void;
+    selectWorkingDirectory?: () => void;
+    ready?: () => void;
+    resize?: (width: number, height: number) => void;
+    setContextMenuItems?: (items: MenuItem[]) => void;
+    handleContextMenuResult?: (selected: string | null) => void;
+    __selectFilesCallback?: ((data: ImageData[] | null) => void) | null;
+    __selectModelsDirectoryCallback?: ((path: string | null) => void) | null;
+    __selectWorkingDirectoryCallback?: ((path: string | null) => void) | null;
     OLLAMAX_TOOLS?: boolean;
     OLLAMAX_WEBSEARCH?: boolean;
     OLLAMAX_PLATFORM?: "darwin" | "windows";

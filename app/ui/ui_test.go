@@ -10,6 +10,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"path/filepath"
 	"runtime"
 	"strings"
@@ -1313,5 +1314,52 @@ func TestSettingsPreservesConcurrentCodexDesktopAcknowledgment(t *testing.T) {
 	}
 	if !response.Settings.CodexDesktopUsed {
 		t.Error("settings response returned a stale acknowledgment")
+	}
+}
+
+func TestHandlerSetsSecurityHeaders(t *testing.T) {
+	server := &Server{Dev: true}
+	req := httptest.NewRequest(http.MethodOptions, "/", nil)
+	rr := httptest.NewRecorder()
+	server.Handler().ServeHTTP(rr, req)
+
+	if got := rr.Header().Get("X-Frame-Options"); got != "DENY" {
+		t.Errorf("X-Frame-Options = %q, want DENY", got)
+	}
+	if got := rr.Header().Get("X-Content-Type-Options"); got != "nosniff" {
+		t.Errorf("X-Content-Type-Options = %q, want nosniff", got)
+	}
+	if got := rr.Header().Get("Referrer-Policy"); got != "no-referrer" {
+		t.Errorf("Referrer-Policy = %q, want no-referrer", got)
+	}
+
+	csp := rr.Header().Get("Content-Security-Policy")
+	if csp == "" {
+		t.Fatal("Content-Security-Policy header is missing")
+	}
+	scriptSrc := ""
+	for _, directive := range strings.Split(csp, ";") {
+		d := strings.TrimSpace(directive)
+		if strings.HasPrefix(d, "script-src ") {
+			scriptSrc = d
+		}
+	}
+	if scriptSrc != "script-src 'self'" {
+		t.Errorf("script-src = %q, want strict self-only", scriptSrc)
+	}
+	for _, required := range []string{"object-src 'none'", "base-uri 'none'", "frame-ancestors 'none'", "connect-src 'self'"} {
+		if !strings.Contains(csp, required) {
+			t.Errorf("CSP missing %q: %s", required, csp)
+		}
+	}
+}
+
+func TestIndexHTMLHasNoInlineScripts(t *testing.T) {
+	content, err := os.ReadFile("app/index.html")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(content), "<script>") {
+		t.Error("index.html contains an inline script; bridge code belongs in src/webviewBridge.ts")
 	}
 }
