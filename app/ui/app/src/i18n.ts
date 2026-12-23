@@ -179,6 +179,7 @@ const en: Record<string, string> = {
     "Ollamax models removed · Codex models remain available",
   重试保存进度: "Retry saving progress",
   重试: "Retry",
+  界面遇到问题: "Something went wrong in the interface",
   重试断开连接: "Retry disconnect",
   "重试断开 ChatGPT 连接": "Retry disconnecting ChatGPT",
   "完成连接 ChatGPT": "Finish connecting ChatGPT",
