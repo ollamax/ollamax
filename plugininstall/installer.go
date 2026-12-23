@@ -426,14 +426,19 @@ func unpackZip(archivePath, dst string, maxTotal, maxFile int64) error {
 		if mode&os.ModeSymlink != 0 || (!mode.IsRegular() && !mode.IsDir()) {
 			return fmt.Errorf("archive contains unsupported non-regular entry %q", zf.Name)
 		}
-		name := strings.TrimSuffix(zf.Name, "/")
-		if !cleanRelPath(name) {
+		// Direct .. and leading-slash checks (also recognized by CodeQL's
+		// zip-slip taint model) in addition to segment validation.
+		if strings.Contains(zf.Name, "..") || strings.HasPrefix(zf.Name, "/") || strings.HasPrefix(zf.Name, `\`) {
+			return fmt.Errorf("archive contains unsafe path %q (traversal)", zf.Name)
+		}
+		cleanName := filepath.Clean(filepath.FromSlash(strings.TrimSuffix(zf.Name, "/")))
+		if !cleanRelPath(strings.ReplaceAll(cleanName, `\`, "/")) || filepath.IsAbs(cleanName) {
 			return fmt.Errorf("archive contains unsafe path %q", zf.Name)
 		}
-		target := filepath.Join(dst, filepath.FromSlash(name))
+		target := filepath.Join(rootAbs, cleanName)
 		rel, err := filepath.Rel(rootAbs, target)
 		if err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
-			return fmt.Errorf("entry %q escapes destination", zf.Name)
+			return fmt.Errorf("archive contains unsafe path %q: entry escapes destination", zf.Name)
 		}
 		if mode.IsDir() {
 			if err := os.MkdirAll(target, 0o755); err != nil {
