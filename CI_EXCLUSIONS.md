@@ -10,6 +10,7 @@ CI 门禁（`ollamax-ci.yaml`）要求所有 job 绿灯。以下内容**不纳�
 | Windows 的 `cmd/launch` `TestCodexAppManagedAuthLifecycle` | 文件模式 0666 vs 期望 0600 | Windows 不保留 Unix 权限位 | platform | 2027-03-31 |
 | Windows 的 `parser` `TestCreateRequestFileGlobNoMatchUsesModelName` | 文件名含 `*` 在 Windows 非法 | 平台路径语法差异 | platform | 2027-03-31 |
 | `cmd/bench` 默认 `go test ./...` 跑 600s | 部分 benchmark 测试含长等待 | CI 已单独以 linux-only job 覆盖（4.4s 通过） | platform | 2027-03-31 |
+| `Go (macos-latest, manual)` 在 PR 中跳过 | GitHub 公共 macOS runner 长期排队，16 分钟后自动取消（从未分配到 runner） | 改为 `workflow_dispatch` 手动触发；PR 门禁由 Ubuntu + Windows 原生套件覆盖，cgo/Cocoa 包无法从 Linux 交叉编译 | platform | 2027-03-31 |
 
 ## 复核流程
 

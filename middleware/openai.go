@@ -432,7 +432,7 @@ func EmbeddingsMiddleware() gin.HandlerFunc {
 		// Validate encoding_format parameter
 		if req.EncodingFormat != "" {
 			if !strings.EqualFold(req.EncodingFormat, "float") && !strings.EqualFold(req.EncodingFormat, "base64") {
-				c.AbortWithStatusJSON(http.StatusBadRequest, openai.NewError(http.StatusBadRequest, fmt.Sprintf("Invalid value for 'encoding_format' = %s. Supported values: ['float', 'base64'].", req.EncodingFormat)))
+				c.AbortWithStatusJSON(http.StatusBadRequest, openai.NewErrorWithDetails(http.StatusBadRequest, fmt.Sprintf("Invalid value for 'encoding_format' = %s. Supported values: ['float', 'base64'].", req.EncodingFormat), "encoding_format", "invalid_value"))
 				return
 			}
 		}
@@ -442,12 +442,12 @@ func EmbeddingsMiddleware() gin.HandlerFunc {
 		}
 
 		if req.Input == nil {
-			c.AbortWithStatusJSON(http.StatusBadRequest, openai.NewError(http.StatusBadRequest, "invalid input"))
+			c.AbortWithStatusJSON(http.StatusBadRequest, openai.NewErrorWithDetails(http.StatusBadRequest, "invalid input", "input", "invalid_value"))
 			return
 		}
 
 		if v, ok := req.Input.([]any); ok && len(v) == 0 {
-			c.AbortWithStatusJSON(http.StatusBadRequest, openai.NewError(http.StatusBadRequest, "invalid input"))
+			c.AbortWithStatusJSON(http.StatusBadRequest, openai.NewErrorWithDetails(http.StatusBadRequest, "invalid input", "input", "invalid_value"))
 			return
 		}
 
@@ -481,7 +481,7 @@ func ChatMiddleware(thinkingLookup ...ThinkingLookup) gin.HandlerFunc {
 		}
 
 		if len(req.Messages) == 0 {
-			c.AbortWithStatusJSON(http.StatusBadRequest, openai.NewError(http.StatusBadRequest, "[] is too short - 'messages'"))
+			c.AbortWithStatusJSON(http.StatusBadRequest, openai.NewErrorWithDetails(http.StatusBadRequest, "[] is too short - 'messages'", "messages", "invalid_value"))
 			return
 		}
 

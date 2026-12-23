@@ -256,18 +256,42 @@ type EmbeddingUsage struct {
 	TotalTokens  int `json:"total_tokens"`
 }
 
+// NewError builds an OpenAI-compatible error envelope from an HTTP status code.
+// The type mapping follows the OpenAI SDK exception hierarchy so clients can
+// classify auth, permission, rate-limit and retryable server errors.
 func NewError(code int, message string) ErrorResponse {
+	return NewErrorWithDetails(code, message, nil, "")
+}
+
+// NewErrorWithDetails additionally fills the machine-readable code and the
+// offending parameter name, per the OpenAI OpenAPI error schema.
+func NewErrorWithDetails(code int, message string, param any, errorCode string) ErrorResponse {
 	var etype string
 	switch code {
-	case http.StatusBadRequest:
+	case http.StatusBadRequest, http.StatusUnprocessableEntity:
 		etype = "invalid_request_error"
+	case http.StatusUnauthorized:
+		etype = "authentication_error"
+	case http.StatusForbidden:
+		etype = "permission_error"
 	case http.StatusNotFound:
 		etype = "not_found_error"
+	case http.StatusConflict:
+		etype = "conflict_error"
+	case http.StatusTooManyRequests:
+		etype = "rate_limit_error"
+	case http.StatusServiceUnavailable, http.StatusGatewayTimeout:
+		etype = "server_error"
 	default:
 		etype = "api_error"
 	}
 
-	return ErrorResponse{Error{Type: etype, Message: message}}
+	var codePtr *string
+	if errorCode != "" {
+		codePtr = &errorCode
+	}
+
+	return ErrorResponse{Error{Type: etype, Message: message, Param: param, Code: codePtr}}
 }
 
 // ToUsage converts an api.ChatResponse to Usage

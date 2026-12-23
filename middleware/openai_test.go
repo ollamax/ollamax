@@ -1636,6 +1636,8 @@ func TestEmbeddingsMiddleware(t *testing.T) {
 				Error: openai.Error{
 					Message: "invalid input",
 					Type:    "invalid_request_error",
+					Param:   "input",
+					Code:    func() *string { s := "invalid_value"; return &s }(),
 				},
 			},
 		},
