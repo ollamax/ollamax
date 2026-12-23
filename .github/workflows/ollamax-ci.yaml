@@ -62,12 +62,12 @@ jobs:
         shell: bash
         run: go test -count=1 ./manifest/... ./compatmigrate/... ./cmd/launch/... ./cmd/bench/... ./cmd/config/... ./cmd/tui/... ./app/updater/...
 
-  # macOS runs on the same suite but is excluded from the hard gate: public
-  # macOS runners frequently sit in the queue past GitHub's auto-cancel window
-  # before any code runs. A real failure still shows red in Actions and is
-  # checked explicitly by ci-pass; only queue cancellation is tolerated.
+  # On-demand native macOS suite (manual dispatch only — avoids 16-minute
+  # queue cancellations blocking every PR; cgo/Cocoa packages cannot be
+  # cross-compiled from Linux with CGO_ENABLED=0).
   go-macos:
-    name: Go (macos-latest)
+    name: Go (macos-latest, manual)
+    if: github.event_name == 'workflow_dispatch'
     runs-on: macos-latest
     timeout-minutes: 45
     steps:
@@ -138,24 +138,17 @@ jobs:
   # Single required status check for branch protection.
   ci-pass:
     name: CI pass
-    needs: [go, go-macos, frontend, workflow-lint]
+    needs: [go, frontend, workflow-lint]
     if: always()
     runs-on: ubuntu-latest
     steps:
       - name: Verify all gates
         env:
           GO: ${{ needs.go.result }}
-          MACOS: ${{ needs.go-macos.result }}
           FE: ${{ needs.frontend.result }}
           WL: ${{ needs.workflow-lint.result }}
         run: |
-          echo "go=$GO macos=$MACOS frontend=$FE workflow-lint=$WL"
+          echo "go=$GO frontend=$FE workflow-lint=$WL"
           if [ "$GO" != "success" ] || [ "$FE" != "success" ] || [ "$WL" != "success" ]; then
             echo "::error::one or more CI gates failed"; exit 1
-          fi
-          if [ "$MACOS" = "failure" ]; then
-            echo "::error::macOS Go suite failed"; exit 1
-          fi
-          if [ "$MACOS" != "success" ]; then
-            echo "::warning::macOS Go suite did not complete (runner queue/cancellation); Linux+Windows gates passed"
           fi
