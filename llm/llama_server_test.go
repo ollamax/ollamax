@@ -2187,11 +2187,11 @@ func TestAppendFlashAttentionArgs(t *testing.T) {
 			want: []string{"base", "--flash-attn", "on"},
 		},
 		{
-			name: "invalid enables flash attention",
+			name: "invalid falls back to default (auto on supported GPU)",
 			env:  "random",
 			set:  true,
 			gpus: supportedGPU,
-			want: []string{"base", "--flash-attn", "on"},
+			want: []string{"base", "--flash-attn", "auto"},
 		},
 		{
 			name: "old cuda disables flash attention by default",
