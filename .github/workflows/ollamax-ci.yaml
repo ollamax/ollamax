@@ -65,7 +65,12 @@ jobs:
       - name: go test (desktop UI security headers)
         if: matrix.os == 'windows-latest'
         shell: bash
-        run: go test -count=1 ./app/ui/...
+        run: |
+          # app/ui/app.go embeds app/dist; provide a minimal placeholder so the
+          # package compiles on a clean checkout (Frontend job builds the real one).
+          mkdir -p app/ui/app/dist
+          echo '<!doctype html><title>ci-placeholder</title>' > app/ui/app/dist/index.html
+          go test -count=1 ./app/ui/...
 
   # On-demand native macOS suite (manual dispatch only — avoids 16-minute
   # queue cancellations blocking every PR; cgo/Cocoa packages cannot be
