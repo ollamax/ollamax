@@ -16,6 +16,7 @@ import {
   type StoreVariant,
 } from "@/api";
 import { Button } from "@/components/ui/button";
+import { BlueprintShelf } from "./ui/minimal-illustrations";
 
 function formatSize(bytes: number): string {
   if (!bytes) return "";
@@ -239,7 +240,10 @@ export function StoreScreen() {
               <p className="text-sm text-neutral-400">{t("正在搜索模型…")}</p>
             )}
             {!loading && models.length === 0 && (
-              <p className="text-sm text-neutral-400">{t("未找到模型")}</p>
+              <div className="flex flex-col items-center justify-center py-12 text-neutral-400">
+                <BlueprintShelf className="mb-3 h-14 w-20" />
+                <p className="text-sm">{t("未找到模型")}</p>
+              </div>
             )}
             <div className="space-y-2">
               {models.map((model) => (

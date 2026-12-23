@@ -1,6 +1,7 @@
 import { t } from "@/i18n";
 import { useLanguage } from "@/hooks/useLanguage";
 import { EnginePluginsSettings } from "@/components/EnginePluginsSettings";
+import SettingsSearch, { SettingsSkeleton } from "./SettingsSearch";
 import { useEffect, useState, useCallback, useRef } from "react";
 import { Switch } from "@/components/ui/switch";
 import { Text } from "@/components/ui/text";
@@ -146,6 +147,7 @@ export default function Settings() {
   const claudeModelsSettingsRef =
     useRef<ClaudeDesktopModelsSettingsHandle>(null);
   const codexModelsSettingsRef = useRef<CodexDesktopModelsSettingsHandle>(null);
+  const settingsContainerRef = useRef<HTMLFieldSetElement>(null);
   const savedConfirmationTimeoutRef = useRef<number | null>(null);
   useBlocker({
     shouldBlockFn: () => !window.confirm(t("放弃尚未应用的应用模型更改？")),
@@ -427,7 +429,7 @@ export default function Settings() {
   };
 
   if (loading) {
-    return null;
+    return <SettingsSkeleton />;
   }
 
   if (error || !settings) {
@@ -444,12 +446,17 @@ export default function Settings() {
     <main className="flex min-h-0 w-full flex-1 flex-col select-none dark:bg-neutral-900">
       <div className="w-full p-6 overflow-y-auto flex-1 overscroll-contain">
         <fieldset
+          ref={settingsContainerRef}
           disabled={resettingToDefaults}
           aria-busy={resettingToDefaults}
           className="mx-auto max-w-4xl space-y-4 border-0 p-0"
         >
+          <SettingsSearch containerRef={settingsContainerRef} />
           {/* Connect Ollamax Account */}
-          <div className="overflow-hidden rounded-xl bg-white dark:bg-neutral-800">
+          <div
+            data-settings-card
+            className="hairline overflow-hidden rounded-xl bg-white dark:bg-neutral-800"
+          >
             <div className="p-4">
               <Field>
                 {isLoading ? (
@@ -477,7 +484,7 @@ export default function Settings() {
                           <Button
                             type="button"
                             color="dark"
-                            className="px-3 py-2 text-sm font-medium bg-black/90 backdrop-blur-sm text-white rounded-lg border border-white/10 shadow-2xl transition-all duration-300 ease-out relative overflow-hidden group"
+                            className="px-3 py-2 text-sm font-medium bg-black/90 backdrop-blur-sm text-white rounded-lg border border-white/10 shadow-2xl transition-[transform,opacity] duration-200 ease-out relative overflow-hidden group"
                             onClick={() =>
                               window.open(
                                 "https://ollama.com/upgrade",
@@ -555,7 +562,10 @@ export default function Settings() {
             </div>
           </div>
           {/* Local Configuration */}
-          <div className="relative overflow-hidden rounded-xl bg-white dark:bg-neutral-800">
+          <div
+            data-settings-card
+            className="hairline relative overflow-hidden rounded-xl bg-white dark:bg-neutral-800"
+          >
             <div className="space-y-4 p-4">
               <Field>
                 <div className="flex items-start justify-between gap-4">
@@ -748,6 +758,7 @@ export default function Settings() {
 
           {!isWindows && (
             <section
+              data-settings-card
               aria-labelledby="apps-settings-heading"
               className="space-y-2"
             >
@@ -776,7 +787,10 @@ export default function Settings() {
 
           {/* Agent Mode */}
           {window.OLLAMAX_TOOLS && (
-            <div className="overflow-hidden rounded-xl bg-white dark:bg-neutral-800">
+            <div
+              data-settings-card
+              className="hairline overflow-hidden rounded-xl bg-white dark:bg-neutral-800"
+            >
               <div className="space-y-4 p-4">
                 <Field>
                   <div className="flex items-center justify-between">

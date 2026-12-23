@@ -55,7 +55,8 @@ const Message = React.memo(
       prevProps.messageIndex === nextProps.messageIndex &&
       prevProps.isStreaming === nextProps.isStreaming &&
       prevProps.isFaded === nextProps.isFaded &&
-      prevProps.browserToolResult === nextProps.browserToolResult
+      prevProps.browserToolResult === nextProps.browserToolResult &&
+      prevProps.lastToolQuery === nextProps.lastToolQuery
     );
   },
 );
@@ -180,7 +181,7 @@ function BrowserToolResult({
 
         {/* Arrow */}
         <svg
-          className={`h-4 w-4 absolute top-1.5 transition-all ${
+          className={`h-4 w-4 absolute top-1.5 transition-[transform,opacity] duration-150 ease-out ${
             isCollapsed
               ? "-rotate-90 opacity-0 group-hover/browser:opacity-100"
               : "rotate-0 opacity-100"
@@ -307,7 +308,7 @@ function ToolRoleContent({
             </svg>
             {/* Arrow */}
             <svg
-              className={`h-4 w-4 absolute top-1.5 transition-all opacity-0 group-hover/browser:opacity-100 ${
+              className={`h-4 w-4 absolute top-1.5 transition-[transform,opacity] duration-150 ease-out opacity-0 group-hover/browser:opacity-100 ${
                 isCollapsed ? "-rotate-90" : "rotate-0"
               } will-change-[opacity,transform]`}
               viewBox="0 0 24 24"
@@ -730,7 +731,7 @@ function ToolCallDisplay({
         </svg>
         {/* Arrow */}
         <svg
-          className={`h-4 w-4 absolute transition-all ${
+          className={`h-4 w-4 absolute transition-[transform,opacity] duration-150 ease-out ${
             isCollapsed
               ? "-rotate-90 opacity-0 group-hover/tool:opacity-100"
               : "rotate-0 opacity-100"

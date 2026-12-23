@@ -3,9 +3,9 @@ import {
   BrowserStateData,
   DownloadEvent,
   ErrorEvent,
-  ToolCall,
 } from "@/gotypes";
 import React from "react";
+import { computeLastToolQueries } from "@/utils/toolQueries";
 import Message from "./Message";
 import Downloading from "./Downloading";
 import { ErrorMessage } from "./ErrorMessage";
@@ -56,42 +56,10 @@ export default function MessageList({
   const lastIdx = messages.length - 1;
 
   // Memoize the last tool query (web_search query or web_fetch url) at each message index
-  const lastToolQueries = React.useMemo(() => {
-    const queries: (string | undefined)[] = [];
-    let lastQuery: string | undefined = undefined;
-    for (let i = 0; i < messages.length; i++) {
-      const m = messages[i];
-      const toolCalls: ToolCall[] | undefined = Array.isArray(m?.tool_calls)
-        ? m.tool_calls
-        : m?.tool_call
-          ? [m.tool_call]
-          : undefined;
-      if (toolCalls && toolCalls.length > 0) {
-        for (const tc of toolCalls) {
-          const name = tc?.function?.name;
-          if (name === "web_search" || name === "web_fetch") {
-            try {
-              const args = JSON.parse(tc.function.arguments || "{}") as {
-                query?: unknown;
-                url?: unknown;
-              };
-              const candidate =
-                typeof args.query === "string" && args.query.trim()
-                  ? String(args.query).trim()
-                  : typeof args.url === "string" && args.url.trim()
-                    ? String(args.url).trim()
-                    : "";
-              if (candidate) lastQuery = candidate;
-            } catch {
-              /* ignored */
-            }
-          }
-        }
-      }
-      queries.push(lastQuery);
-    }
-    return queries;
-  }, [messages]);
+  const lastToolQueries = React.useMemo(
+    () => computeLastToolQueries(messages),
+    [messages],
+  );
 
   return (
     <div
@@ -101,7 +69,11 @@ export default function MessageList({
       {messages.map((message, idx) => {
         const lastToolQuery = lastToolQueries[idx];
         return (
-          <div key={`${message.created_at}-${idx}`} data-message-index={idx}>
+          <div
+            key={`${message.created_at}-${idx}`}
+            data-message-index={idx}
+            className="message-enter"
+          >
             <Message
               message={message}
               onEditMessage={onEditMessage}
@@ -154,7 +126,7 @@ export default function MessageList({
       {downloadProgress?.total && downloadProgress.total > 1024 && (
         <section
           className={`
-          transition-all ease-out
+          transition-[transform,opacity] ease-out
           ${shouldShowDownload ? "duration-300" : "duration-0"}
           ${
             downloadProgress

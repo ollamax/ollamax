@@ -90,7 +90,7 @@ export const Display = ({
   return (
     <div
       className={clsx(
-        "mx-auto flex w-full max-w-[730px] items-center justify-between rounded-2xl px-4 py-3 text-sm transition-all duration-200 backdrop-blur-sm",
+        "mx-auto flex w-full max-w-[730px] items-center justify-between rounded-2xl px-4 py-3 text-sm transition-[background-color,border-color,color,opacity] duration-200 backdrop-blur-sm",
         colors[variant],
         className,
       )}
