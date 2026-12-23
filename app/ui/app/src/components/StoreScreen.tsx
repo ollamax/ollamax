@@ -8,6 +8,7 @@ import {
 import {
   getStoreFiles,
   getStoreJob,
+  pauseStoreJob,
   searchStore,
   startStoreDownload,
   type StoreJob,
@@ -21,6 +22,23 @@ function formatSize(bytes: number): string {
   if (bytes >= 1024 ** 3) return `${(bytes / 1024 ** 3).toFixed(1)} GB`;
   if (bytes >= 1024 ** 2) return `${(bytes / 1024 ** 2).toFixed(0)} MB`;
   return `${(bytes / 1024).toFixed(0)} KB`;
+}
+
+function formatSpeed(bytesPerSec?: number): string {
+  if (!bytesPerSec || bytesPerSec <= 0) return "";
+  if (bytesPerSec >= 1024 ** 2)
+    return `${(bytesPerSec / 1024 ** 2).toFixed(1)} MB/s`;
+  return `${(bytesPerSec / 1024).toFixed(0)} KB/s`;
+}
+
+function formatEta(seconds: number): string {
+  if (!Number.isFinite(seconds) || seconds <= 0 || seconds > 24 * 3600)
+    return "";
+  if (seconds >= 3600)
+    return `${Math.floor(seconds / 3600)}h ${Math.round((seconds % 3600) / 60)}m`;
+  if (seconds >= 60)
+    return `${Math.floor(seconds / 60)}m ${Math.round(seconds % 60)}s`;
+  return `${Math.ceil(seconds)}s`;
 }
 
 function AuthorAvatar({ model }: { model: StoreModel }) {
@@ -55,6 +73,12 @@ export function StoreScreen() {
   const [selected, setSelected] = useState<StoreModel | null>(null);
   const [variantQuant, setVariantQuant] = useState("");
   const [job, setJob] = useState<StoreJob | null>(null);
+  const [lastTarget, setLastTarget] = useState<{
+    repo: string;
+    files: string[];
+    quant: string;
+    total: number;
+  } | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -110,13 +134,27 @@ export function StoreScreen() {
     }
   }, [variants]);
 
+  // Poll at 400ms ONLY while the job is still downloading. Previous code kept
+  // job.status === "downloading" forever because local state was never updated,
+  // causing a permanent 1s polling leak after completion.
   const jobQuery = useQuery({
     queryKey: ["store", "job", job?.id],
     queryFn: () => getStoreJob(job!.id),
     enabled: !!job && job.status === "downloading",
-    refetchInterval: 1000,
+    refetchInterval: (query) =>
+      query.state.data?.status === "downloading" ? 400 : false,
   });
-  const currentJob = jobQuery.data ?? job;
+
+  useEffect(() => {
+    if (jobQuery.data && job && jobQuery.data.id === job.id) {
+      if (jobQuery.data.status !== job.status) {
+        setJob(jobQuery.data);
+      }
+    }
+  }, [jobQuery.data, job]);
+
+  const currentJob =
+    jobQuery.data && jobQuery.data.id === job?.id ? jobQuery.data : job;
 
   const download = useMutation({
     mutationFn: (target: {
@@ -128,6 +166,7 @@ export function StoreScreen() {
     onSuccess: (started) => {
       setError(null);
       setJob(started);
+      queryClient.setQueryData(["store", "job", started.id], started);
       queryClient.invalidateQueries({ queryKey: ["models"] });
     },
     onError: (err) =>
@@ -139,6 +178,23 @@ export function StoreScreen() {
     currentJob && currentJob.total > 0
       ? Math.min(100, (currentJob.downloaded / currentJob.total) * 100)
       : 0;
+  const etaSeconds =
+    currentJob &&
+    currentJob.speed &&
+    currentJob.speed > 0 &&
+    currentJob.total > currentJob.downloaded
+      ? (currentJob.total - currentJob.downloaded) / currentJob.speed
+      : 0;
+
+  const pauseDownload = useMutation({
+    mutationFn: (id: string) => pauseStoreJob(id),
+    onSuccess: (pausedJob) => {
+      setJob(pausedJob);
+      queryClient.setQueryData(["store", "job", pausedJob.id], pausedJob);
+    },
+    onError: (err) =>
+      setError(err instanceof Error ? err.message : String(err)),
+  });
 
   return (
     <div className="mx-auto flex h-full w-full max-w-[1400px] flex-col overflow-y-auto px-4 pb-6 pt-4 sm:px-6">
@@ -346,34 +402,93 @@ export function StoreScreen() {
                     }
                     onClick={() => {
                       setError(null);
-                      download.mutate({
+                      const target = {
                         repo: selected.id,
                         files: selectedVariant.files.map((file) => file.path),
                         quant: selectedVariant.quant,
                         total: selectedVariant.totalSize,
-                      });
+                      };
+                      setLastTarget(target);
+                      download.mutate(target);
                     }}
                   >
                     <ArrowDownTrayIcon className="mr-2 h-4 w-4" />
                     {t("下载并添加到 Ollamax")}
                   </Button>
                   {currentJob && (
-                    <div className="space-y-1">
-                      <div className="text-sm">
-                        {currentJob.status === "done"
-                          ? `${t("完成")}：${currentJob.model}`
-                          : currentJob.status === "error"
-                            ? `${t("失败")}：${currentJob.error}`
-                            : `${t("下载中")} ${progress.toFixed(0)}%`}
+                    <div className="space-y-2">
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+                        <span>
+                          {currentJob.status === "done"
+                            ? `${t("完成")}：${currentJob.model}`
+                            : currentJob.status === "error"
+                              ? `${t("失败")}：${currentJob.error}`
+                              : currentJob.status === "paused"
+                                ? `${t("已暂停")} ${progress.toFixed(0)}%`
+                                : `${t("下载中")} ${progress.toFixed(1)}%`}
+                        </span>
+                        {currentJob.status === "downloading" && (
+                          <span className="text-xs tabular-nums text-neutral-500 dark:text-neutral-400">
+                            {formatSpeed(currentJob.speed)}
+                            {etaSeconds > 0 &&
+                              ` · ${t("剩余")} ${formatEta(etaSeconds)}`}
+                          </span>
+                        )}
+                        {currentJob.status === "done" &&
+                          currentJob.sha256Verified && (
+                            <span className="text-xs text-emerald-600 dark:text-emerald-400">
+                              {t("SHA-256 已校验")}
+                            </span>
+                          )}
                       </div>
-                      {currentJob.status === "downloading" && (
+                      {(currentJob.status === "downloading" ||
+                        currentJob.status === "paused") && (
                         <div className="h-2 w-full overflow-hidden rounded-full bg-neutral-200 dark:bg-neutral-700">
                           <div
-                            className="h-full bg-neutral-800 dark:bg-neutral-200"
-                            style={{ width: `${progress}%` }}
+                            className="h-full origin-left bg-neutral-800 transition-transform duration-200 ease-out motion-reduce:transition-none dark:bg-neutral-200"
+                            style={{
+                              transform: `scaleX(${Math.max(0, Math.min(100, progress)) / 100})`,
+                            }}
                           />
                         </div>
                       )}
+                      <div className="flex flex-wrap gap-2">
+                        {currentJob.status === "downloading" && (
+                          <Button
+                            type="button"
+                            color="white"
+                            disabled={pauseDownload.isPending}
+                            onClick={() => pauseDownload.mutate(currentJob.id)}
+                          >
+                            {t("暂停")}
+                          </Button>
+                        )}
+                        {currentJob.status === "paused" && lastTarget && (
+                          <Button
+                            type="button"
+                            disabled={download.isPending}
+                            onClick={() => {
+                              setError(null);
+                              download.mutate(lastTarget);
+                            }}
+                          >
+                            {t("继续下载")}
+                          </Button>
+                        )}
+                        {currentJob.status === "error" && lastTarget && (
+                          <Button
+                            type="button"
+                            color="white"
+                            disabled={download.isPending}
+                            onClick={() => {
+                              setError(null);
+                              download.mutate(lastTarget);
+                            }}
+                          >
+                            {t("重试下载")}
+                          </Button>
+                        )}
+                      </div>
                       {currentJob.path && (
                         <div className="truncate text-xs text-neutral-400">
                           {currentJob.path}

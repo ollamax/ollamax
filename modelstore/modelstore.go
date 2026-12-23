@@ -6,7 +6,9 @@ package modelstore
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -23,7 +25,7 @@ import (
 	"time"
 )
 
-const endpoint = "https://www.modelscope.cn"
+var endpoint = "https://www.modelscope.cn"
 
 type Model struct {
 	ID          string   `json:"id"`
@@ -55,25 +57,31 @@ type Variant struct {
 }
 
 type Job struct {
-	ID         string   `json:"id"`
-	Repo       string   `json:"repo"`
-	Files      []string `json:"files"`
-	Model      string   `json:"model"`
-	Status     string   `json:"status"`
-	Error      string   `json:"error"`
-	Downloaded int64    `json:"downloaded"`
-	Total      int64    `json:"total"`
-	Path       string   `json:"path"`
+	ID             string   `json:"id"`
+	Repo           string   `json:"repo"`
+	Files          []string `json:"files"`
+	Model          string   `json:"model"`
+	Status         string   `json:"status"`
+	Error          string   `json:"error"`
+	Downloaded     int64    `json:"downloaded"`
+	Total          int64    `json:"total"`
+	Speed          int64    `json:"speed"` // bytes/sec over a sliding window
+	Connections    int      `json:"connections"`
+	SHA256Verified bool     `json:"sha256Verified"`
+	Path           string   `json:"path"`
+
+	fileSpecs []File
 }
 
 type Manager struct {
-	mu   sync.Mutex
-	jobs map[string]*Job
-	seq  uint64
+	mu      sync.Mutex
+	jobs    map[string]*Job
+	cancels map[string]context.CancelFunc
+	seq     uint64
 }
 
 func NewManager() *Manager {
-	return &Manager{jobs: make(map[string]*Job)}
+	return &Manager{jobs: make(map[string]*Job), cancels: make(map[string]context.CancelFunc)}
 }
 
 func (m *Manager) Get(id string) (Job, bool) {
@@ -88,10 +96,32 @@ func (m *Manager) Get(id string) (Job, bool) {
 	return Job{
 		ID: job.ID, Repo: job.Repo, Files: files, Model: job.Model,
 		Status: job.Status, Error: job.Error,
-		Downloaded: atomic.LoadInt64(&job.Downloaded),
-		Total:      atomic.LoadInt64(&job.Total),
-		Path:       job.Path,
+		Downloaded:     atomic.LoadInt64(&job.Downloaded),
+		Total:          atomic.LoadInt64(&job.Total),
+		Speed:          job.Speed,
+		Connections:    job.Connections,
+		SHA256Verified: job.SHA256Verified,
+		Path:           job.Path,
 	}, true
+}
+
+// Pause cancels in-flight workers for a downloading job and marks it paused.
+// Already-downloaded byte ranges are persisted in .state.json for resume.
+func (m *Manager) Pause(id string) bool {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	job, ok := m.jobs[id]
+	if !ok {
+		return false
+	}
+	if job.Status != "downloading" {
+		return false
+	}
+	job.Status = "paused"
+	if cancel, ok := m.cancels[id]; ok {
+		cancel()
+	}
+	return true
 }
 
 func client() *http.Client {
@@ -263,9 +293,48 @@ func legacySearch(query, owner string) map[string]legacyInfo {
 	return out
 }
 
+const variantsCacheTTL = 5 * time.Minute
+
+type cachedVariants struct {
+	at   time.Time
+	data []Variant
+}
+
+var variantsCache sync.Map // map[string]cachedVariants
+
 // Variants lists downloadable GGUF variants. Sharded files sharing the same
-// base name and split count are folded into one variant.
+// base name and split count are folded into one variant. Results are cached
+// for 5 minutes to avoid repeated slow network round-trips on low-end links.
 func Variants(repo string) ([]Variant, error) {
+	if v, ok := variantsCache.Load(repo); ok {
+		if cv, ok := v.(cachedVariants); ok && time.Since(cv.at) < variantsCacheTTL {
+			return cv.data, nil
+		}
+	}
+	out, err := fetchVariants(repo)
+	if err != nil {
+		return nil, err
+	}
+	variantsCache.Store(repo, cachedVariants{at: time.Now(), data: out})
+	return out, nil
+}
+
+// ResolveVariantFiles returns authoritative file metadata (size, SHA-256) and
+// the total byte size for a model's quantization, using cached Variants.
+func ResolveVariantFiles(repo, quant string) ([]File, int64, error) {
+	variants, err := Variants(repo)
+	if err != nil {
+		return nil, 0, err
+	}
+	for _, v := range variants {
+		if v.Quant == quant {
+			return v.Files, v.TotalSize, nil
+		}
+	}
+	return nil, 0, fmt.Errorf("quant %q not found for %s", quant, repo)
+}
+
+func fetchVariants(repo string) ([]Variant, error) {
 	req, err := http.NewRequest(http.MethodGet, endpoint+"/api/v1/models/"+encodeRepo(repo)+"/repo/files?Revision=master&Recursive=true", nil)
 	if err != nil {
 		return nil, err
@@ -480,6 +549,28 @@ func resolveJobTarget(repo string, files []string, quant, modelsRoot string) (ow
 }
 
 func (m *Manager) Start(repo string, files []string, quant string, total int64, modelsRoot, ollamaxExe string) (Job, error) {
+	specs := make([]File, 0, len(files))
+	for _, f := range files {
+		specs = append(specs, File{Path: f})
+	}
+	return m.startWithSpecs(repo, specs, quant, total, modelsRoot, ollamaxExe)
+}
+
+// StartFileList starts a download from authoritative File metadata (including
+// Size and Sha256 from ModelScope) so integrity is verified server-side.
+func (m *Manager) StartFileList(repo string, specs []File, quant, modelsRoot, ollamaxExe string) (Job, error) {
+	var total int64
+	for _, f := range specs {
+		total += f.Size
+	}
+	return m.startWithSpecs(repo, specs, quant, total, modelsRoot, ollamaxExe)
+}
+
+func (m *Manager) startWithSpecs(repo string, specs []File, quant string, total int64, modelsRoot, ollamaxExe string) (Job, error) {
+	files := make([]string, len(specs))
+	for i, f := range specs {
+		files[i] = f.Path
+	}
 	owner, name, quant, jobPath, err := resolveJobTarget(repo, files, quant, modelsRoot)
 	if err != nil {
 		return Job{}, err
@@ -491,8 +582,10 @@ func (m *Manager) Start(repo string, files []string, quant string, total int64, 
 	modelName := strings.ToLower(owner+"/"+name) + ":" + strings.ToLower(quant)
 	job := &Job{
 		ID: id, Repo: repo, Files: files, Model: modelName,
-		Status: "downloading",
-		Path:   jobPath,
+		Status:      "downloading",
+		Connections: DownloadOptions{}.normalized().Connections,
+		Path:        jobPath,
+		fileSpecs:   specs,
 	}
 	atomic.StoreInt64(&job.Total, total)
 	m.jobs[id] = job
@@ -504,26 +597,65 @@ func (m *Manager) Start(repo string, files []string, quant string, total int64, 
 }
 
 // setStatus writes mutable job state under the manager lock; Get() reads the
-// same fields under that lock, so all accesses are race-free.
+// same fields under that lock, so all accesses are race-free. A user-requested
+// pause is never overwritten by the resulting context.Canceled error.
 func (m *Manager) setStatus(job *Job, status, errMsg string) {
 	m.mu.Lock()
+	if job.Status == "paused" && status == "error" {
+		m.mu.Unlock()
+		return
+	}
 	job.Status = status
 	job.Error = errMsg
+	if status != "downloading" {
+		job.Speed = 0
+	}
 	m.mu.Unlock()
 }
 
 func (m *Manager) run(job *Job, ollamaxExe string) {
+	ctx, cancel := context.WithCancel(context.Background())
+	m.mu.Lock()
+	m.cancels[job.ID] = cancel
+	m.mu.Unlock()
+	defer func() {
+		cancel()
+		m.mu.Lock()
+		delete(m.cancels, job.ID)
+		m.mu.Unlock()
+	}()
+
 	fail := func(err error) {
+		if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
+			m.mu.Lock()
+			if job.Status == "downloading" {
+				job.Status = "paused"
+			}
+			job.Speed = 0
+			m.mu.Unlock()
+			return
+		}
 		m.setStatus(job, "error", err.Error())
 	}
+
 	if err := os.MkdirAll(job.Path, 0o755); err != nil {
 		fail(err)
 		return
 	}
 
+	specs := job.fileSpecs
+	if len(specs) == 0 {
+		specs = make([]File, len(job.Files))
+		for i, f := range job.Files {
+			specs[i] = File{Path: f}
+		}
+	}
+
 	firstTarget := ""
-	var progress atomic.Int64
-	for _, remote := range job.Files {
+	var baseDone int64
+	allVerified := true
+	for _, spec := range specs {
+		remote := spec.Path
 		base := filepath.Base(remote)
 		if base == "." || base == "/" || strings.ContainsAny(base, `\/`) {
 			fail(fmt.Errorf("invalid file name %q", remote))
@@ -534,12 +666,45 @@ func (m *Manager) run(job *Job, ollamaxExe string) {
 			firstTarget = target
 		}
 		downloadURL := endpoint + "/models/" + encodeRepo(job.Repo) + "/resolve/master/" + encodePath(remote)
-		if err := downloadFile(downloadURL, target, "", &progress); err != nil {
+
+		var lastBytes = baseDone
+		lastTime := time.Now()
+		onProgress := func(cur int64) {
+			totalDone := baseDone + cur
+			atomic.StoreInt64(&job.Downloaded, totalDone)
+			now := time.Now()
+			elapsed := now.Sub(lastTime).Seconds()
+			if elapsed >= 0.2 {
+				speed := int64(float64(totalDone-lastBytes) / elapsed)
+				m.mu.Lock()
+				job.Speed = speed
+				m.mu.Unlock()
+				lastBytes = totalDone
+				lastTime = now
+			}
+		}
+		err := DownloadFile(ctx, downloadURL, target, spec.Sha256, DownloadOptions{}, onProgress)
+		if err != nil {
 			fail(err)
 			return
 		}
-		atomic.StoreInt64(&job.Downloaded, progress.Load())
+		if spec.Sha256 == "" {
+			allVerified = false
+		}
+		fileSize := spec.Size
+		if fileSize <= 0 {
+			if st, statErr := os.Stat(target); statErr == nil {
+				fileSize = st.Size()
+			}
+		}
+		baseDone += fileSize
+		atomic.StoreInt64(&job.Downloaded, baseDone)
 	}
+
+	m.mu.Lock()
+	job.SHA256Verified = allVerified
+	job.Speed = 0
+	m.mu.Unlock()
 
 	// Ollamax groups split GGUFs when FROM points at a directory containing all
 	// shards; a single-file variant points at the file directly.
@@ -560,7 +725,7 @@ func (m *Manager) run(job *Job, ollamaxExe string) {
 		fail(fmt.Errorf("ollamax executable not found"))
 		return
 	}
-	cmd := exec.Command(ollamaxExe, "create", job.Model, "-f", modelfile)
+	cmd := exec.CommandContext(ctx, ollamaxExe, "create", job.Model, "-f", modelfile)
 	combined, err := cmd.CombinedOutput()
 	if err != nil {
 		fail(fmt.Errorf("ollamax create failed: %v: %s", err, strings.TrimSpace(string(combined))))
