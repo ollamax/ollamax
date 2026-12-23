@@ -1,0 +1,113 @@
+{
+  "title": {
+    "en": "Ollamax Marketplace (Blueprint)",
+    "zh": "Ollamax 插件商城（蓝图样例）"
+  },
+  "description": {
+    "en": "Example index for the five blueprint plugin slots.",
+    "zh": "覆盖网页蓝图五个插件位的示例索引。"
+  },
+  "indexUrl": "https://github.com/ollamax/ollamax-plugin-market/releases/download/index/index.json",
+  "plugins": [
+    {
+      "dir": "pluginmarket/examples/blueprint/skills-pack",
+      "url": "https://github.com/ollamax/ollamax/releases/download/plugins/skills-pack-0.1.0.zip",
+      "publishTimestamp": 1797984000,
+      "labels": [
+        "featured"
+      ]
+    },
+    {
+      "dir": "pluginmarket/examples/blueprint/mcp-bridge",
+      "url": "https://github.com/ollamax/ollamax/releases/download/plugins/mcp-bridge-0.1.0.zip",
+      "publishTimestamp": 1797984000,
+      "labels": [
+        "featured"
+      ]
+    },
+    {
+      "dir": "pluginmarket/examples/blueprint/calculator",
+      "url": "https://github.com/ollamax/ollamax/releases/download/plugins/calculator-0.1.0.zip",
+      "publishTimestamp": 1797984000,
+      "labels": [
+        "featured"
+      ]
+    },
+    {
+      "dir": "pluginmarket/examples/blueprint/terminal-sandbox",
+      "url": "https://github.com/ollamax/ollamax/releases/download/plugins/terminal-sandbox-0.1.0.zip",
+      "publishTimestamp": 1797984000,
+      "labels": [
+        "featured"
+      ]
+    },
+    {
+      "dir": "pluginmarket/examples/blueprint/syntax-lint",
+      "url": "https://github.com/ollamax/ollamax/releases/download/plugins/syntax-lint-0.1.0.zip",
+      "publishTimestamp": 1797984000,
+      "labels": [
+        "featured"
+      ]
+    }
+  ],
+  "metadata": {
+    "categories": {
+      "skill": {
+        "title": {
+          "en": "Skills",
+          "zh": "技能包"
+        }
+      },
+      "mcp": {
+        "title": {
+          "en": "MCP Connectors",
+          "zh": "MCP 连接器"
+        }
+      },
+      "sandbox": {
+        "title": {
+          "en": "Sandbox",
+          "zh": "沙盒与安全"
+        }
+      },
+      "tool": {
+        "title": {
+          "en": "Tools",
+          "zh": "工具"
+        }
+      }
+    },
+    "labels": {
+      "featured": {
+        "title": {
+          "en": "Blueprint",
+          "zh": "蓝图位"
+        }
+      },
+      "skill": {
+        "title": {
+          "en": "Skill",
+          "zh": "技能"
+        }
+      },
+      "mcp": {
+        "title": {
+          "en": "MCP",
+          "zh": "MCP"
+        }
+      },
+      "tool": {
+        "title": {
+          "en": "Tool",
+          "zh": "工具"
+        }
+      },
+      "sandbox": {
+        "title": {
+          "en": "Sandbox",
+          "zh": "沙盒"
+        }
+      }
+    }
+  }
+}

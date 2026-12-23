@@ -1,0 +1,3 @@
+#!/bin/sh
+# Blueprint placeholder: safe arithmetic tool entrypoint.
+exit 0
