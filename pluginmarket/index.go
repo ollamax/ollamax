@@ -343,3 +343,22 @@ func ValidateIndex(idx MarketIndex, sourceURL string) error {
 	}
 	return nil
 }
+
+// ValidatePluginID checks a plugin identifier ("scope/name" or "name").
+func ValidatePluginID(id string) error {
+	if !pluginIDPattern.MatchString(id) || len(id) > 128 {
+		return fmt.Errorf("invalid plugin id %q", id)
+	}
+	return nil
+}
+
+// ValidateMarketVersion checks a single version record's fields (same rules
+// as index validation) so callers installing outside a full index stay safe.
+func ValidateMarketVersion(pluginName string, v MarketVersion) error {
+	idx := MarketIndex{
+		Format:  IndexFormat,
+		Title:   LocalizedText{"en": "check"},
+		Plugins: []MarketPlugin{{Name: pluginName, Versions: []MarketVersion{v}}},
+	}
+	return ValidateIndex(idx, "")
+}
