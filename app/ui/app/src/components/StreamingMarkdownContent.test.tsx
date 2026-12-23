@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import type React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { harden } from "rehype-harden";
 
 type MockStreamdownProps = {
   children?: React.ReactNode;
@@ -39,7 +40,9 @@ describe("StreamingMarkdownContent", () => {
     );
 
     const props = streamdownMock.mock.calls[0][0];
-    expect(props.rehypePlugins).toEqual(["katex"]);
+    expect(props.rehypePlugins).toHaveLength(2);
+    expect(props.rehypePlugins[0]).toBe("katex");
+    expect((props.rehypePlugins[1] as unknown[])[0]).toBe(harden);
     expect(props.rehypePlugins).not.toContain("raw");
   });
 

@@ -379,6 +379,9 @@ func (s *Server) Handler() http.Handler {
 			}()
 
 			w.Header().Set("X-Frame-Options", "DENY")
+			w.Header().Set("X-Content-Type-Options", "nosniff")
+			w.Header().Set("Referrer-Policy", "no-referrer")
+			w.Header().Set("Content-Security-Policy", "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; font-src 'self' data:; object-src 'none'; base-uri 'none'; frame-src 'none'; frame-ancestors 'none'")
 			w.Header().Set("X-Version", version.Version)
 			w.Header().Set("X-Request-ID", requestID)
 
