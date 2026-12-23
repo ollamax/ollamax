@@ -339,8 +339,14 @@ describe("ApiError status propagation", () => {
       ),
     );
 
-    await expect(getSettings()).rejects.toMatchObject({
-      name: "ApiError",
+    let caught: unknown;
+    try {
+      await getSettings();
+    } catch (error) {
+      caught = error;
+    }
+    expect(caught).toBeInstanceOf(ApiError);
+    expect(caught).toMatchObject({
       status: 502,
       body: "<html>502 Bad Gateway</html>",
     });
