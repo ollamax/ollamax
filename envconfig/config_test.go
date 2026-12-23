@@ -1,6 +1,7 @@
 package envconfig
 
 import (
+	"fmt"
 	"log/slog"
 	"math"
 	"os"
@@ -188,9 +189,9 @@ func TestBool(t *testing.T) {
 		"false": false,
 		"1":     true,
 		"0":     false,
-		// invalid values
-		"random":    true,
-		"something": true,
+		// invalid values fall back to the default (false for Bool)
+		"random":    false,
+		"something": false,
 	}
 
 	for k, v := range cases {
@@ -200,6 +201,19 @@ func TestBool(t *testing.T) {
 				t.Errorf("%s: expected %t, got %t", k, v, b)
 			}
 		})
+	}
+}
+
+func TestBoolWithDefaultInvalidFallsBackToDefault(t *testing.T) {
+	for _, defaultValue := range []bool{false, true} {
+		for _, input := range []string{"random", "yes", "2", "on", "maybe"} {
+			t.Run(fmt.Sprintf("%s_default_%t", input, defaultValue), func(t *testing.T) {
+				t.Setenv("OLLAMAX_BOOL", input)
+				if got := BoolWithDefault("OLLAMAX_BOOL")(defaultValue); got != defaultValue {
+					t.Errorf("%q with default %t: got %t", input, defaultValue, got)
+				}
+			})
+		}
 	}
 }
 
