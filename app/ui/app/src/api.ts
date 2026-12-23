@@ -32,6 +32,34 @@ Model.prototype.isCloud = function (): boolean {
   return this.model.endsWith("cloud");
 };
 
+// ApiError preserves the HTTP status and response body so callers (and React
+// Query error states) can distinguish offline/network failures from 4xx/5xx.
+export class ApiError extends Error {
+  readonly status: number;
+  readonly body?: string;
+
+  constructor(status: number, message: string, body?: string) {
+    super(message);
+    this.name = "ApiError";
+    this.status = status;
+    this.body = body;
+  }
+}
+
+async function assertOk(
+  response: Response,
+  fallbackMessage: string,
+): Promise<void> {
+  if (response.ok) return;
+  let body = "";
+  try {
+    body = (await response.text()).slice(0, 8192);
+  } catch {
+    // Response body may be unreadable; keep the status as the primary signal.
+  }
+  throw new ApiError(response.status, fallbackMessage, body);
+}
+
 export type CloudStatusSource = "env" | "config" | "both" | "none";
 export interface CloudStatusResponse {
   disabled: boolean;
@@ -168,12 +196,14 @@ export async function disconnectUser(): Promise<void> {
 
 export async function getChats(): Promise<ChatsResponse> {
   const response = await fetch(`${API_BASE}/api/v1/chats`);
+  await assertOk(response, t("获取对话列表失败"));
   const data = await response.json();
   return new ChatsResponse(data);
 }
 
 export async function getChat(chatId: string): Promise<ChatResponse> {
   const response = await fetch(`${API_BASE}/api/v1/chat/${chatId}`);
+  await assertOk(response, t("获取对话失败"));
   const data = await response.json();
   return new ChatResponse(data);
 }
@@ -383,6 +413,7 @@ export async function* sendMessage(
     signal,
   });
 
+  await assertOk(response, t("发送消息失败"));
   const events = parseJsonlFromResponse<
     ChatEventUnion | { eventName?: undefined; error?: unknown }
   >(response);
@@ -427,9 +458,7 @@ export async function getSettings(): Promise<{
   settings: Settings;
 }> {
   const response = await fetch(`${API_BASE}/api/v1/settings`);
-  if (!response.ok) {
-    throw new Error(t("获取设置失败"));
-  }
+  await assertOk(response, t("获取设置失败"));
   const data = await response.json();
   return {
     settings: new Settings(data.settings),
