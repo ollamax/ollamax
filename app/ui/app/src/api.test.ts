@@ -5,11 +5,15 @@ vi.mock("./lib/ollamax-client", () => ({
 }));
 
 import {
+  ApiError,
   fetchConnectUrl,
+  getChat,
+  getChats,
   getClaudeDesktopAvailableModels,
   getClaudeDesktopModelsSettings,
   getCodexDesktopModelsSettings,
   getIntegrationStatuses,
+  getSettings,
   sendMessage,
 } from "./api";
 import { Model } from "@/gotypes";
@@ -293,5 +297,73 @@ describe("getClaudeDesktopAvailableModels", () => {
     const models = await getClaudeDesktopAvailableModels(true);
 
     expect(models.map((model) => model.model)).toEqual(["qwen3:8b"]);
+  });
+});
+
+describe("ApiError status propagation", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it("throws ApiError with status and body for non-ok JSON responses", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(
+        new Response(JSON.stringify({ error: "not found" }), {
+          status: 404,
+          headers: { "Content-Type": "application/json" },
+        }),
+      ),
+    );
+
+    await expect(getChats()).rejects.toMatchObject({
+      name: "ApiError",
+      status: 404,
+      body: JSON.stringify({ error: "not found" }),
+    });
+    await expect(getChat("abc")).rejects.toMatchObject({
+      name: "ApiError",
+      status: 404,
+    });
+  });
+
+  it("throws ApiError on 500 HTML instead of parsing it as data", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(
+        new Response("<html>502 Bad Gateway</html>", {
+          status: 502,
+          headers: { "Content-Type": "text/html" },
+        }),
+      ),
+    );
+
+    await expect(getSettings()).rejects.toMatchObject({
+      name: "ApiError",
+      status: 502,
+      body: "<html>502 Bad Gateway</html>",
+    });
+  });
+
+  it("throws ApiError before streaming a non-ok sendMessage response", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi
+        .fn()
+        .mockResolvedValue(new Response("upstream error", { status: 503 })),
+    );
+
+    const events = [];
+    await expect(async () => {
+      for await (const event of sendMessage(
+        "chat-id",
+        "hi",
+        new Model({ model: "m" } as never),
+      )) {
+        events.push(event);
+      }
+    }).rejects.toMatchObject({ name: "ApiError", status: 503 });
+    expect(events).toEqual([]);
   });
 });
