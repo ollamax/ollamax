@@ -17,12 +17,9 @@ import (
 	"github.com/ollamax/ollamax/types/model"
 )
 
-var listModelsCacheTTL = 300 * time.Millisecond
-
 var listModelsSnapshot struct {
 	mu          sync.Mutex
 	fingerprint string
-	checkedAt   time.Time
 	models      []api.ListModelResponse
 }
 
@@ -49,20 +46,10 @@ func listModels(ctx context.Context) ([]api.ListModelResponse, error) {
 			return nil, err
 		}
 	}
-	now := time.Now()
-	listModelsSnapshot.mu.Lock()
-	cached := listModelsSnapshot.models
-	if cached != nil && now.Sub(listModelsSnapshot.checkedAt) < listModelsCacheTTL {
-		listModelsSnapshot.mu.Unlock()
-		return cloneListModels(cached), nil
-	}
-	listModelsSnapshot.mu.Unlock()
-
 	fp, err := manifest.ManifestsFingerprint(true)
 	if err == nil && fp != "" {
 		listModelsSnapshot.mu.Lock()
 		if listModelsSnapshot.models != nil && listModelsSnapshot.fingerprint == fp {
-			listModelsSnapshot.checkedAt = time.Now()
 			cached := cloneListModels(listModelsSnapshot.models)
 			listModelsSnapshot.mu.Unlock()
 			return cached, nil
@@ -75,7 +62,6 @@ func listModels(ctx context.Context) ([]api.ListModelResponse, error) {
 		}
 		listModelsSnapshot.mu.Lock()
 		listModelsSnapshot.fingerprint = fp
-		listModelsSnapshot.checkedAt = time.Now()
 		listModelsSnapshot.models = cloneListModels(models)
 		listModelsSnapshot.mu.Unlock()
 		return models, nil

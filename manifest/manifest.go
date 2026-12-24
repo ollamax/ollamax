@@ -1770,28 +1770,59 @@ type namedManifestRef struct {
 // derived from the Lstat data already collected during enumeration (no extra
 // file opens). It changes whenever a manifest is added, removed, renamed, or
 // rewritten, allowing callers to memoize expensive model metadata.
-func ManifestsFingerprint(continueOnError bool) (string, error) {
-	refs, err := namedManifestRefs(continueOnError)
-	if err != nil {
-		return "", err
+func ManifestsFingerprint(_ bool) (string, error) {
+	type fileEntry struct {
+		path string
+		mt   int64
+		sz   int64
 	}
-	type entry struct {
-		key string
-		mt  int64
-		sz  int64
+	var entries []fileEntry
+
+	var walk func(dir string) error
+	walk = func(dir string) error {
+		// os.ReadDir fetches names, types, sizes and mtimes in bulk readdir
+		// calls on Windows (no per-file Lstat syscall like WalkDir+Info).
+		dirEntries, err := os.ReadDir(dir)
+		if err != nil {
+			if os.IsNotExist(err) {
+				return nil
+			}
+			return err
+		}
+		for _, de := range dirEntries {
+			p := filepath.Join(dir, de.Name())
+			if de.IsDir() {
+				if err := walk(p); err != nil {
+					return err
+				}
+				continue
+			}
+			info, err := de.Info()
+			if err != nil {
+				if os.IsNotExist(err) {
+					continue
+				}
+				return err
+			}
+			entries = append(entries, fileEntry{path: p, mt: info.ModTime().UnixNano(), sz: info.Size()})
+		}
+		return nil
 	}
-	entries := make([]entry, 0, len(refs))
-	for n, ref := range refs {
-		entries = append(entries, entry{
-			key: n.String() + "\x00" + ref.path,
-			mt:  ref.mtimeNs,
-			sz:  ref.size,
-		})
+
+	for _, rootFn := range []func() (string, error){V2Path, Path} {
+		root, err := rootFn()
+		if err != nil {
+			return "", err
+		}
+		if err := walk(root); err != nil {
+			return "", err
+		}
 	}
-	slices.SortFunc(entries, func(a, b entry) int { return strings.Compare(a.key, b.key) })
+
+	slices.SortFunc(entries, func(a, b fileEntry) int { return strings.Compare(a.path, b.path) })
 	h := sha256.New()
 	for _, e := range entries {
-		fmt.Fprintf(h, "%s|%d|%d\n", e.key, e.mt, e.sz)
+		fmt.Fprintf(h, "%s|%d|%d\n", e.path, e.mt, e.sz)
 	}
 	return fmt.Sprintf("%x", h.Sum(nil)), nil
 }

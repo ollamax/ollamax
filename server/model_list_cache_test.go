@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/ollamax/ollamax/manifest"
 	"github.com/ollamax/ollamax/types/model"
 )
 
@@ -61,28 +62,8 @@ func TestListModelsSnapshotCacheInvalidation(t *testing.T) {
 	t.Setenv("OLLAMAX_MODELS", root)
 	ctx := context.Background()
 
-	// Test fingerprint invalidation with TTL=0 so each call re-checks Lstat.
-	oldTTL := listModelsCacheTTL
-	t.Cleanup(func() { listModelsCacheTTL = oldTTL })
-
-	// Phase A: TTL window returns snapshot without re-checking disk.
 	writeListTestModel(t, root, "alpha:latest", "llama", "Q4_K_M")
-	listModelsCacheTTL = 30 * time.Second
 	first, err := listModels(ctx)
-	if err != nil || len(first) != 1 {
-		t.Fatalf("initial list: %v (%d models)", err, len(first))
-	}
-	writeListTestModel(t, root, "ttl-test:latest", "phi", "Q4_K_M")
-	cachedDuringTTL, err := listModels(ctx)
-	if err != nil || len(cachedDuringTTL) != 1 {
-		t.Fatalf("expected snapshot reuse within TTL, got %d models (err=%v)", len(cachedDuringTTL), err)
-	}
-	_ = os.Remove(filepath.Join(root, "manifests", filepath.FromSlash(model.ParseName("ttl-test:latest").Filepath())))
-
-	// Phase B: TTL=0 -> fingerprint changes invalidate immediately.
-	listModelsCacheTTL = 0
-
-	first, err = listModels(ctx)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -142,6 +123,13 @@ func BenchmarkListModelsSnapshot(b *testing.B) {
 	b.Run("uncached_compute", func(b *testing.B) {
 		for i := 0; i < b.N; i++ {
 			if _, err := computeListModels(ctx); err != nil {
+				b.Fatal(err)
+			}
+		}
+	})
+	b.Run("fingerprint_only", func(b *testing.B) {
+		for i := 0; i < b.N; i++ {
+			if _, err := manifest.ManifestsFingerprint(true); err != nil {
 				b.Fatal(err)
 			}
 		}
