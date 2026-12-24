@@ -8,6 +8,7 @@ import (
 	"os"
 	"slices"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/ollamax/ollamax/api"
@@ -16,10 +17,73 @@ import (
 	"github.com/ollamax/ollamax/types/model"
 )
 
-// listModels builds /api/tags from the manifests and the per-blob metadata
-// files, extracting for any blob that has none yet. Manifest lists contribute
-// one row for the locally preferred child.
+var listModelsCacheTTL = 300 * time.Millisecond
+
+var listModelsSnapshot struct {
+	mu          sync.Mutex
+	fingerprint string
+	checkedAt   time.Time
+	models      []api.ListModelResponse
+}
+
+// cloneListModels copies the slice and its nested string slices so callers
+// can never mutate the cached snapshot.
+func cloneListModels(in []api.ListModelResponse) []api.ListModelResponse {
+	out := make([]api.ListModelResponse, len(in))
+	for i, m := range in {
+		out[i] = m
+		if m.Details.Families != nil {
+			out[i].Details.Families = slices.Clone(m.Details.Families)
+		}
+	}
+	return out
+}
+
+// listModels builds /api/tags. Unchanged manifests reuse a memoized snapshot
+// keyed by the Lstat-derived manifest fingerprint (no manifest/config/GGUF
+// re-parsing and no second config read on cache hits); any added, removed, or
+// rewritten manifest changes the fingerprint and triggers a full rebuild.
 func listModels(ctx context.Context) ([]api.ListModelResponse, error) {
+	if ctx != nil {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+	}
+	now := time.Now()
+	listModelsSnapshot.mu.Lock()
+	cached := listModelsSnapshot.models
+	if cached != nil && now.Sub(listModelsSnapshot.checkedAt) < listModelsCacheTTL {
+		listModelsSnapshot.mu.Unlock()
+		return cloneListModels(cached), nil
+	}
+	listModelsSnapshot.mu.Unlock()
+
+	fp, err := manifest.ManifestsFingerprint(true)
+	if err == nil && fp != "" {
+		listModelsSnapshot.mu.Lock()
+		if listModelsSnapshot.models != nil && listModelsSnapshot.fingerprint == fp {
+			listModelsSnapshot.checkedAt = time.Now()
+			cached := cloneListModels(listModelsSnapshot.models)
+			listModelsSnapshot.mu.Unlock()
+			return cached, nil
+		}
+		listModelsSnapshot.mu.Unlock()
+
+		models, err := computeListModels(ctx)
+		if err != nil {
+			return nil, err
+		}
+		listModelsSnapshot.mu.Lock()
+		listModelsSnapshot.fingerprint = fp
+		listModelsSnapshot.checkedAt = time.Now()
+		listModelsSnapshot.models = cloneListModels(models)
+		listModelsSnapshot.mu.Unlock()
+		return models, nil
+	}
+	return computeListModels(ctx)
+}
+
+func computeListModels(ctx context.Context) ([]api.ListModelResponse, error) {
 	manifests, err := manifest.Manifests(true)
 	if err != nil {
 		return nil, err
@@ -171,9 +235,17 @@ func displayRunnerForManifest(mf *manifest.Manifest) (string, error) {
 // the loaded model when one is available. Capabilities come from the same
 // Model.Capabilities() the inference path uses, so the two cannot drift.
 func describeModelFromManifest(name model.Name, mf *manifest.Manifest, runner string, m *Model) (api.ListModelResponse, error) {
-	cfg, err := readModelListConfig(mf)
-	if err != nil {
-		return api.ListModelResponse{}, err
+	// GetModel already decoded ConfigV2 into m.Config; reuse it instead of
+	// opening and decoding the config blob a second time on every /api/tags call.
+	var cfg model.ConfigV2
+	if m != nil {
+		cfg = m.Config
+	} else {
+		var err error
+		cfg, err = readModelListConfig(mf)
+		if err != nil {
+			return api.ListModelResponse{}, err
+		}
 	}
 
 	var modified time.Time

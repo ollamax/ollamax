@@ -1760,8 +1760,40 @@ func Manifests(continueOnError bool) (map[model.Name]*Manifest, error) {
 }
 
 type namedManifestRef struct {
-	path string
-	root string
+	path    string
+	root    string
+	mtimeNs int64
+	size    int64
+}
+
+// ManifestsFingerprint returns a content fingerprint of all named manifests
+// derived from the Lstat data already collected during enumeration (no extra
+// file opens). It changes whenever a manifest is added, removed, renamed, or
+// rewritten, allowing callers to memoize expensive model metadata.
+func ManifestsFingerprint(continueOnError bool) (string, error) {
+	refs, err := namedManifestRefs(continueOnError)
+	if err != nil {
+		return "", err
+	}
+	type entry struct {
+		key string
+		mt  int64
+		sz  int64
+	}
+	entries := make([]entry, 0, len(refs))
+	for n, ref := range refs {
+		entries = append(entries, entry{
+			key: n.String() + "\x00" + ref.path,
+			mt:  ref.mtimeNs,
+			sz:  ref.size,
+		})
+	}
+	slices.SortFunc(entries, func(a, b entry) int { return strings.Compare(a.key, b.key) })
+	h := sha256.New()
+	for _, e := range entries {
+		fmt.Fprintf(h, "%s|%d|%d\n", e.key, e.mt, e.sz)
+	}
+	return fmt.Sprintf("%x", h.Sum(nil)), nil
 }
 
 func namedManifestRefs(continueOnError bool) (map[model.Name]namedManifestRef, error) {
@@ -1823,7 +1855,12 @@ func collectManifestRefs(refs map[model.Name]namedManifestRef, root string, cont
 				continue
 			}
 
-			refs[n] = namedManifestRef{path: match, root: root}
+			refs[n] = namedManifestRef{
+				path:    match,
+				root:    root,
+				mtimeNs: fi.ModTime().UnixNano(),
+				size:    fi.Size(),
+			}
 		}
 	}
 
