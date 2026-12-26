@@ -87,7 +87,7 @@ function SaveBar({
 }) {
   return (
     <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-neutral-100 pt-4 dark:border-neutral-700/60">
-      <div className="min-h-5 text-xs">
+      <div className="min-h-5 min-w-0 flex-1 text-xs">
         {error && (
           <span className="text-red-600 dark:text-red-400">{error}</span>
         )}
@@ -97,18 +97,24 @@ function SaveBar({
           </span>
         )}
       </div>
-      <div className="flex items-center gap-2">
+      <div className="flex shrink-0 items-center gap-2">
         {onReset && (
           <Button
             type="button"
             color="white"
+            className="shrink-0 whitespace-nowrap"
             disabled={saving}
             onClick={onReset}
           >
             {t("恢复默认")}
           </Button>
         )}
-        <Button type="button" disabled={saving} onClick={onSave}>
+        <Button
+          type="button"
+          className="shrink-0 whitespace-nowrap"
+          disabled={saving}
+          onClick={onSave}
+        >
           {saving ? t("正在应用…") : saveLabel}
         </Button>
       </div>
@@ -166,7 +172,7 @@ export function LocalAPISettingsCard() {
     <div className="space-y-4">
       {/* Listen address & port */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
+        <div className="min-w-[220px] flex-1">
           <div className="text-sm font-medium text-neutral-900 dark:text-white">
             {t("本地 API 监听地址与端口")}
           </div>
@@ -176,8 +182,8 @@ export function LocalAPISettingsCard() {
             )}
           </div>
         </div>
-        <div className="flex items-center gap-2">
-          <div className="flex rounded-lg border border-neutral-200 p-0.5 dark:border-neutral-700">
+        <div className="flex shrink-0 items-center gap-2">
+          <div className="flex shrink-0 rounded-lg border border-neutral-200 p-0.5 dark:border-neutral-700">
             {[
               { host: "127.0.0.1", label: t("仅本机") },
               { host: "0.0.0.0", label: t("开放局域网") },
@@ -186,7 +192,7 @@ export function LocalAPISettingsCard() {
                 key={opt.host}
                 type="button"
                 onClick={() => setField("listenHost", opt.host)}
-                className={`rounded-md px-3 py-1 text-xs transition-colors duration-150 motion-reduce:transition-none ${
+                className={`shrink-0 whitespace-nowrap rounded-md px-3 py-1 text-xs transition-colors duration-150 motion-reduce:transition-none ${
                   (cfg.listenHost || "127.0.0.1") === opt.host
                     ? "bg-neutral-900 text-white dark:bg-neutral-100 dark:text-neutral-900"
                     : "text-neutral-600 hover:bg-neutral-100 dark:text-neutral-300 dark:hover:bg-neutral-700"
@@ -196,15 +202,17 @@ export function LocalAPISettingsCard() {
               </button>
             ))}
           </div>
-          <input
-            type="number"
-            min={1}
-            max={65535}
-            value={cfg.port}
-            aria-label={t("本地 API 端口")}
-            onChange={(e) => setField("port", Number(e.target.value))}
-            className={`${inputCls} w-28 font-mono`}
-          />
+          <div className="w-28 shrink-0">
+            <input
+              type="number"
+              min={1}
+              max={65535}
+              value={cfg.port}
+              aria-label={t("本地 API 端口")}
+              onChange={(e) => setField("port", Number(e.target.value))}
+              className={`${inputCls} font-mono`}
+            />
+          </div>
         </div>
       </div>
       {!portValid && (
@@ -227,7 +235,7 @@ export function LocalAPISettingsCard() {
 
       {/* API key */}
       <div className="flex items-center justify-between gap-4 border-t border-neutral-100 pt-4 dark:border-neutral-700/60">
-        <div>
+        <div className="min-w-0">
           <div className="text-sm font-medium text-neutral-900 dark:text-white">
             {t("API 密钥鉴权（sk- 密钥）")}
           </div>
@@ -238,6 +246,7 @@ export function LocalAPISettingsCard() {
           </div>
         </div>
         <Switch
+          className="shrink-0"
           checked={cfg.apiAuthEnabled}
           onChange={(checked) => {
             setField("apiAuthEnabled", checked);
@@ -253,11 +262,12 @@ export function LocalAPISettingsCard() {
             aria-label="API Key"
             onChange={(e) => setField("apiKey", e.target.value.trim())}
             placeholder="sk-xxxxxxxxxxxxx"
-            className={`${inputCls} flex-1 min-w-[220px] font-mono`}
+            className={`${inputCls} min-w-[220px] flex-1 font-mono`}
           />
           <Button
             type="button"
             color="white"
+            className="shrink-0 whitespace-nowrap"
             onClick={() => setField("apiKey", generateAPIKey())}
           >
             {t("生成密钥")}
@@ -265,6 +275,7 @@ export function LocalAPISettingsCard() {
           <Button
             type="button"
             color="white"
+            className="shrink-0 whitespace-nowrap"
             onClick={() => setShowKey(!showKey)}
           >
             {showKey ? t("隐藏") : t("显示")}
@@ -286,7 +297,7 @@ export function LocalAPISettingsCard() {
 
       {/* CORS */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-neutral-100 pt-4 dark:border-neutral-700/60">
-        <div>
+        <div className="min-w-[220px] flex-1">
           <div className="text-sm font-medium text-neutral-900 dark:text-white">
             {t("浏览器跨域来源（OLLAMAX_ORIGINS）")}
           </div>
@@ -296,17 +307,18 @@ export function LocalAPISettingsCard() {
             )}
           </div>
         </div>
-        <div className="flex flex-1 items-center gap-2 min-w-[240px] max-w-md">
+        <div className="flex min-w-[260px] flex-1 items-center gap-2 sm:max-w-md">
           <input
             value={cfg.origins}
             onChange={(e) => setField("origins", e.target.value)}
             placeholder="* 或 https://example.com"
             aria-label="OLLAMAX_ORIGINS"
-            className={`${inputCls} font-mono`}
+            className={`${inputCls} min-w-0 flex-1 font-mono`}
           />
           <Button
             type="button"
             color="white"
+            className="shrink-0 whitespace-nowrap"
             onClick={() => setField("origins", "*")}
           >
             {t("设为 *")}
@@ -336,7 +348,7 @@ export function LocalAPISettingsCard() {
               key={tab.kind}
               type="button"
               onClick={() => setSnippetKind(tab.kind)}
-              className={`rounded-md px-2.5 py-1 text-xs transition-colors duration-150 motion-reduce:transition-none ${
+              className={`shrink-0 whitespace-nowrap rounded-md px-2.5 py-1 text-xs transition-colors duration-150 motion-reduce:transition-none ${
                 snippetKind === tab.kind
                   ? "bg-neutral-900 text-white dark:bg-neutral-100 dark:text-neutral-900"
                   : "bg-neutral-100 text-neutral-600 dark:bg-neutral-700/60 dark:text-neutral-300"
@@ -353,6 +365,7 @@ export function LocalAPISettingsCard() {
           <Button
             type="button"
             color="white"
+            className="shrink-0 whitespace-nowrap"
             onClick={() => void copySnippet()}
           >
             {copied ? t("已复制") : t("复制配置")}
@@ -591,13 +604,14 @@ export function InferenceTuningSettingsCard() {
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-4 border-t border-neutral-100 pt-4 dark:border-neutral-700/60">
-        <div className="flex items-center gap-8">
-          <div className="flex items-center gap-3">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-8 gap-y-3">
+          <div className="flex min-w-0 shrink-0 items-center gap-3">
             <Switch
+              className="shrink-0"
               checked={cfg.integratedGpu}
               onChange={(c) => setField("integratedGpu", c)}
             />
-            <div>
+            <div className="min-w-0">
               <div className="text-sm font-medium text-neutral-900 dark:text-white">
                 {t("启用核显加速（OLLAMAX_IGPU_ENABLE）")}
               </div>
@@ -606,12 +620,13 @@ export function InferenceTuningSettingsCard() {
               </div>
             </div>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex min-w-0 shrink-0 items-center gap-3">
             <Switch
+              className="shrink-0"
               checked={cfg.debug}
               onChange={(c) => setField("debug", c)}
             />
-            <div className="text-sm font-medium text-neutral-900 dark:text-white">
+            <div className="text-sm font-medium whitespace-nowrap text-neutral-900 dark:text-white">
               {t("调试日志（OLLAMAX_DEBUG）")}
             </div>
           </div>
