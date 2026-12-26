@@ -227,7 +227,7 @@ func (in *Installer) Install(ctx context.Context, id string, v pluginmarket.Mark
 	if err := os.MkdirAll(pkgRoot, 0o755); err != nil {
 		return LockEntry{}, err
 	}
-	if err := unpackZip(archivePath, pkgRoot, in.cfg.MaxExtractedBytes, in.cfg.MaxFileBytes); err != nil {
+	if err := unpackArchive(archivePath, pkgRoot, in.cfg.MaxExtractedBytes, in.cfg.MaxFileBytes); err != nil {
 		return LockEntry{}, fmt.Errorf("unpack: %w", err)
 	}
 
