@@ -1093,3 +1093,360 @@ export async function getPluginRuntime(): Promise<RuntimePlugin[]> {
   );
   return res.plugins ?? [];
 }
+
+// ---------------------------------------------------------------------------
+// HF mirror resolution + multi-thread downloads
+// ---------------------------------------------------------------------------
+
+export type HFMirror = { id: string; name: string; baseUrl: string };
+
+export type HFMirrorCheck = {
+  mirror: HFMirror;
+  repoUrl: string;
+  ok: boolean;
+  statusCode?: number;
+  latencyMs: number;
+  speedBps?: number;
+  sampleFile?: string;
+  fileCount?: number;
+  totalSize?: number;
+  resolvedUrl?: string;
+  error?: string;
+};
+
+export type HFRepoRef = {
+  owner: string;
+  name: string;
+  revision?: string;
+  subpath?: string;
+};
+
+export type HFResolution = {
+  input: string;
+  repo: HFRepoRef;
+  suggested?: HFMirrorCheck;
+  mirrors: HFMirrorCheck[];
+  message?: string;
+};
+
+export type HFRepoFile = {
+  path: string;
+  size: number;
+  sha256?: string;
+  lfs?: boolean;
+};
+
+export type HFFilesResponse = {
+  repo: string;
+  revision: string;
+  repoUrl: string;
+  mirror: HFMirror;
+  files: HFRepoFile[];
+  totalSize: number;
+  ggufFiles: string[];
+  sourceLink: string;
+};
+
+export type HFFileProgress = {
+  path: string;
+  size: number;
+  downloaded: number;
+  status: string;
+  error?: string;
+};
+
+export type HFJob = {
+  id: string;
+  repo: string;
+  revision: string;
+  mirrorId: string;
+  mirrorName: string;
+  mirrorBaseUrl: string;
+  repoUrl: string;
+  status: "downloading" | "paused" | "done" | "error";
+  error?: string;
+  files: HFFileProgress[];
+  downloaded: number;
+  total: number;
+  speed: number;
+  destDir: string;
+  connections: number;
+  startedAt: string;
+  finishedAt?: string;
+};
+
+export function resolveHFMirror(url: string): Promise<HFResolution> {
+  return pluginRequest<HFResolution>(
+    "/api/v1/hf/resolve",
+    pluginJSONInit("POST", { url }),
+  );
+}
+
+export function listHFFiles(
+  url: string,
+  mirror = "",
+): Promise<HFFilesResponse> {
+  return pluginRequest<HFFilesResponse>(
+    "/api/v1/hf/files",
+    pluginJSONInit("POST", { url, mirror }),
+  );
+}
+
+export function startHFDownload(args: {
+  url: string;
+  mirror?: string;
+  files: string[];
+  connections?: number;
+}): Promise<HFJob> {
+  return pluginRequest<HFJob>(
+    "/api/v1/hf/downloads",
+    pluginJSONInit("POST", args),
+  );
+}
+
+export function getHFDownload(id: string): Promise<HFJob> {
+  return pluginRequest<HFJob>(`/api/v1/hf/downloads/${encodeURIComponent(id)}`);
+}
+
+export async function listHFDownloads(): Promise<HFJob[]> {
+  const res = await pluginRequest<{ jobs: HFJob[] }>("/api/v1/hf/downloads");
+  return res.jobs ?? [];
+}
+
+export function pauseHFDownload(id: string): Promise<HFJob> {
+  return pluginRequest<HFJob>(
+    `/api/v1/hf/downloads/${encodeURIComponent(id)}/pause`,
+    { method: "POST" },
+  );
+}
+
+export function resumeHFDownload(id: string): Promise<HFJob> {
+  return pluginRequest<HFJob>(
+    `/api/v1/hf/downloads/${encodeURIComponent(id)}/resume`,
+    { method: "POST" },
+  );
+}
+
+export async function importHFDownload(
+  jobId: string,
+  args: {
+    path: string;
+    author: string;
+    name: string;
+    tag: string;
+    license?: string;
+    replace?: boolean;
+  },
+): Promise<{
+  model: string;
+  digest?: string;
+  size?: number;
+  replaced?: string[];
+}> {
+  const response = await fetch(
+    `${API_BASE}/api/v1/hf/downloads/${encodeURIComponent(jobId)}/import`,
+    pluginJSONInit("POST", args),
+  );
+  let body = "";
+  try {
+    body = await response.text();
+  } catch {
+    // ignore unreadable body
+  }
+  let payload: unknown = null;
+  try {
+    payload = JSON.parse(body);
+  } catch {
+    // not JSON
+  }
+  if (response.ok && payload) {
+    return payload as {
+      model: string;
+      digest?: string;
+      size?: number;
+      replaced?: string[];
+    };
+  }
+  const errObj = payload as {
+    error?: string;
+    model?: string;
+    existing?: string[];
+  } | null;
+  if (response.status === 409 && errObj?.error === "model_exists") {
+    // Lazy import avoids a runtime cycle with api -> ggufImport -> i18n? none,
+    // but keep the dependency local to the conflict path.
+    const { GGUFModelExistsError } = await import("./lib/ggufImport");
+    throw new GGUFModelExistsError(errObj.model ?? "", errObj.existing ?? []);
+  }
+  throw new Error(errObj?.error || body.trim() || `HTTP ${response.status}`);
+}
+
+// ---------------------------------------------------------------------------
+// GGUF conversion (Unsloth pipeline + built-in llama.cpp tools)
+// ---------------------------------------------------------------------------
+
+export type ConverterEngineStatus = {
+  id: string;
+  name: string;
+  available: boolean;
+  version?: string;
+  detail: string;
+  python?: string;
+};
+
+export type ConverterPythonInfo = {
+  path: string;
+  version?: string;
+  unslothVersion?: string;
+  hasUnsloth: boolean;
+  hasTorch: boolean;
+};
+
+export type ConverterEnvironment = {
+  engines: ConverterEngineStatus[];
+  recommended: string;
+  converterDir: string;
+  converterReady: boolean;
+  quantizer: string;
+  quantizerReady: boolean;
+  pythons: ConverterPythonInfo[];
+  quantizations: string[];
+  platform: string;
+};
+
+export type ConverterInspect = {
+  path: string;
+  isDir: boolean;
+  isGGUF: boolean;
+  looksLikeHF: boolean;
+  modelName: string;
+  architecture?: string;
+  modelType?: string;
+  dtype?: string;
+  format?: string;
+  totalBytes: number;
+  fileCount: number;
+  shardCount?: number;
+};
+
+export type ConverterOutputFile = { path: string; size: number };
+
+export type ConverterJob = {
+  id: string;
+  engine: string;
+  input: string;
+  outputDir: string;
+  quant: string;
+  modelName: string;
+  status: "running" | "done" | "error" | "canceled";
+  phase: string;
+  progress: number;
+  error?: string;
+  logs: string[];
+  outputs?: ConverterOutputFile[];
+  startedAt: string;
+  finishedAt?: string;
+  elapsedSeconds: number;
+  keepBase?: boolean;
+};
+
+export function getConverterStatus(
+  refresh = false,
+): Promise<ConverterEnvironment> {
+  return pluginRequest<ConverterEnvironment>(
+    `/api/v1/converter/status${refresh ? "?refresh=1" : ""}`,
+  );
+}
+
+export function inspectConverterInput(
+  input: string,
+): Promise<ConverterInspect> {
+  return pluginRequest<ConverterInspect>(
+    "/api/v1/converter/inspect",
+    pluginJSONInit("POST", { input }),
+  );
+}
+
+export function startConverterJob(args: {
+  engine: string;
+  input: string;
+  quant: string;
+  modelName?: string;
+  keepBase?: boolean;
+}): Promise<ConverterJob> {
+  return pluginRequest<ConverterJob>(
+    "/api/v1/converter/jobs",
+    pluginJSONInit("POST", args),
+  );
+}
+
+export function getConverterJob(id: string): Promise<ConverterJob> {
+  return pluginRequest<ConverterJob>(
+    `/api/v1/converter/jobs/${encodeURIComponent(id)}`,
+  );
+}
+
+export function cancelConverterJob(id: string): Promise<ConverterJob> {
+  return pluginRequest<ConverterJob>(
+    `/api/v1/converter/jobs/${encodeURIComponent(id)}/cancel`,
+    { method: "POST" },
+  );
+}
+
+async function importLocalResponse(response: Response): Promise<{
+  model: string;
+  digest?: string;
+  size?: number;
+  replaced?: string[];
+}> {
+  let body = "";
+  try {
+    body = await response.text();
+  } catch {
+    // ignore unreadable body
+  }
+  let payload: unknown = null;
+  try {
+    payload = JSON.parse(body);
+  } catch {
+    // not JSON
+  }
+  if (response.ok && payload) {
+    return payload as {
+      model: string;
+      digest?: string;
+      size?: number;
+      replaced?: string[];
+    };
+  }
+  const errObj = payload as {
+    error?: string;
+    model?: string;
+    existing?: string[];
+  } | null;
+  if (response.status === 409 && errObj?.error === "model_exists") {
+    const { GGUFModelExistsError } = await import("./lib/ggufImport");
+    throw new GGUFModelExistsError(errObj.model ?? "", errObj.existing ?? []);
+  }
+  throw new Error(errObj?.error || body.trim() || `HTTP ${response.status}`);
+}
+
+export async function importLocalGGUF(args: {
+  path: string;
+  author: string;
+  name: string;
+  tag: string;
+  license?: string;
+  replace?: boolean;
+}): Promise<{
+  model: string;
+  digest?: string;
+  size?: number;
+  replaced?: string[];
+}> {
+  const response = await fetch(
+    `${API_BASE}/api/v1/models/import-local`,
+    pluginJSONInit("POST", args),
+  );
+  return importLocalResponse(response);
+}

@@ -80,17 +80,19 @@ func (w *Webview) Run(path string) unsafe.Pointer {
 			}
 		});
 
-		// Prevent back/forward navigation
+		// Prevent back/forward navigation while keeping query parameters intact
+		// (deep links such as /convert?input=... rely on the search string).
 		window.addEventListener('popstate', function(e) {
 			e.preventDefault();
-			history.pushState(null, '', window.location.pathname);
+			history.pushState(null, '', window.location.pathname + window.location.search + window.location.hash);
 			return false;
 		});
 
-		// Clear history on load
+		// Clear history on load without dropping the current query string.
 		window.addEventListener('load', function() {
-			history.pushState(null, '', window.location.pathname);
-			window.history.replaceState(null, '', window.location.pathname);
+			var currentUrl = window.location.pathname + window.location.search + window.location.hash;
+			history.pushState(null, '', currentUrl);
+			window.history.replaceState(null, '', currentUrl);
 		});
 
 		// Set token cookie

@@ -2,6 +2,8 @@ import { t } from "@/i18n";
 import { Link } from "@/components/ui/link";
 import { ChatIcon } from "@/components/ChatIcon";
 import {
+  ArrowsRightLeftIcon,
+  CloudArrowDownIcon,
   Cog6ToothIcon,
   MagnifyingGlassIcon,
   PuzzlePieceIcon,
@@ -11,7 +13,8 @@ import { usePluginRuntime } from "@/hooks/usePluginRuntime";
 import { useLanguage } from "@/hooks/useLanguage";
 import { localizedText } from "@/api";
 
-type AppSection = "apps" | "chat" | "store" | "plugins" | "settings";
+type AppSection =
+  "apps" | "chat" | "store" | "plugins" | "hf" | "convert" | "settings";
 
 export function AppNavigation({ current }: { current: AppSection }) {
   const { language } = useLanguage();
@@ -50,6 +53,14 @@ export function AppNavigation({ current }: { current: AppSection }) {
       <Link to="/plugins" className={itemClass("plugins")} draggable={false}>
         <PuzzlePieceIcon className="h-5 w-5 stroke-current" />
         <span className="truncate">{t("插件商城")}</span>
+      </Link>
+      <Link to="/hf" className={itemClass("hf")} draggable={false}>
+        <CloudArrowDownIcon className="h-5 w-5 stroke-current" />
+        <span className="truncate">{t("HF 镜像下载")}</span>
+      </Link>
+      <Link to="/convert" className={itemClass("convert")} draggable={false}>
+        <ArrowsRightLeftIcon className="h-5 w-5 stroke-current" />
+        <span className="truncate">{t("转换 GGUF")}</span>
       </Link>
       {contributedPages.map(({ plugin, page }) => (
         <Link

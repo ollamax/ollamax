@@ -37,8 +37,10 @@ import (
 	"github.com/ollamax/ollamax/app/version"
 	ollamaxAuth "github.com/ollamax/ollamax/auth"
 	"github.com/ollamax/ollamax/cmd/launch"
+	"github.com/ollamax/ollamax/converter"
 	"github.com/ollamax/ollamax/engineplugins"
 	"github.com/ollamax/ollamax/envconfig"
+	"github.com/ollamax/ollamax/hfhub"
 	"github.com/ollamax/ollamax/llm"
 	"github.com/ollamax/ollamax/manifest"
 	"github.com/ollamax/ollamax/modelstore"
@@ -228,6 +230,14 @@ type Server struct {
 	pluginOnce    sync.Once
 	pluginHostVal *pluginhost.Host
 	pluginHostErr error
+
+	// HFDownloads tracks Hugging Face mirror downloads. When nil the shared
+	// hfhub.DefaultManager is used.
+	HFDownloads *hfhub.Manager
+
+	// Converter tracks Unsloth / llama.cpp GGUF conversion jobs. When nil the
+	// shared converter.DefaultManager is used.
+	Converter *converter.Manager
 }
 
 func (s *Server) log() *slog.Logger {
@@ -481,6 +491,25 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("PUT /api/v1/plugin-market/settings", handle(s.pluginSetSettings))
 	mux.Handle("GET /api/v1/plugin-market/runtime", handle(s.pluginRuntime))
 	mux.Handle("POST /api/v1/models/import-gguf", handle(s.importGGUFModel))
+
+	// Hugging Face mirror resolution + multi-thread downloads.
+	mux.Handle("POST /api/v1/hf/resolve", handle(s.hfResolve))
+	mux.Handle("POST /api/v1/hf/files", handle(s.hfFiles))
+	mux.Handle("GET /api/v1/hf/downloads", handle(s.hfListDownloads))
+	mux.Handle("POST /api/v1/hf/downloads", handle(s.hfStartDownload))
+	mux.Handle("GET /api/v1/hf/downloads/{id}", handle(s.hfGetDownload))
+	mux.Handle("POST /api/v1/hf/downloads/{id}/pause", handle(s.hfPauseDownload))
+	mux.Handle("POST /api/v1/hf/downloads/{id}/resume", handle(s.hfResumeDownload))
+	mux.Handle("POST /api/v1/hf/downloads/{id}/import", handle(s.hfImportDownload))
+
+	// GGUF format conversion (Unsloth pipeline + built-in llama.cpp tools).
+	mux.Handle("GET /api/v1/converter/status", handle(s.converterStatus))
+	mux.Handle("POST /api/v1/converter/inspect", handle(s.converterInspect))
+	mux.Handle("GET /api/v1/converter/jobs", handle(s.converterListJobs))
+	mux.Handle("POST /api/v1/converter/jobs", handle(s.converterStartJob))
+	mux.Handle("GET /api/v1/converter/jobs/{id}", handle(s.converterGetJob))
+	mux.Handle("POST /api/v1/converter/jobs/{id}/cancel", handle(s.converterCancelJob))
+	mux.Handle("POST /api/v1/models/import-local", handle(s.importLocalGGUF))
 	// Static assets for sandboxed plugin frames are deliberately not behind the
 	// token gate (see servePluginAsset for the isolation details).
 	mux.HandleFunc("GET /api/v1/plugin-market/asset/", s.servePluginAsset)

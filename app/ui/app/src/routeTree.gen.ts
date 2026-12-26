@@ -11,6 +11,8 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ConnectRouteImport } from './routes/connect'
+import { Route as ConvertRouteImport } from './routes/convert'
+import { Route as HfRouteImport } from './routes/hf'
 import { Route as OnboardingRouteImport } from './routes/onboarding'
 import { Route as PluginPageRouteImport } from './routes/plugin-page'
 import { Route as PluginsRouteImport } from './routes/plugins'
@@ -26,6 +28,16 @@ const IndexRoute = IndexRouteImport.update({
 const ConnectRoute = ConnectRouteImport.update({
   id: '/connect',
   path: '/connect',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ConvertRoute = ConvertRouteImport.update({
+  id: '/convert',
+  path: '/convert',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const HfRoute = HfRouteImport.update({
+  id: '/hf',
+  path: '/hf',
   getParentRoute: () => rootRouteImport,
 } as any)
 const OnboardingRoute = OnboardingRouteImport.update({
@@ -62,6 +74,8 @@ const CChatIdRoute = CChatIdRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/connect': typeof ConnectRoute
+  '/convert': typeof ConvertRoute
+  '/hf': typeof HfRoute
   '/onboarding': typeof OnboardingRoute
   '/plugin-page': typeof PluginPageRoute
   '/plugins': typeof PluginsRoute
@@ -72,6 +86,8 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/connect': typeof ConnectRoute
+  '/convert': typeof ConvertRoute
+  '/hf': typeof HfRoute
   '/onboarding': typeof OnboardingRoute
   '/plugin-page': typeof PluginPageRoute
   '/plugins': typeof PluginsRoute
@@ -83,6 +99,8 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/connect': typeof ConnectRoute
+  '/convert': typeof ConvertRoute
+  '/hf': typeof HfRoute
   '/onboarding': typeof OnboardingRoute
   '/plugin-page': typeof PluginPageRoute
   '/plugins': typeof PluginsRoute
@@ -95,6 +113,8 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/connect'
+    | '/convert'
+    | '/hf'
     | '/onboarding'
     | '/plugin-page'
     | '/plugins'
@@ -105,6 +125,8 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/connect'
+    | '/convert'
+    | '/hf'
     | '/onboarding'
     | '/plugin-page'
     | '/plugins'
@@ -115,6 +137,8 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/connect'
+    | '/convert'
+    | '/hf'
     | '/onboarding'
     | '/plugin-page'
     | '/plugins'
@@ -126,6 +150,8 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   ConnectRoute: typeof ConnectRoute
+  ConvertRoute: typeof ConvertRoute
+  HfRoute: typeof HfRoute
   OnboardingRoute: typeof OnboardingRoute
   PluginPageRoute: typeof PluginPageRoute
   PluginsRoute: typeof PluginsRoute
@@ -148,6 +174,20 @@ declare module '@tanstack/react-router' {
       path: '/connect'
       fullPath: '/connect'
       preLoaderRoute: typeof ConnectRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/convert': {
+      id: '/convert'
+      path: '/convert'
+      fullPath: '/convert'
+      preLoaderRoute: typeof ConvertRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/hf': {
+      id: '/hf'
+      path: '/hf'
+      fullPath: '/hf'
+      preLoaderRoute: typeof HfRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/onboarding': {
@@ -198,6 +238,8 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ConnectRoute: ConnectRoute,
+  ConvertRoute: ConvertRoute,
+  HfRoute: HfRoute,
   OnboardingRoute: OnboardingRoute,
   PluginPageRoute: PluginPageRoute,
   PluginsRoute: PluginsRoute,
