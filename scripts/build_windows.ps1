@@ -797,6 +797,17 @@ function converterRuntime {
     if ($LASTEXITCODE -ne 0) { exit($LASTEXITCODE) }
 }
 
+function enginePacks {
+    Write-Output "Staging preinstalled llama.cpp acceleration engine packs"
+    $py = if (Get-Command python -ErrorAction SilentlyContinue) { "python" } else { "py" }
+    if ($py -eq "py") {
+        & py -3 "${script:SRC_DIR}\scripts\fetch_engine_packs.py" --dest "${script:DIST_DIR}\lib\ollamax\plugins\engines"
+    } else {
+        & python "${script:SRC_DIR}\scripts\fetch_engine_packs.py" --dest "${script:DIST_DIR}\lib\ollamax\plugins\engines"
+    }
+    if ($LASTEXITCODE -ne 0) { exit($LASTEXITCODE) }
+}
+
 function mlxCuda13 {
     mkdir -Force -path "${script:DIST_DIR}\" | Out-Null
     $cudaMajorVer="13"
@@ -1316,6 +1327,7 @@ try {
         rocm7
         vulkan
         converterRuntime
+        enginePacks
         mlxCuda13
         ollamax
         ollamaxArm64
