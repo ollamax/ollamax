@@ -120,12 +120,19 @@ func EnsureConverter() (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("unpack converter: %w", err)
 	}
+	rootClean := filepath.Clean(dir)
+	rootPrefix := rootClean + string(filepath.Separator)
 	for _, f := range zr.File {
-		name := filepath.Clean(filepath.FromSlash(f.Name))
-		if name == "." || filepath.IsAbs(name) || strings.HasPrefix(name, "..") {
+		name := filepath.FromSlash(f.Name)
+		if name == "" || strings.HasPrefix(name, "/") || strings.Contains(name, ":") {
 			return "", fmt.Errorf("unsafe converter archive entry %q", f.Name)
 		}
-		target := filepath.Join(dir, name)
+		target := filepath.Join(rootClean, name)
+		rel, relErr := filepath.Rel(rootClean, target)
+		if relErr != nil || rel == "." || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) ||
+			filepath.IsAbs(rel) || !strings.HasPrefix(filepath.Clean(target), rootPrefix) {
+			return "", fmt.Errorf("unsafe converter archive entry %q", f.Name)
+		}
 		if f.FileInfo().IsDir() {
 			if err := os.MkdirAll(target, 0o755); err != nil {
 				return "", err
