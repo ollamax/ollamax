@@ -1,5 +1,5 @@
 import { t } from "@/i18n";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Field, Label, Description } from "@/components/ui/fieldset";
 import { Button } from "@/components/ui/button";
@@ -8,15 +8,21 @@ import { Text } from "@/components/ui/text";
 import { Badge } from "@/components/ui/badge";
 import { Settings as SettingsType } from "@/gotypes";
 import {
+  cancelEnginePackJob,
+  getEnginePackJob,
+  getEnginePacks,
   getEnginePlugins,
   getModels,
+  installEnginePack,
   installEnginePlugin,
   refreshEnginePlugins,
   removeEnginePlugin,
   resetEnginePlugin,
   setEnginePluginEnabled,
   updateSettings,
+  type EnginePackJob,
 } from "@/api";
+import { formatFileSize } from "@/lib/ggufImport";
 
 const selectClass =
   "rounded-lg border border-zinc-950/10 bg-white px-2 py-1 text-sm dark:border-white/10 dark:bg-neutral-800 dark:text-white";
@@ -29,11 +35,35 @@ export function EnginePluginsSettings({
   const queryClient = useQueryClient();
   const fileRef = useRef<HTMLInputElement>(null);
   const [error, setError] = useState<string | null>(null);
+  const [packJobId, setPackJobId] = useState<string | null>(null);
 
   const { data } = useQuery({
     queryKey: ["engines"],
     queryFn: getEnginePlugins,
   });
+  const packsQuery = useQuery({
+    queryKey: ["enginePacks"],
+    queryFn: getEnginePacks,
+    staleTime: 30_000,
+  });
+  const packJobQuery = useQuery({
+    queryKey: ["enginePacks", "job", packJobId],
+    queryFn: () => getEnginePackJob(packJobId as string),
+    enabled: !!packJobId,
+    refetchInterval: (query) => {
+      const job = query.state.data as EnginePackJob | undefined;
+      return job &&
+        (job.status === "downloading" || job.status === "installing")
+        ? 600
+        : false;
+    },
+  });
+  const packJob = packJobQuery.data;
+  useEffect(() => {
+    if (!packJob || packJob.status !== "done") return;
+    void queryClient.invalidateQueries({ queryKey: ["engines"] });
+    void queryClient.invalidateQueries({ queryKey: ["enginePacks"] });
+  }, [packJob, queryClient]);
   const engines = data?.engines ?? [];
   const { data: models = [] } = useQuery({
     queryKey: ["models"],
@@ -88,6 +118,27 @@ export function EnginePluginsSettings({
     onError: (err) =>
       setError(err instanceof Error ? err.message : String(err)),
   });
+  const startPack = useMutation({
+    mutationFn: installEnginePack,
+    onSuccess: (job) => {
+      setError(null);
+      setPackJobId(job.id);
+      queryClient.setQueryData(["enginePacks", "job", job.id], job);
+    },
+    onError: (err) => {
+      setError(err instanceof Error ? err.message : String(err));
+    },
+  });
+  const cancelPack = useMutation({
+    mutationFn: cancelEnginePackJob,
+    onSuccess: (job) => {
+      queryClient.setQueryData(["enginePacks", "job", job.id], job);
+      setPackJobId(null);
+    },
+    onError: (err) => {
+      setError(err instanceof Error ? err.message : String(err));
+    },
+  });
   const saveSettings = useMutation({
     mutationFn: updateSettings,
     onSuccess: refresh,
@@ -131,6 +182,121 @@ export function EnginePluginsSettings({
         </Button>
       </div>
       <div className="space-y-4 rounded-xl bg-white p-4 dark:bg-neutral-800">
+        <Field>
+          <Label>{t("加速引擎包")}</Label>
+          <Description>
+            {t(
+              "一键下载官方 llama.cpp 加速后端（Vulkan / CUDA / ROCm / SYCL）并安装为引擎插件，无需手动找 zip",
+            )}
+          </Description>
+          {packJob &&
+            (packJob.status === "downloading" ||
+              packJob.status === "installing") && (
+              <div className="mt-3 rounded-lg border border-neutral-200 p-3 text-sm dark:border-neutral-700">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-medium">
+                    {packJob.phase || t("处理中…")}
+                  </span>
+                  {packJob.source && (
+                    <span className="text-xs text-neutral-400">
+                      {packJob.source}
+                    </span>
+                  )}
+                  <Button
+                    type="button"
+                    outline
+                    className="ml-auto"
+                    disabled={cancelPack.isPending}
+                    onClick={() => cancelPack.mutate(packJob.id)}
+                  >
+                    {t("取消")}
+                  </Button>
+                </div>
+                <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-neutral-200 dark:bg-neutral-700">
+                  <div
+                    className="h-full rounded-full bg-blue-500 transition-all duration-300"
+                    style={{
+                      width: `${
+                        packJob.total > 0
+                          ? Math.min(
+                              100,
+                              (packJob.downloaded / packJob.total) * 100,
+                            )
+                          : 0
+                      }%`,
+                    }}
+                  />
+                </div>
+                <div className="mt-1 text-xs text-neutral-500">
+                  {formatFileSize(packJob.downloaded)} /{" "}
+                  {formatFileSize(packJob.total)}
+                  {packJob.status === "downloading" && packJob.speed > 0
+                    ? ` · ${formatFileSize(packJob.speed)}/s`
+                    : ""}
+                </div>
+              </div>
+            )}
+          {packJob && packJob.status === "error" && (
+            <Text className="mt-2 text-sm text-red-600 dark:text-red-400">
+              {t("安装失败")}: {packJob.error}
+            </Text>
+          )}
+          {packJob && packJob.status === "done" && (
+            <Text className="mt-2 text-sm text-green-600 dark:text-green-400">
+              {t("安装完成")}: {packJob.engine?.name || packJob.engineId}
+            </Text>
+          )}
+          <div className="mt-2 space-y-2">
+            {(packsQuery.data?.packs ?? []).length === 0 ? (
+              <Description>
+                {packsQuery.isLoading
+                  ? t("正在加载…")
+                  : t("当前平台暂无可用的加速引擎包")}
+              </Description>
+            ) : (
+              (packsQuery.data?.packs ?? []).map((pack) => {
+                const busyOnThis =
+                  startPack.isPending && startPack.variables === pack.id;
+                return (
+                  <div
+                    key={pack.id}
+                    className="flex flex-wrap items-center gap-3 rounded-lg border border-neutral-200 p-3 dark:border-neutral-700"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-sm font-medium">{pack.name}</span>
+                        <Badge>{pack.backend}</Badge>
+                        {pack.recommended && (
+                          <Badge color="blue">{t("推荐")}</Badge>
+                        )}
+                        {pack.installed && (
+                          <Badge color="green">{t("已安装")}</Badge>
+                        )}
+                      </div>
+                      <Description>{pack.description}</Description>
+                      <Description className="text-xs">
+                        {formatFileSize(pack.size + (pack.runtimeSize ?? 0))}
+                        {pack.runtimeAsset ? " · 含 CUDA 运行时" : ""}
+                      </Description>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-2">
+                      {!pack.installed && (
+                        <Button
+                          type="button"
+                          disabled={startPack.isPending || !!packJobId}
+                          onClick={() => startPack.mutate(pack.id)}
+                        >
+                          {busyOnThis ? t("正在启动…") : t("下载并安装")}
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+                );
+              })
+            )}
+          </div>
+        </Field>
+
         <Field>
           <Label>{t("添加引擎")}</Label>
           <Description>

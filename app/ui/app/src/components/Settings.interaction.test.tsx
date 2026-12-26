@@ -152,6 +152,12 @@ vi.mock("@/api", () => ({
   updateSettings: mocks.updateSettings,
   updateCloudSetting: mocks.updateCloudSetting,
   getEnginePlugins: vi.fn().mockResolvedValue({ engines: [] }),
+  getEnginePacks: vi
+    .fn()
+    .mockResolvedValue({ release: "b13494", packs: [], jobs: [] }),
+  installEnginePack: vi.fn(),
+  getEnginePackJob: vi.fn(),
+  cancelEnginePackJob: vi.fn(),
   getModels: vi.fn().mockResolvedValue([]),
   installEnginePlugin: vi.fn(),
   refreshEnginePlugins: vi.fn(),
