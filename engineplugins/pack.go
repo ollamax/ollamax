@@ -150,17 +150,18 @@ func FindPack(id string) (PackSpec, bool) {
 // an explicit override base URL, the gh-proxy mirror, the ModelScope dataset
 // mirror and finally GitHub itself.
 func PackSources(asset string) []string {
-	var out []string
+	// An explicit base URL pins downloads to that mirror only (self-hosted
+	// mirrors, air-gapped deployments and tests).
 	if base := strings.TrimSpace(os.Getenv("OLLAMAX_ENGINE_PACK_BASE_URL")); base != "" {
-		out = append(out, strings.TrimRight(base, "/")+"/"+asset)
+		return []string{strings.TrimRight(base, "/") + "/" + asset}
 	}
 	gh := "https://github.com/ggml-org/llama.cpp/releases/download/" + PackRelease + "/" + asset
-	out = append(out,
-		"https://gh-proxy.com/"+gh,
-		"https://www.modelscope.cn/datasets/jfjijiogkijijg/ollamax-engines/resolve/master/"+asset,
+	return []string{
+		"https://gh-proxy.org/" + gh,
+		"https://gh-proxy.com/" + gh,
+		"https://www.modelscope.cn/datasets/jfjijiogkijijg/ollamax-engines/resolve/master/" + asset,
 		gh,
-	)
-	return out
+	}
 }
 
 // DefaultPackCacheDir stores downloaded pack archives between installs.

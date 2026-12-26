@@ -176,10 +176,8 @@ func TestPackManagerDownloadsInstallsWithRuntime(t *testing.T) {
 	if done.Engine.Status != StatusOK {
 		t.Errorf("engine status = %q error=%q", done.Engine.Status, done.Engine.Error)
 	}
+	// UserRoot prefers LOCALAPPDATA (set to root above) on every platform.
 	engineDir := filepath.Join(root, "Ollamax", "plugins", "engines", spec.EngineID)
-	if runtime.GOOS != "windows" {
-		engineDir = filepath.Join(root, ".ollamax", "plugins", "engines", spec.EngineID)
-	}
 	for _, name := range []string{exeName(), "ggml-vulkan.dll", "cublas64_12.dll"} {
 		if _, err := os.Stat(filepath.Join(engineDir, name)); err != nil {
 			t.Errorf("installed pack missing %s: %v", name, err)
