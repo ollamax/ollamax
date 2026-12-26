@@ -1393,9 +1393,7 @@ export function cancelConverterJob(id: string): Promise<ConverterJob> {
   );
 }
 
-async function importLocalResponse(
-  response: Response,
-): Promise<{
+async function importLocalResponse(response: Response): Promise<{
   model: string;
   digest?: string;
   size?: number;
