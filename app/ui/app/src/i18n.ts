@@ -640,6 +640,29 @@ const en: Record<string, string> = {
   插件页面不可用: "Plugin page unavailable",
   未找到该插件页面: "Plugin page not found",
   卸载插件: "Uninstall plugin",
+  "导入 GGUF 模型": "Import GGUF model",
+  "导入本地 GGUF 模型": "Import a local GGUF model",
+  "把下载好的 .gguf 文件拖到这里，或点击选择，填写作者与名称后即可保存到你的模型库。":
+    "Drop a .gguf file here or click to choose one, then fill in the author and model details to save it to your model library.",
+  "拖入 GGUF 文件，或点击选择": "Drop a GGUF file here, or click to choose",
+  "仅支持 .gguf 单文件模型": "Single .gguf file only",
+  "不是有效的 GGUF 文件": "Not a valid GGUF file",
+  导入模型失败: "Failed to import model",
+  已保存到模型列表: "Saved to models:",
+  "作者（命名空间）": "Author (namespace)",
+  "例如你的名字或 nickname": "e.g. your name or nickname",
+  模型名称: "Model name",
+  "标签（量化）": "Tag (quantization)",
+  "许可证（可选）": "License (optional)",
+  将保存为: "Will be saved as",
+  保存到我的模型: "Save to my models",
+  "正在导入…": "Importing…",
+  已存在同名模型: "A model with this name already exists:",
+  "，是否删除原模型并保存新的？":
+    " — delete the existing model and save the new one?",
+  删除原模型并保存: "Delete existing and save",
+  取消: "Cancel",
+  "选择 GGUF 文件": "Choose GGUF file",
 };
 
 let current: Language = (() => {

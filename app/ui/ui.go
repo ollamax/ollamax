@@ -480,6 +480,7 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("GET /api/v1/plugin-market/settings", handle(s.pluginGetSettings))
 	mux.Handle("PUT /api/v1/plugin-market/settings", handle(s.pluginSetSettings))
 	mux.Handle("GET /api/v1/plugin-market/runtime", handle(s.pluginRuntime))
+	mux.Handle("POST /api/v1/models/import-gguf", handle(s.importGGUFModel))
 	// Static assets for sandboxed plugin frames are deliberately not behind the
 	// token gate (see servePluginAsset for the isolation details).
 	mux.HandleFunc("GET /api/v1/plugin-market/asset/", s.servePluginAsset)
