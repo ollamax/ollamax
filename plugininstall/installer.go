@@ -122,6 +122,15 @@ func (in *Installer) pluginDir(id string) string {
 	return filepath.Join(append([]string{in.storeDir()}, strings.Split(id, "/")...)...)
 }
 
+// PluginDir returns the absolute directory where plugin id is installed.
+// The id is validated first; an error is returned for invalid ids.
+func (in *Installer) PluginDir(id string) (string, error) {
+	if err := pluginmarket.ValidatePluginID(id); err != nil {
+		return "", err
+	}
+	return in.pluginDir(id), nil
+}
+
 // List returns the currently installed plugins from the lock file.
 func (in *Installer) List() (LockFile, error) {
 	in.mu.Lock()
