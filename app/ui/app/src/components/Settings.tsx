@@ -2,6 +2,7 @@ import { t } from "@/i18n";
 import { useLanguage } from "@/hooks/useLanguage";
 import { EnginePluginsSettings } from "@/components/EnginePluginsSettings";
 import SettingsSearch, { SettingsSkeleton } from "./SettingsSearch";
+import { PluginSettingsSections } from "./PluginSettingsSections";
 import {
   LocalAPISettingsCard,
   InferenceTuningSettingsCard,
@@ -456,6 +457,7 @@ export default function Settings() {
           className="mx-auto max-w-4xl space-y-4 border-0 p-0"
         >
           <SettingsSearch containerRef={settingsContainerRef} />
+          <PluginSettingsSections />
           {/* Local API (CLI network & auth knobs) */}
           <div
             data-settings-card

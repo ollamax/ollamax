@@ -4,12 +4,24 @@ import { ChatIcon } from "@/components/ChatIcon";
 import {
   Cog6ToothIcon,
   MagnifyingGlassIcon,
+  PuzzlePieceIcon,
   RectangleGroupIcon,
 } from "@heroicons/react/24/outline";
+import { usePluginRuntime } from "@/hooks/usePluginRuntime";
+import { useLanguage } from "@/hooks/useLanguage";
+import { localizedText } from "@/api";
 
-type AppSection = "apps" | "chat" | "store" | "settings";
+type AppSection = "apps" | "chat" | "store" | "plugins" | "settings";
 
 export function AppNavigation({ current }: { current: AppSection }) {
+  const { language } = useLanguage();
+  const { data: runtimePlugins } = usePluginRuntime();
+  const contributedPages = (runtimePlugins ?? []).flatMap((plugin) =>
+    (plugin.manifest.contributes?.ui?.pages ?? []).map((page) => ({
+      plugin,
+      page,
+    })),
+  );
   const itemClass = (section: AppSection) =>
     `flex w-full items-center gap-3 rounded-lg px-2 py-2 text-left text-sm text-neutral-700 hover:bg-neutral-100 dark:text-neutral-100 dark:hover:bg-neutral-800 ${
       current === section ? "bg-neutral-100 dark:bg-neutral-800" : ""
@@ -35,6 +47,26 @@ export function AppNavigation({ current }: { current: AppSection }) {
         <MagnifyingGlassIcon className="h-5 w-5 stroke-current" />
         <span className="truncate">{t("模型商店")}</span>
       </Link>
+      <Link to="/plugins" className={itemClass("plugins")} draggable={false}>
+        <PuzzlePieceIcon className="h-5 w-5 stroke-current" />
+        <span className="truncate">{t("插件商城")}</span>
+      </Link>
+      {contributedPages.map(({ plugin, page }) => (
+        <Link
+          key={`${plugin.id}:${page.id}`}
+          to="/plugin-page"
+          search={{ plugin: plugin.id, page: page.id }}
+          className="flex w-full items-center gap-3 rounded-lg px-2 py-2 text-left text-sm text-neutral-700 hover:bg-neutral-100 dark:text-neutral-100 dark:hover:bg-neutral-800"
+          draggable={false}
+        >
+          <span className="flex h-5 w-5 items-center justify-center text-sm">
+            {page.icon || "◆"}
+          </span>
+          <span className="truncate">
+            {localizedText(page.title, language)}
+          </span>
+        </Link>
+      ))}
       <Link to="/settings" className={itemClass("settings")} draggable={false}>
         <Cog6ToothIcon className="h-5 w-5 stroke-current" />
         <span className="truncate">{t("设置")}</span>

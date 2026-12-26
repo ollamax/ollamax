@@ -878,3 +878,218 @@ export async function pauseStoreJob(id: string): Promise<StoreJob> {
   await assertOk(response, t("暂停下载失败"));
   return (await response.json()) as StoreJob;
 }
+
+// ---------------------------------------------------------------------------
+// Plugin marketplace + installed plugin runtime (beta3 plugin system)
+// ---------------------------------------------------------------------------
+
+export type PluginLocalizedText = string | Record<string, string>;
+
+export function localizedText(
+  value: PluginLocalizedText | undefined,
+  lang: string,
+): string {
+  if (!value) return "";
+  if (typeof value === "string") return value;
+  return value[lang] || value.en || Object.values(value)[0] || "";
+}
+
+export interface PluginMarketSource {
+  type: string;
+  url?: string;
+  sha256?: string;
+  signature?: string;
+}
+
+export interface PluginMarketVersion {
+  version: string;
+  publishTimestamp: number;
+  source: PluginMarketSource;
+  engines?: { ollamax?: string };
+}
+
+export interface PluginMarketPlugin {
+  name: string;
+  title?: PluginLocalizedText;
+  description?: PluginLocalizedText;
+  icon?: string;
+  author?: string;
+  homepage?: string;
+  versions: PluginMarketVersion[];
+}
+
+export interface PluginCatalog {
+  source: string;
+  fetchedAt: number;
+  stale?: boolean;
+  index: {
+    format: number;
+    title: PluginLocalizedText;
+    description?: PluginLocalizedText;
+    plugins: PluginMarketPlugin[];
+  };
+}
+
+export interface PluginContributionPage {
+  id: string;
+  title: PluginLocalizedText;
+  icon?: string;
+  entry: string;
+}
+
+export interface PluginContributionStyle {
+  id?: string;
+  path: string;
+}
+
+export interface PluginContributionSettings {
+  id: string;
+  title: PluginLocalizedText;
+  description?: PluginLocalizedText;
+  entry: string;
+}
+
+export interface PluginManifest {
+  id: string;
+  name: string;
+  version: string;
+  description?: string;
+  capabilities: string[];
+  permissions?: string[];
+  entry: string;
+  engines: { ollamax: string };
+  license?: string;
+  homepage?: string;
+  author?: string;
+  contributes?: {
+    ui?: {
+      pages?: PluginContributionPage[];
+      styles?: PluginContributionStyle[];
+    };
+    settings?: PluginContributionSettings[];
+  };
+}
+
+export interface InstalledPlugin {
+  id: string;
+  name: string;
+  version: string;
+  enabled: boolean;
+  capabilities: string[];
+  permissions: string[];
+  installedAt: number;
+  settings?: Record<string, unknown>;
+  manifest?: PluginManifest;
+  error?: string;
+}
+
+export interface RuntimePlugin {
+  id: string;
+  name: string;
+  version: string;
+  manifest: PluginManifest;
+  settings?: Record<string, unknown>;
+  assetBase: string;
+}
+
+async function pluginErrorMessage(response: Response): Promise<string> {
+  let body = "";
+  try {
+    body = (await response.text()).slice(0, 8192);
+  } catch {
+    // ignore unreadable body
+  }
+  try {
+    const parsed = JSON.parse(body) as { error?: string };
+    if (parsed && typeof parsed.error === "string" && parsed.error) {
+      return parsed.error;
+    }
+  } catch {
+    // not JSON
+  }
+  return body.trim() || `HTTP ${response.status}`;
+}
+
+async function pluginRequest<T>(path: string, init?: RequestInit): Promise<T> {
+  const response = await fetch(`${API_BASE}${path}`, init);
+  if (!response.ok) {
+    throw new Error(await pluginErrorMessage(response));
+  }
+  return (await response.json()) as T;
+}
+
+function pluginJSONInit(method: string, body: unknown): RequestInit {
+  return {
+    method,
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  };
+}
+
+export function getPluginCatalog(refresh = false): Promise<PluginCatalog> {
+  return pluginRequest<PluginCatalog>(
+    `/api/v1/plugin-market/catalog${refresh ? "?refresh=1" : ""}`,
+  );
+}
+
+export async function getInstalledPlugins(): Promise<InstalledPlugin[]> {
+  const res = await pluginRequest<{ plugins: InstalledPlugin[] }>(
+    "/api/v1/plugin-market/installed",
+  );
+  return res.plugins ?? [];
+}
+
+export function installPlugin(
+  id: string,
+  version?: string,
+): Promise<InstalledPlugin> {
+  return pluginRequest<InstalledPlugin>(
+    "/api/v1/plugin-market/install",
+    pluginJSONInit("POST", { id, version: version ?? "" }),
+  );
+}
+
+export function uninstallPlugin(id: string): Promise<{ ok: boolean }> {
+  return pluginRequest<{ ok: boolean }>(
+    "/api/v1/plugin-market/uninstall",
+    pluginJSONInit("POST", { id }),
+  );
+}
+
+export function setPluginEnabled(
+  id: string,
+  enabled: boolean,
+): Promise<{ id: string; enabled: boolean }> {
+  return pluginRequest<{ id: string; enabled: boolean }>(
+    "/api/v1/plugin-market/enable",
+    pluginJSONInit("POST", { id, enabled }),
+  );
+}
+
+export async function getPluginSettings(
+  id: string,
+): Promise<Record<string, unknown>> {
+  const res = await pluginRequest<{
+    id: string;
+    settings: Record<string, unknown>;
+  }>(`/api/v1/plugin-market/settings?id=${encodeURIComponent(id)}`);
+  return res.settings ?? {};
+}
+
+export async function savePluginSettings(
+  id: string,
+  values: Record<string, unknown>,
+): Promise<Record<string, unknown>> {
+  const res = await pluginRequest<{
+    id: string;
+    settings: Record<string, unknown>;
+  }>("/api/v1/plugin-market/settings", pluginJSONInit("PUT", { id, values }));
+  return res.settings ?? {};
+}
+
+export async function getPluginRuntime(): Promise<RuntimePlugin[]> {
+  const res = await pluginRequest<{ plugins: RuntimePlugin[] }>(
+    "/api/v1/plugin-market/runtime",
+  );
+  return res.plugins ?? [];
+}
