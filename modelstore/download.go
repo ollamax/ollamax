@@ -208,6 +208,10 @@ type downloadState struct {
 
 func statePath(target string) string { return target + ".state.json" }
 
+// StatePath exposes the resume-state file path for a download target so
+// callers can tell a finished file from a pre-allocated partial one.
+func StatePath(target string) string { return statePath(target) }
+
 func loadState(target string, size int64, sha string) []byteRange {
 	data, err := os.ReadFile(statePath(target))
 	if err != nil {

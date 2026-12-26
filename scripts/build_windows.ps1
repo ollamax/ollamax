@@ -791,6 +791,12 @@ function vulkan {
     }
 }
 
+function converterRuntime {
+    Write-Output "Bundling GGUF converter runtime (Python + Unsloth)"
+    & powershell -ExecutionPolicy Bypass -File "${script:SRC_DIR}\scripts\build_converter_runtime.ps1" -TargetDir "${script:DIST_DIR}\lib\ollamax\converter"
+    if ($LASTEXITCODE -ne 0) { exit($LASTEXITCODE) }
+}
+
 function mlxCuda13 {
     mkdir -Force -path "${script:DIST_DIR}\" | Out-Null
     $cudaMajorVer="13"
@@ -1309,6 +1315,7 @@ try {
         }
         rocm7
         vulkan
+        converterRuntime
         mlxCuda13
         ollamax
         ollamaxArm64
