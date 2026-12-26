@@ -23,6 +23,8 @@ import (
 	"sync"
 	"sync/atomic"
 	"time"
+
+	"golang.org/x/sync/singleflight"
 )
 
 var endpoint = "https://www.modelscope.cn"
@@ -139,10 +141,101 @@ type legacyInfo struct {
 	tasks  []string
 }
 
+const (
+	// searchCacheTTL is how long a successful ModelScope search response is
+	// reused. The store is read-heavy (open the page, type, come back) and one
+	// upstream search costs 0.6-0.8s, so even a short cache makes the common
+	// path render instantly.
+	searchCacheTTL = 3 * time.Minute
+	// legacyCacheTTL is how long author avatars and localized task names are
+	// reused. The legacy endpoint is slow when cold (measured 8.4s) so it is
+	// cached independently from the primary search.
+	legacyCacheTTL = 30 * time.Minute
+	// legacyWait bounds how long Search waits for legacy enrichment. The
+	// openapi result is complete without it, so a slow legacy call degrades to
+	// "no avatar, fallback task names" instead of blocking the UI.
+	legacyWait = 900 * time.Millisecond
+	// legacyRequestTimeout lets a slow legacy fetch finish in the background
+	// (so its cache is warmed for the next call) after Search stopped waiting.
+	legacyRequestTimeout = 15 * time.Second
+	// searchHTTPTimeout bounds each upstream JSON request so a stalled
+	// connection cannot pin a search forever.
+	searchHTTPTimeout = 15 * time.Second
+)
+
+type searchResult struct {
+	models []Model
+	total  int64
+}
+
+type cachedSearch struct {
+	at  time.Time
+	res searchResult
+}
+
+type cachedLegacy struct {
+	at   time.Time
+	data map[string]legacyInfo
+}
+
+var (
+	searchCache sync.Map // map[string]cachedSearch
+	searchGroup singleflight.Group
+
+	legacyCache sync.Map // map[string]cachedLegacy
+	legacyGroup singleflight.Group
+)
+
+func searchCacheKey(query, owner string, page int) string {
+	return query + "\x00" + owner + "\x00" + strconv.Itoa(page)
+}
+
+func resetSearchCachesForTest() {
+	searchCache.Range(func(k, _ any) bool { searchCache.Delete(k); return true })
+	legacyCache.Range(func(k, _ any) bool { legacyCache.Delete(k); return true })
+}
+
+func cloneModels(in []Model) []Model {
+	out := make([]Model, len(in))
+	copy(out, in)
+	return out
+}
+
 func Search(query, owner string, page int) ([]Model, int64, error) {
 	if page < 1 {
 		page = 1
 	}
+	key := searchCacheKey(query, owner, page)
+	if v, ok := searchCache.Load(key); ok {
+		if cs, ok := v.(cachedSearch); ok && time.Since(cs.at) < searchCacheTTL {
+			return cloneModels(cs.res.models), cs.res.total, nil
+		}
+	}
+
+	// Concurrent identical searches share one upstream round-trip.
+	v, err, _ := searchGroup.Do(key, func() (any, error) {
+		res, err := searchUpstream(query, owner, page)
+		if err != nil {
+			return nil, err
+		}
+		searchCache.Store(key, cachedSearch{at: time.Now(), res: res})
+		return res, nil
+	})
+	if err != nil {
+		return nil, 0, err
+	}
+	res, _ := v.(searchResult)
+	return cloneModels(res.models), res.total, nil
+}
+
+func searchUpstream(query, owner string, page int) (searchResult, error) {
+	// Run the legacy enrichment concurrently with the primary search; it only
+	// adds avatars and localized task names and never affects correctness.
+	legacyCh := make(chan map[string]legacyInfo, 1)
+	if page == 1 {
+		go func() { legacyCh <- legacyLookup(query, owner) }()
+	}
+
 	params := url.Values{}
 	if query != "" {
 		params.Set("search", query)
@@ -153,19 +246,21 @@ func Search(query, owner string, page int) ([]Model, int64, error) {
 	params.Set("page_number", strconv.Itoa(page))
 	params.Set("page_size", "20")
 
-	req, err := http.NewRequest(http.MethodGet, endpoint+"/openapi/v1/models?"+params.Encode(), nil)
+	ctx, cancel := context.WithTimeout(context.Background(), searchHTTPTimeout)
+	defer cancel()
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, endpoint+"/openapi/v1/models?"+params.Encode(), nil)
 	if err != nil {
-		return nil, 0, err
+		return searchResult{}, err
 	}
 	auth(req)
 	resp, err := client().Do(req)
 	if err != nil {
-		return nil, 0, err
+		return searchResult{}, err
 	}
 	defer resp.Body.Close()
 	data, err := io.ReadAll(resp.Body)
 	if err != nil {
-		return nil, 0, err
+		return searchResult{}, err
 	}
 	var result struct {
 		Success bool `json:"success"`
@@ -184,17 +279,18 @@ func Search(query, owner string, page int) ([]Model, int64, error) {
 		} `json:"data"`
 	}
 	if err := json.Unmarshal(data, &result); err != nil {
-		return nil, 0, err
+		return searchResult{}, err
 	}
 	if !result.Success {
-		return nil, 0, fmt.Errorf("modelscope search failed")
+		return searchResult{}, fmt.Errorf("modelscope search failed")
 	}
 
-	// The legacy endpoint supplies author avatars and Chinese task names. It
-	// ignores pagination, so use it only as an enrichment map for the first page.
 	legacy := map[string]legacyInfo{}
 	if page == 1 {
-		legacy = legacySearch(query, owner)
+		select {
+		case legacy = <-legacyCh:
+		case <-time.After(legacyWait):
+		}
 	}
 
 	out := make([]Model, 0, len(result.Data.Models))
@@ -234,17 +330,42 @@ func Search(query, owner string, page int) ([]Model, int64, error) {
 		}
 		out = append(out, model)
 	}
-	return out, int64(result.Data.TotalCount), nil
+	return searchResult{models: out, total: int64(result.Data.TotalCount)}, nil
 }
 
-func legacySearch(query, owner string) map[string]legacyInfo {
+// legacyLookup returns cached legacy metadata, or starts a single background
+// fetch and returns nil immediately (callers treat nil as "no enrichment").
+func legacyLookup(query, owner string) map[string]legacyInfo {
+	key := query + "\x00" + owner
+	if v, ok := legacyCache.Load(key); ok {
+		if cl, ok := v.(cachedLegacy); ok && time.Since(cl.at) < legacyCacheTTL {
+			return cl.data
+		}
+	}
+	v, _, _ := legacyGroup.Do(key, func() (any, error) {
+		ctx, cancel := context.WithTimeout(context.Background(), legacyRequestTimeout)
+		defer cancel()
+		data := legacySearch(ctx, query, owner)
+		if data == nil {
+			return map[string]legacyInfo(nil), nil
+		}
+		legacyCache.Store(key, cachedLegacy{at: time.Now(), data: data})
+		return data, nil
+	})
+	if m, ok := v.(map[string]legacyInfo); ok {
+		return m
+	}
+	return nil
+}
+
+func legacySearch(ctx context.Context, query, owner string) map[string]legacyInfo {
 	body, _ := json.Marshal(map[string]any{
 		"page_number": 1,
 		"page_size":   20,
 		"Name":        query,
 		"Path":        owner,
 	})
-	req, err := http.NewRequest(http.MethodPut, endpoint+"/api/v1/models", bytes.NewReader(body))
+	req, err := http.NewRequestWithContext(ctx, http.MethodPut, endpoint+"/api/v1/models", bytes.NewReader(body))
 	if err != nil {
 		return nil
 	}
@@ -300,7 +421,10 @@ type cachedVariants struct {
 	data []Variant
 }
 
-var variantsCache sync.Map // map[string]cachedVariants
+var (
+	variantsCache sync.Map // map[string]cachedVariants
+	variantsGroup singleflight.Group
+)
 
 // Variants lists downloadable GGUF variants. Sharded files sharing the same
 // base name and split count are folded into one variant. Results are cached
@@ -311,11 +435,18 @@ func Variants(repo string) ([]Variant, error) {
 			return cv.data, nil
 		}
 	}
-	out, err := fetchVariants(repo)
+	v, err, _ := variantsGroup.Do(repo, func() (any, error) {
+		out, err := fetchVariants(repo)
+		if err != nil {
+			return nil, err
+		}
+		variantsCache.Store(repo, cachedVariants{at: time.Now(), data: out})
+		return out, nil
+	})
 	if err != nil {
 		return nil, err
 	}
-	variantsCache.Store(repo, cachedVariants{at: time.Now(), data: out})
+	out, _ := v.([]Variant)
 	return out, nil
 }
 
@@ -335,7 +466,9 @@ func ResolveVariantFiles(repo, quant string) ([]File, int64, error) {
 }
 
 func fetchVariants(repo string) ([]Variant, error) {
-	req, err := http.NewRequest(http.MethodGet, endpoint+"/api/v1/models/"+encodeRepo(repo)+"/repo/files?Revision=master&Recursive=true", nil)
+	ctx, cancel := context.WithTimeout(context.Background(), searchHTTPTimeout)
+	defer cancel()
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, endpoint+"/api/v1/models/"+encodeRepo(repo)+"/repo/files?Revision=master&Recursive=true", nil)
 	if err != nil {
 		return nil, err
 	}

@@ -1,6 +1,11 @@
 import { t } from "@/i18n";
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useMemo, useState } from "react";
+import {
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import {
   MagnifyingGlassIcon,
   ArrowDownTrayIcon,
@@ -9,12 +14,12 @@ import {
   getStoreFiles,
   getStoreJob,
   pauseStoreJob,
-  searchStore,
   startStoreDownload,
   type StoreJob,
   type StoreModel,
   type StoreVariant,
 } from "@/api";
+import { filterStoreModels, storeSearchQueryOptions } from "@/lib/storeQueries";
 import { Button } from "@/components/ui/button";
 import { BlueprintShelf } from "./ui/minimal-illustrations";
 
@@ -65,12 +70,6 @@ export function StoreScreen() {
   const [query, setQuery] = useState("");
   const [debounced, setDebounced] = useState("");
   const [owner, setOwner] = useState("");
-  const [models, setModels] = useState<StoreModel[]>([]);
-  const [page, setPage] = useState(1);
-  const [total, setTotal] = useState(0);
-  const [loading, setLoading] = useState(false);
-  const [loadingMore, setLoadingMore] = useState(false);
-  const [searchError, setSearchError] = useState<string | null>(null);
   const [selected, setSelected] = useState<StoreModel | null>(null);
   const [variantQuant, setVariantQuant] = useState("");
   const [job, setJob] = useState<StoreJob | null>(null);
@@ -83,43 +82,40 @@ export function StoreScreen() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    const timer = window.setTimeout(() => setDebounced(query), 350);
+    const timer = window.setTimeout(() => setDebounced(query), 250);
     return () => window.clearTimeout(timer);
   }, [query]);
 
-  const load = useCallback(
-    async (targetPage: number, append: boolean) => {
-      if (append) setLoadingMore(true);
-      else {
-        setLoading(true);
-        setModels([]);
-      }
-      try {
-        const result = await searchStore(debounced, targetPage, owner);
-        setModels((current) =>
-          append ? [...current, ...result.models] : result.models,
-        );
-        setTotal(result.total);
-        setPage(targetPage);
-        setSearchError(null);
-      } catch (err) {
-        setSearchError(err instanceof Error ? err.message : String(err));
-      } finally {
-        setLoading(false);
-        setLoadingMore(false);
-      }
-    },
-    [debounced, owner],
+  const modelsQuery = useInfiniteQuery(
+    storeSearchQueryOptions(debounced, owner),
   );
-
-  useEffect(() => {
-    void load(1, false);
-  }, [load]);
+  const loadedModels = useMemo(
+    () => modelsQuery.data?.pages.flatMap((page) => page.models) ?? [],
+    [modelsQuery.data],
+  );
+  const total = modelsQuery.data?.pages[0]?.total ?? 0;
+  // Filter the already-loaded list instantly while typing, before the
+  // debounced server query for the new term settles.
+  const filteringLocally =
+    query.trim().toLowerCase() !== debounced.trim().toLowerCase();
+  const models = useMemo(
+    () =>
+      filteringLocally ? filterStoreModels(loadedModels, query) : loadedModels,
+    [filteringLocally, loadedModels, query],
+  );
+  const loading = modelsQuery.isLoading && loadedModels.length === 0;
+  const loadingMore = modelsQuery.isFetchingNextPage;
+  const searchError = modelsQuery.error
+    ? modelsQuery.error instanceof Error
+      ? modelsQuery.error.message
+      : String(modelsQuery.error)
+    : null;
 
   const files = useQuery({
     queryKey: ["store", "files", selected?.id],
     queryFn: () => getStoreFiles(selected!.id),
     enabled: !!selected,
+    staleTime: 5 * 60_000,
   });
 
   const variants = useMemo<StoreVariant[]>(
@@ -322,13 +318,13 @@ export function StoreScreen() {
               ))}
             </div>
           </div>
-          {models.length > 0 && models.length < total && (
+          {modelsQuery.hasNextPage && models.length > 0 && (
             <Button
               type="button"
               color="white"
               className="mt-2 w-full shrink-0"
               disabled={loadingMore}
-              onClick={() => void load(page + 1, true)}
+              onClick={() => void modelsQuery.fetchNextPage()}
             >
               {loadingMore ? t("加载中…") : t("加载更多")} {t("共")}{" "}
               {total.toLocaleString()} {t("个模型")}
