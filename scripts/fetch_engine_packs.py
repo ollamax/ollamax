@@ -121,13 +121,17 @@ class Progress:
                 )
 
 
-def fetch_range(url, start, end, path, progress, timeout=45):
+def fetch_range(url, start, end, path, progress, timeout=25):
+    """Download one small byte range; short-lived connections are rotated so
+    proxies cannot throttle long-lived streams."""
     last_err = None
-    for attempt in range(4):
+    for attempt in range(5):
+        got = 0
         try:
             req = urllib.request.Request(url)
             req.add_header("User-Agent", USER_AGENT)
             req.add_header("Range", "bytes=%d-%d" % (start, end))
+            began = time.time()
             with urllib.request.urlopen(req, timeout=timeout) as resp:
                 if resp.status not in (200, 206):
                     raise RuntimeError("HTTP %d" % resp.status)
@@ -142,28 +146,34 @@ def fetch_range(url, start, end, path, progress, timeout=45):
                             break
                         out.write(data)
                         pos += len(data)
+                        got += len(data)
                         progress.add(len(data))
+                        # Stall watchdog: abort slow streams and reconnect.
+                        if time.time() - began > 12 and got < 256 * 1024:
+                            raise TimeoutError("stream too slow (%d bytes in %.0fs)" % (got, time.time() - began))
                     if pos - 1 != end:
                         raise RuntimeError("short read (%d/%d)" % (pos - start, end - start + 1))
             return
         except Exception as err:  # noqa: BLE001 - retry any transport error
             last_err = err
-            time.sleep(1.5 * (attempt + 1))
+            with progress.lock:
+                progress.done -= got
+            time.sleep(0.8 * (attempt + 1))
     raise RuntimeError("range %d-%d failed: %s" % (start, end, last_err))
 
 
-def download_parallel(url, dest, size, sha, connections=16):
+def download_parallel(url, dest, size, sha, connections=16, piece_mb=4):
     """Download url to dest with parallel range requests; verify sha256."""
     if os.path.exists(dest) and sha256_file(dest) == sha:
         print("  cached %s" % os.path.basename(dest), flush=True)
         return
     tmp = dest + ".part"
     os.makedirs(os.path.dirname(dest), exist_ok=True)
-    chunk = max(CHUNK_MIN, math.ceil(size / connections))
+    piece = max(256 * 1024, int(piece_mb * 1024 * 1024))
     ranges = []
     start = 0
     while start < size:
-        end = min(size - 1, start + chunk - 1)
+        end = min(size - 1, start + piece - 1)
         ranges.append((start, end))
         start = end + 1
 
@@ -171,8 +181,8 @@ def download_parallel(url, dest, size, sha, connections=16):
         fh.truncate(size)
     progress = Progress(os.path.basename(dest), size)
     print(
-        "  downloading %s (%.1f MB, %d connections)"
-        % (os.path.basename(dest), size / 1e6, len(ranges)),
+        "  downloading %s (%.1f MB, %d connections, %d MiB pieces)"
+        % (os.path.basename(dest), size / 1e6, connections, piece // (1 << 20)),
         flush=True,
     )
     with concurrent.futures.ThreadPoolExecutor(max_workers=connections) as pool:
