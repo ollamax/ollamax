@@ -251,64 +251,69 @@ func (s *Server) isAllowedOrigin(origin string) bool {
 	}
 }
 
-// ollamaxProxy creates a reverse proxy handler to the Ollamax server
+// ollamaxProxy creates a reverse proxy handler to the Ollamax server. The
+// cached proxy is rebuilt whenever OLLAMAX_HOST resolves to a new target so
+// changing the local API port/host from Settings never strands UI traffic.
 func (s *Server) ollamaxProxy() http.Handler {
 	var (
-		proxy   http.Handler
-		proxyMu sync.Mutex
+		proxy       http.Handler
+		proxyTarget string
+		proxyMu     sync.Mutex
 	)
 
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		wantTarget := envconfig.ConnectableHost().String()
 		proxyMu.Lock()
 		p := proxy
+		haveTarget := proxyTarget
 		proxyMu.Unlock()
 
-		if p == nil {
+		if p == nil || haveTarget != wantTarget {
 			proxyMu.Lock()
-			if proxy == nil {
-				var err error
-				for i := range 2 {
-					if i > 0 {
-						s.log().Warn("ollamax server not ready, retrying", "attempt", i+1)
-						time.Sleep(1 * time.Second)
-					}
-
-					err = WaitForServer(context.Background(), 10*time.Second)
-					if err == nil {
-						break
-					}
-				}
-
-				if err != nil {
-					proxyMu.Unlock()
-					s.log().Error("ollamax server not ready after retries", "error", err)
-					http.Error(w, "Ollamax 服务尚未就绪", http.StatusServiceUnavailable)
-					return
-				}
-
-				target := envconfig.ConnectableHost()
-				s.log().Info("configuring ollamax proxy", "target", target.String())
-
-				newProxy := httputil.NewSingleHostReverseProxy(target)
-
-				originalDirector := newProxy.Director
-				newProxy.Director = func(req *http.Request) {
-					originalDirector(req)
-					req.Host = target.Host
-					s.log().Debug("proxying request", "method", req.Method, "path", req.URL.Path, "target", target.Host)
-				}
-
-				newProxy.ErrorHandler = func(w http.ResponseWriter, r *http.Request, err error) {
-					s.log().Error("proxy error", "error", err, "path", r.URL.Path, "target", target.String())
-					http.Error(w, "proxy error: "+err.Error(), http.StatusBadGateway)
-				}
-
-				proxy = newProxy
-				p = newProxy
-			} else {
-				p = proxy
+			defer proxyMu.Unlock()
+			if proxy != nil && proxyTarget == wantTarget {
+				proxy.ServeHTTP(w, r)
+				return
 			}
-			proxyMu.Unlock()
+			var err error
+			for i := range 2 {
+				if i > 0 {
+					s.log().Warn("ollamax server not ready, retrying", "attempt", i+1)
+					time.Sleep(1 * time.Second)
+				}
+
+				err = WaitForServer(context.Background(), 10*time.Second)
+				if err == nil {
+					break
+				}
+			}
+
+			if err != nil {
+				s.log().Error("ollamax server not ready after retries", "error", err)
+				http.Error(w, "Ollamax 服务尚未就绪", http.StatusServiceUnavailable)
+				return
+			}
+
+			target := envconfig.ConnectableHost()
+			s.log().Info("configuring ollamax proxy", "target", target.String())
+
+			newProxy := httputil.NewSingleHostReverseProxy(target)
+
+			originalDirector := newProxy.Director
+			newProxy.Director = func(req *http.Request) {
+				originalDirector(req)
+				req.Host = target.Host
+				s.log().Debug("proxying request", "method", req.Method, "path", req.URL.Path, "target", target.Host)
+			}
+
+			newProxy.ErrorHandler = func(w http.ResponseWriter, r *http.Request, err error) {
+				s.log().Error("proxy error", "error", err, "path", r.URL.Path, "target", target.String())
+				http.Error(w, "proxy error: "+err.Error(), http.StatusBadGateway)
+			}
+
+			proxy = newProxy
+			proxyTarget = wantTarget
+			p = newProxy
 		}
 
 		p.ServeHTTP(w, r)
@@ -455,6 +460,8 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("POST /api/v1/store/download", handle(s.startStoreDownload))
 	mux.Handle("GET /api/v1/store/jobs/{id}", handle(s.getStoreJob))
 	mux.Handle("POST /api/v1/store/jobs/{id}/pause", handle(s.pauseStoreJob))
+	mux.Handle("GET /api/v1/runtime-config", handle(s.getRuntimeConfig))
+	mux.Handle("PUT /api/v1/runtime-config", handle(s.updateRuntimeConfig))
 	if s.IntegrationModels != nil {
 		mux.Handle("GET /api/v1/integrations/{integration}/models", handle(func(w http.ResponseWriter, r *http.Request) error {
 			s.IntegrationModels.ServeHTTP(w, r)
@@ -659,7 +666,7 @@ func (s *Server) httpClient() *http.Client {
 // inferenceClient uses almost the same HTTP client, but without a timeout so
 // long requests aren't truncated
 func (s *Server) inferenceClient() *api.Client {
-	return api.NewClient(envconfig.Host(), userAgentHTTPClient(0))
+	return api.NewClient(envconfig.ConnectableHost(), userAgentHTTPClient(0))
 }
 
 func userAgentHTTPClient(timeout time.Duration) *http.Client {

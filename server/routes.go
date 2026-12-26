@@ -2445,6 +2445,7 @@ func (s *Server) GenerateRoutes() (http.Handler, error) {
 		gin.Recovery(),
 		cors.New(corsConfig),
 		allowedHostsMiddleware(s.addr),
+		apiKeyAuthMiddleware(),
 	)
 
 	// General
