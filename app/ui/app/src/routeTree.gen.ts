@@ -12,6 +12,8 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ConnectRouteImport } from './routes/connect'
 import { Route as OnboardingRouteImport } from './routes/onboarding'
+import { Route as PluginPageRouteImport } from './routes/plugin-page'
+import { Route as PluginsRouteImport } from './routes/plugins'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as StoreRouteImport } from './routes/store'
 import { Route as CChatIdRouteImport } from './routes/c.$chatId'
@@ -29,6 +31,16 @@ const ConnectRoute = ConnectRouteImport.update({
 const OnboardingRoute = OnboardingRouteImport.update({
   id: '/onboarding',
   path: '/onboarding',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PluginPageRoute = PluginPageRouteImport.update({
+  id: '/plugin-page',
+  path: '/plugin-page',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PluginsRoute = PluginsRouteImport.update({
+  id: '/plugins',
+  path: '/plugins',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SettingsRoute = SettingsRouteImport.update({
@@ -51,6 +63,8 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/connect': typeof ConnectRoute
   '/onboarding': typeof OnboardingRoute
+  '/plugin-page': typeof PluginPageRoute
+  '/plugins': typeof PluginsRoute
   '/settings': typeof SettingsRoute
   '/store': typeof StoreRoute
   '/c/$chatId': typeof CChatIdRoute
@@ -59,6 +73,8 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/connect': typeof ConnectRoute
   '/onboarding': typeof OnboardingRoute
+  '/plugin-page': typeof PluginPageRoute
+  '/plugins': typeof PluginsRoute
   '/settings': typeof SettingsRoute
   '/store': typeof StoreRoute
   '/c/$chatId': typeof CChatIdRoute
@@ -68,6 +84,8 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/connect': typeof ConnectRoute
   '/onboarding': typeof OnboardingRoute
+  '/plugin-page': typeof PluginPageRoute
+  '/plugins': typeof PluginsRoute
   '/settings': typeof SettingsRoute
   '/store': typeof StoreRoute
   '/c/$chatId': typeof CChatIdRoute
@@ -75,14 +93,31 @@ export interface FileRoutesById {
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    '/' | '/connect' | '/onboarding' | '/settings' | '/store' | '/c/$chatId'
+    | '/'
+    | '/connect'
+    | '/onboarding'
+    | '/plugin-page'
+    | '/plugins'
+    | '/settings'
+    | '/store'
+    | '/c/$chatId'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/connect' | '/onboarding' | '/settings' | '/store' | '/c/$chatId'
+  to:
+    | '/'
+    | '/connect'
+    | '/onboarding'
+    | '/plugin-page'
+    | '/plugins'
+    | '/settings'
+    | '/store'
+    | '/c/$chatId'
   id:
     | '__root__'
     | '/'
     | '/connect'
     | '/onboarding'
+    | '/plugin-page'
+    | '/plugins'
     | '/settings'
     | '/store'
     | '/c/$chatId'
@@ -92,6 +127,8 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   ConnectRoute: typeof ConnectRoute
   OnboardingRoute: typeof OnboardingRoute
+  PluginPageRoute: typeof PluginPageRoute
+  PluginsRoute: typeof PluginsRoute
   SettingsRoute: typeof SettingsRoute
   StoreRoute: typeof StoreRoute
   CChatIdRoute: typeof CChatIdRoute
@@ -118,6 +155,20 @@ declare module '@tanstack/react-router' {
       path: '/onboarding'
       fullPath: '/onboarding'
       preLoaderRoute: typeof OnboardingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/plugin-page': {
+      id: '/plugin-page'
+      path: '/plugin-page'
+      fullPath: '/plugin-page'
+      preLoaderRoute: typeof PluginPageRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/plugins': {
+      id: '/plugins'
+      path: '/plugins'
+      fullPath: '/plugins'
+      preLoaderRoute: typeof PluginsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/settings': {
@@ -148,6 +199,8 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ConnectRoute: ConnectRoute,
   OnboardingRoute: OnboardingRoute,
+  PluginPageRoute: PluginPageRoute,
+  PluginsRoute: PluginsRoute,
   SettingsRoute: SettingsRoute,
   StoreRoute: StoreRoute,
   CChatIdRoute: CChatIdRoute,

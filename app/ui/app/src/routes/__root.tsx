@@ -5,12 +5,15 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCloudStatus } from "@/hooks/useCloudStatus";
 import { useLanguage } from "@/hooks/useLanguage";
 import { preloadChatData } from "@/lib/chatPreload";
+import { usePluginRuntime, usePluginStyles } from "@/hooks/usePluginRuntime";
 import { preventPageSelectAll } from "@/lib/keyboard";
 import { useEffect } from "react";
 
 function RootComponent() {
   const queryClient = useQueryClient();
   const { language } = useLanguage();
+  const { data: runtimePlugins } = usePluginRuntime();
+  usePluginStyles(runtimePlugins);
 
   useEffect(() => {
     document.addEventListener("keydown", preventPageSelectAll);

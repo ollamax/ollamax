@@ -96,6 +96,9 @@ vi.mock("@tanstack/react-query", async (importOriginal) => ({
     if (queryKey[0] === "models") {
       return { data: [] };
     }
+    if (queryKey[0] === "plugins") {
+      return { data: [] };
+    }
     return { data: { defaultContextLength: 65_536 } };
   },
   useMutation: ({
@@ -155,6 +158,13 @@ vi.mock("@/api", () => ({
   removeEnginePlugin: vi.fn(),
   resetEnginePlugin: vi.fn(),
   setEnginePluginEnabled: vi.fn(),
+  getPluginRuntime: vi.fn().mockResolvedValue([]),
+  localizedText: (value: unknown, lang?: string) => {
+    if (!value) return "";
+    if (typeof value === "string") return value;
+    const map = value as Record<string, string>;
+    return map[lang ?? ""] || map.en || "";
+  },
 }));
 
 function textContent(node: ReactTestInstance): string {

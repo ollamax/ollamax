@@ -627,6 +627,19 @@ const en: Record<string, string> = {
   "作者：": "Author: ",
   清除筛选: "Clear filter",
   查看该作者的所有模型: "View all models by this author",
+  插件商城: "Plugins",
+  "社区插件，数据来自魔搭数据集":
+    "Community plugins hosted on a ModelScope dataset",
+  刷新: "Refresh",
+  已安装: "Installed",
+  安装: "Install",
+  卸载: "Uninstall",
+  "正在加载插件商城…": "Loading plugin marketplace…",
+  插件商城暂无插件: "No plugins yet",
+  离线缓存: "offline cache",
+  插件页面不可用: "Plugin page unavailable",
+  未找到该插件页面: "Plugin page not found",
+  卸载插件: "Uninstall plugin",
 };
 
 let current: Language = (() => {
