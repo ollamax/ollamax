@@ -42,6 +42,7 @@ import (
 	"github.com/ollamax/ollamax/llm"
 	"github.com/ollamax/ollamax/manifest"
 	"github.com/ollamax/ollamax/modelstore"
+	"github.com/ollamax/ollamax/pluginhost"
 	"github.com/ollamax/ollamax/types/model"
 	_ "github.com/tkrajina/typescriptify-golang-structs/typescriptify"
 )
@@ -220,6 +221,13 @@ type Server struct {
 	IntegrationInstalled func(string) bool
 	IntegrationModels    http.Handler
 	ListCloudModels      func(context.Context) (*api.ListResponse, error)
+
+	// PluginHost serves the plugin marketplace and installed-plugin runtime.
+	// When nil, a default host is created lazily on first use.
+	PluginHost    *pluginhost.Host
+	pluginOnce    sync.Once
+	pluginHostVal *pluginhost.Host
+	pluginHostErr error
 }
 
 func (s *Server) log() *slog.Logger {
@@ -408,7 +416,7 @@ func (s *Server) Handler() http.Handler {
 			w.Header().Set("X-Frame-Options", "DENY")
 			w.Header().Set("X-Content-Type-Options", "nosniff")
 			w.Header().Set("Referrer-Policy", "no-referrer")
-			w.Header().Set("Content-Security-Policy", "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; font-src 'self' data:; object-src 'none'; base-uri 'none'; frame-src 'none'; frame-ancestors 'none'")
+			w.Header().Set("Content-Security-Policy", "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; font-src 'self' data:; object-src 'none'; base-uri 'none'; frame-src 'self'; frame-ancestors 'none'")
 			w.Header().Set("X-Version", version.Version)
 			w.Header().Set("X-Request-ID", requestID)
 
@@ -462,6 +470,19 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("POST /api/v1/store/jobs/{id}/pause", handle(s.pauseStoreJob))
 	mux.Handle("GET /api/v1/runtime-config", handle(s.getRuntimeConfig))
 	mux.Handle("PUT /api/v1/runtime-config", handle(s.updateRuntimeConfig))
+
+	// Plugin marketplace + installed plugin runtime (beta3 plugin system).
+	mux.Handle("GET /api/v1/plugin-market/catalog", handle(s.pluginCatalog))
+	mux.Handle("GET /api/v1/plugin-market/installed", handle(s.pluginInstalled))
+	mux.Handle("POST /api/v1/plugin-market/install", handle(s.pluginInstall))
+	mux.Handle("POST /api/v1/plugin-market/uninstall", handle(s.pluginUninstall))
+	mux.Handle("POST /api/v1/plugin-market/enable", handle(s.pluginEnable))
+	mux.Handle("GET /api/v1/plugin-market/settings", handle(s.pluginGetSettings))
+	mux.Handle("PUT /api/v1/plugin-market/settings", handle(s.pluginSetSettings))
+	mux.Handle("GET /api/v1/plugin-market/runtime", handle(s.pluginRuntime))
+	// Static assets for sandboxed plugin frames are deliberately not behind the
+	// token gate (see servePluginAsset for the isolation details).
+	mux.HandleFunc("GET /api/v1/plugin-market/asset/", s.servePluginAsset)
 	if s.IntegrationModels != nil {
 		mux.Handle("GET /api/v1/integrations/{integration}/models", handle(func(w http.ResponseWriter, r *http.Request) error {
 			s.IntegrationModels.ServeHTTP(w, r)

@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"regexp"
 	"strings"
 )
 
@@ -18,6 +19,9 @@ const (
 	CapabilityMCP     = "mcp"
 	CapabilitySandbox = "sandbox"
 	CapabilityEngine  = "engine"
+	// CapabilityUI lets a plugin contribute UI surfaces (pages, stylesheets,
+	// settings sections) rendered by the Ollamax desktop app.
+	CapabilityUI = "ui"
 )
 
 // Permission scopes a plugin can request. Default is least privilege (none).
@@ -30,9 +34,11 @@ const (
 )
 
 var (
-	knownCapabilities = map[string]bool{
+	// contributionIDPattern validates ids of contributed UI/settings items.
+	contributionIDPattern = regexp.MustCompile(`^[a-z0-9][a-z0-9-_]{0,63}$`)
+	knownCapabilities     = map[string]bool{
 		CapabilityTool: true, CapabilitySkill: true, CapabilityMCP: true,
-		CapabilitySandbox: true, CapabilityEngine: true,
+		CapabilitySandbox: true, CapabilityEngine: true, CapabilityUI: true,
 	}
 	knownPermissions = map[string]bool{
 		PermissionNetLoopback: true, PermissionNetOutbound: true,
@@ -112,6 +118,128 @@ type Manifest struct {
 	License      string   `json:"license,omitempty"`
 	Homepage     string   `json:"homepage,omitempty"`
 	Author       string   `json:"author,omitempty"`
+	// Contributes declares UI extension points. Requires capability "ui".
+	Contributes *Contributions `json:"contributes,omitempty"`
+}
+
+// Contributions declares the UI and settings surfaces a plugin adds to the
+// desktop app. Every entry points at a file inside the plugin directory; the
+// host serves those files in a sandboxed frame and talks to them through the
+// documented postMessage bridge.
+type Contributions struct {
+	UI       *UIContribution        `json:"ui,omitempty"`
+	Settings []SettingsContribution `json:"settings,omitempty"`
+}
+
+// UIContribution lists pages (sidebar entries) and stylesheets.
+type UIContribution struct {
+	Pages  []UIPage  `json:"pages,omitempty"`
+	Styles []UIStyle `json:"styles,omitempty"`
+}
+
+// UIPage adds a page entry to the app shell. Its content is the plugin's HTML
+// document at Entry, rendered in a sandboxed frame.
+type UIPage struct {
+	ID    string        `json:"id"`
+	Title LocalizedText `json:"title"`
+	Icon  string        `json:"icon,omitempty"`
+	Entry string        `json:"entry"`
+}
+
+// UIStyle injects a stylesheet while the plugin is enabled. Plugins can theme
+// the app or restyle individual controls.
+type UIStyle struct {
+	ID   string `json:"id,omitempty"`
+	Path string `json:"path"`
+}
+
+// SettingsContribution adds a section to the app Settings page. Its body is
+// the plugin's HTML document at Entry, rendered in a sandboxed frame wired to
+// the plugin's settings store through the host bridge.
+type SettingsContribution struct {
+	ID          string        `json:"id"`
+	Title       LocalizedText `json:"title"`
+	Description LocalizedText `json:"description,omitempty"`
+	Entry       string        `json:"entry"`
+}
+
+const maxContributionsPerKind = 16
+
+func validateContributionEntry(where, entry string) error {
+	if !cleanRelPath(entry) {
+		return fmt.Errorf("%s must be a clean relative path (no '..', leading '/', backslashes, or drive letters)", where)
+	}
+	return nil
+}
+
+func validateContributes(c *Contributions) error {
+	if c == nil {
+		return nil
+	}
+	if c.UI == nil && len(c.Settings) == 0 {
+		return fmt.Errorf("contributes must declare at least one ui or settings entry")
+	}
+	if c.UI != nil {
+		if len(c.UI.Pages) > maxContributionsPerKind {
+			return fmt.Errorf("contributes.ui.pages: at most %d entries", maxContributionsPerKind)
+		}
+		seenPage := map[string]bool{}
+		for i, p := range c.UI.Pages {
+			path := fmt.Sprintf("contributes.ui.pages[%d]", i)
+			if !contributionIDPattern.MatchString(p.ID) {
+				return fmt.Errorf("%s.id: invalid id %q (lowercase letters, digits, '-' or '_')", path, p.ID)
+			}
+			if seenPage[p.ID] {
+				return fmt.Errorf("%s.id: duplicate page id %q", path, p.ID)
+			}
+			seenPage[p.ID] = true
+			if err := validateLocalized(p.Title, true); err != nil {
+				return fmt.Errorf("%s.title: %w", path, err)
+			}
+			if err := validateContributionEntry(path+".entry", p.Entry); err != nil {
+				return err
+			}
+			if len([]rune(p.Icon)) > 8 {
+				return fmt.Errorf("%s.icon: must be at most 8 characters", path)
+			}
+		}
+		if len(c.UI.Styles) > maxContributionsPerKind {
+			return fmt.Errorf("contributes.ui.styles: at most %d entries", maxContributionsPerKind)
+		}
+		for i, st := range c.UI.Styles {
+			path := fmt.Sprintf("contributes.ui.styles[%d]", i)
+			if st.ID != "" && !contributionIDPattern.MatchString(st.ID) {
+				return fmt.Errorf("%s.id: invalid id %q", path, st.ID)
+			}
+			if err := validateContributionEntry(path+".path", st.Path); err != nil {
+				return err
+			}
+		}
+	}
+	if len(c.Settings) > maxContributionsPerKind {
+		return fmt.Errorf("contributes.settings: at most %d entries", maxContributionsPerKind)
+	}
+	seenSettings := map[string]bool{}
+	for i, sec := range c.Settings {
+		path := fmt.Sprintf("contributes.settings[%d]", i)
+		if !contributionIDPattern.MatchString(sec.ID) {
+			return fmt.Errorf("%s.id: invalid id %q", path, sec.ID)
+		}
+		if seenSettings[sec.ID] {
+			return fmt.Errorf("%s.id: duplicate settings section id %q", path, sec.ID)
+		}
+		seenSettings[sec.ID] = true
+		if err := validateLocalized(sec.Title, true); err != nil {
+			return fmt.Errorf("%s.title: %w", path, err)
+		}
+		if err := validateLocalized(sec.Description, false); err != nil {
+			return fmt.Errorf("%s.description: %w", path, err)
+		}
+		if err := validateContributionEntry(path+".entry", sec.Entry); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // ParseManifest decodes and validates a manifest JSON document. Unknown
@@ -174,6 +302,14 @@ func ValidateManifest(m Manifest) error {
 	}
 	if m.Homepage != "" && !httpOrHTTPSURL(m.Homepage) {
 		return fmt.Errorf("manifest: homepage must be an http(s) URL")
+	}
+	if m.Contributes != nil {
+		if !seenCap[CapabilityUI] {
+			return fmt.Errorf("manifest: contributes requires capability %q", CapabilityUI)
+		}
+		if err := validateContributes(m.Contributes); err != nil {
+			return fmt.Errorf("manifest: %w", err)
+		}
 	}
 	return nil
 }
