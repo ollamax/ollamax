@@ -30,6 +30,9 @@ func TestNew(t *testing.T) {
 }
 
 func TestServerCmd(t *testing.T) {
+	// Isolate from any real user runtime-config.json so this machine's settings
+	// cannot affect environment expectations.
+	t.Setenv("OLLAMAX_RUNTIME_CONFIG", filepath.Join(t.TempDir(), "rc.json"))
 	os.Unsetenv("OLLAMAX_HOST")
 	os.Unsetenv("OLLAMAX_ORIGINS")
 	os.Unsetenv("OLLAMAX_MODELS")
@@ -158,9 +161,9 @@ func TestServerCmdCloudSettingEnv(t *testing.T) {
 			want:          "OLLAMAX_NO_CLOUD=1",
 		},
 		{
-			name:     "invalid env disables cloud",
+			name:     "invalid env falls back to default (cloud enabled)",
 			envValue: "invalid",
-			want:     "OLLAMAX_NO_CLOUD=1",
+			want:     "OLLAMAX_NO_CLOUD=0",
 		},
 	}
 

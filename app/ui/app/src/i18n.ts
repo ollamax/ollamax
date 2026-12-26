@@ -190,6 +190,95 @@ const en: Record<string, string> = {
   重试下载: "Retry download",
   "SHA-256 已校验": "SHA-256 verified",
   暂停下载失败: "Failed to pause download",
+  "本地 API": "Local API",
+  "推理与资源调度（CLI 参数）": "Inference & Resource Tuning (CLI Options)",
+  "本地 API 监听地址与端口": "Listen Address & Port",
+  "默认仅本机可访问；开放局域网后手机、平板或其他电脑可调用。保存后自动重启推理服务。":
+    "Localhost only by default. LAN mode lets phones or other PCs call this machine. Saves and restarts the inference server.",
+  仅本机: "Local only",
+  开放局域网: "LAN access",
+  "本地 API 端口": "Local API port",
+  "端口必须在 1–65535 之间": "Port must be between 1 and 65535",
+  "当前连接地址：": "Active local endpoint: ",
+  "局域网：": "LAN: ",
+  "API 密钥鉴权（sk- 密钥）": "API Key Auth (sk- key)",
+  "开启后局域网请求必须携带 Bearer 密钥；本机回环免密，GUI 自身不会被锁死。":
+    "LAN requests must carry a Bearer key; loopback stays keyless so the GUI never locks itself out.",
+  生成密钥: "Generate key",
+  隐藏: "Hide",
+  显示: "Show",
+  "密钥须以 sk- 开头并包含 8–64 位字母、数字或 - _":
+    "Key must start with sk- and contain 8-64 letters, digits, '-' or '_'",
+  "安全提示：局域网开放且未开启密钥鉴权，同一网络中的其他设备均可直接调用你的模型。":
+    "Security notice: network exposure without an API key lets any device on this LAN call your models.",
+  "浏览器跨域来源（OLLAMAX_ORIGINS）": "CORS Origins (OLLAMAX_ORIGINS)",
+  "网页应用、浏览器插件跨域直连时需要配置；多个来源用英文逗号分隔。":
+    "Required for web apps or browser extensions calling cross-origin. Separate multiple origins with commas.",
+  "设为 *": "Set to *",
+  接入编程工具与客户端: "Client & Coding Tool Snippets",
+  切换为本机地址预览: "Preview loopback address",
+  切换为局域网地址预览: "Preview LAN address",
+  复制配置: "Copy config",
+  保存并重启推理服务: "Save & restart inference server",
+  已保存并重启推理服务: "Saved & restarted inference server",
+  "正在应用…": "Applying…",
+  恢复默认: "Restore defaults (CLI)",
+  "正在加载本地 API 配置…": "Loading local API settings…",
+  "正在加载推理调优配置…": "Loading inference tuning…",
+  "获取本地 API 配置失败": "Failed to load local API settings",
+  "保存本地 API 配置失败": "Failed to save local API settings",
+  "以下参数与命令行 OLLAMAX_* 环境变量一一对应，保存后自动重启推理服务并立即生效。":
+    "These map to CLI OLLAMAX_* environment variables and take effect after the server restarts.",
+  "并行请求数（OLLAMAX_NUM_PARALLEL）":
+    "Parallel requests (OLLAMAX_NUM_PARALLEL)",
+  "0 为默认值（通常为 4）；内存充裕时可调高以并发推理":
+    "0 = default (usually 4); raise with enough RAM for concurrent runs",
+  "最大同时加载模型数（OLLAMAX_MAX_LOADED_MODELS）":
+    "Max loaded models (OLLAMAX_MAX_LOADED_MODELS)",
+  "0 为默认；显存/内存紧张时设为 1 可减少多模型驻留":
+    "0 = default; set to 1 to limit VRAM/RAM on tight systems",
+  "最大排队请求数（OLLAMAX_MAX_QUEUE）":
+    "Max queued requests (OLLAMAX_MAX_QUEUE)",
+  "超出队列上限的请求会被快速拒绝，避免内存堆积":
+    "Reject excess requests fast instead of piling up in memory",
+  "模型驻留时长（OLLAMAX_KEEP_ALIVE）":
+    "Keep-alive duration (OLLAMAX_KEEP_ALIVE)",
+  请求结束后模型在内存中保留多久:
+    "How long a model stays in memory after a request",
+  "默认（约 5 分钟）": "Default (~5m)",
+  "0（用完立即卸载，省内存）": "0 (unload immediately, saves RAM)",
+  "-1（常驻内存，响应最快）": "-1 (keep in RAM, lowest latency)",
+  "默认上下文长度（OLLAMAX_CONTEXT_LENGTH）":
+    "Default context length (OLLAMAX_CONTEXT_LENGTH)",
+  "0 为模型/硬件自动推荐；显存紧张可设为 4096":
+    "0 = auto by model/hardware; try 4096 on tight VRAM",
+  "CPU 线程数（OLLAMAX_NUM_THREADS）": "CPU threads (OLLAMAX_NUM_THREADS)",
+  "0 为自动（物理核心数）；低功耗笔记本可手动限制以降温":
+    "0 = auto (physical cores); cap threads on thin laptops to reduce heat",
+  "Flash Attention（OLLAMAX_FLASH_ATTENTION）":
+    "Flash Attention (OLLAMAX_FLASH_ATTENTION)",
+  "降低长上下文 KV 显存占用并加速注意力计算":
+    "Reduces KV memory usage and speeds up long-context attention",
+  "自动 / 默认": "Auto / default",
+  开启: "On",
+  "KV 缓存精度（OLLAMAX_KV_CACHE_TYPE）":
+    "KV cache quantization (OLLAMAX_KV_CACHE_TYPE)",
+  "q8_0 / q4_0 可显著降低 KV 显存占用，适合大上下文低显存场景":
+    "q8_0 / q4_0 cuts KV memory for large context on small GPUs",
+  "默认（f16）": "Default (f16)",
+  "推理后端库（OLLAMAX_LLM_LIBRARY）":
+    "Inference backend library (OLLAMAX_LLM_LIBRARY)",
+  "强制指定推理库；CPU-only 设备可选 cpu 避开 GPU 探测开销":
+    "Pin inference backend; pick cpu to skip GPU detection on CPU-only machines",
+  自动: "Auto",
+  "Vulkan 支持（OLLAMAX_VULKAN）": "Vulkan support (OLLAMAX_VULKAN)",
+  "开启后可使用 Vulkan 后端加速核显/非 CUDA 显卡":
+    "Enable Vulkan backend for iGPUs and non-CUDA GPUs",
+  "启用核显加速（OLLAMAX_IGPU_ENABLE）":
+    "Enable iGPU acceleration (OLLAMAX_IGPU_ENABLE)",
+  "Intel / AMD 集成显卡推理加速":
+    "Accelerate inference on Intel / AMD integrated GPUs",
+  "调试日志（OLLAMAX_DEBUG）": "Debug logging (OLLAMAX_DEBUG)",
   重试断开连接: "Retry disconnect",
   "重试断开 ChatGPT 连接": "Retry disconnecting ChatGPT",
   "完成连接 ChatGPT": "Finish connecting ChatGPT",

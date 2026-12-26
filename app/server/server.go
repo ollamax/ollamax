@@ -287,6 +287,14 @@ func (s *Server) cmd(ctx context.Context) (*exec.Cmd, error) {
 	} else {
 		env["OLLAMAX_NO_CLOUD"] = "0"
 	}
+	// Desktop runtime tuning (CLI knobs from Settings -> RuntimeConfig):
+	// only applied once the user has explicitly saved a runtime-config file,
+	// so legacy settings.Expose/Browser/ContextLength keep their exact behavior.
+	if rc, saved, err := LoadRuntimeConfig(); err == nil && saved {
+		rc.ApplyToEnv(env)
+	} else if err != nil {
+		slog.Warn("failed to load runtime config, using default env", "err", err)
+	}
 	cmd.Env = []string{}
 	for k, v := range env {
 		cmd.Env = append(cmd.Env, k+"="+v)

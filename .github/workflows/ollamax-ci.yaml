@@ -79,7 +79,7 @@ jobs:
           # package compiles on a clean checkout (Frontend job builds the real one).
           mkdir -p app/ui/app/dist
           echo '<!doctype html><title>ci-placeholder</title>' > app/ui/app/dist/index.html
-          go test -count=1 ./app/ui/...
+          go test -count=1 ./app/ui/... ./app/server/...
 
   # On-demand native macOS suite (manual dispatch only — avoids 16-minute
   # queue cancellations blocking every PR; cgo/Cocoa packages cannot be

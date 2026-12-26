@@ -2,6 +2,10 @@ import { t } from "@/i18n";
 import { useLanguage } from "@/hooks/useLanguage";
 import { EnginePluginsSettings } from "@/components/EnginePluginsSettings";
 import SettingsSearch, { SettingsSkeleton } from "./SettingsSearch";
+import {
+  LocalAPISettingsCard,
+  InferenceTuningSettingsCard,
+} from "./RuntimeConfigSettings";
 import { useEffect, useState, useCallback, useRef } from "react";
 import { Switch } from "@/components/ui/switch";
 import { Text } from "@/components/ui/text";
@@ -452,6 +456,31 @@ export default function Settings() {
           className="mx-auto max-w-4xl space-y-4 border-0 p-0"
         >
           <SettingsSearch containerRef={settingsContainerRef} />
+          {/* Local API (CLI network & auth knobs) */}
+          <div
+            data-settings-card
+            className="hairline overflow-hidden rounded-xl bg-white dark:bg-neutral-800"
+          >
+            <div className="p-4">
+              <h2 className="mb-3 text-base font-medium text-neutral-900 dark:text-white">
+                {t("本地 API")}
+              </h2>
+              <LocalAPISettingsCard />
+            </div>
+          </div>
+
+          {/* Inference tuning (CLI env knobs) */}
+          <div
+            data-settings-card
+            className="hairline overflow-hidden rounded-xl bg-white dark:bg-neutral-800"
+          >
+            <div className="p-4">
+              <h2 className="mb-3 text-base font-medium text-neutral-900 dark:text-white">
+                {t("推理与资源调度（CLI 参数）")}
+              </h2>
+              <InferenceTuningSettingsCard />
+            </div>
+          </div>
           {/* Connect Ollamax Account */}
           <div
             data-settings-card
