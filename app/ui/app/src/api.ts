@@ -1450,3 +1450,71 @@ export async function importLocalGGUF(args: {
   );
   return importLocalResponse(response);
 }
+
+// ---------------------------------------------------------------------------
+// Acceleration engine packs (official llama.cpp CUDA / Vulkan / ROCm builds)
+// ---------------------------------------------------------------------------
+
+export type EnginePackSpec = {
+  id: string;
+  name: string;
+  backend: string;
+  description: string;
+  vendors?: string[];
+  recommended?: boolean;
+  asset: string;
+  size: number;
+  sha256: string;
+  runtimeAsset?: string;
+  runtimeSize?: number;
+  runtimeSha256?: string;
+  engineId: string;
+  installed: boolean;
+  installedEngine?: EnginePlugin;
+};
+
+export type EnginePackJob = {
+  id: string;
+  packId: string;
+  engineId: string;
+  status: "downloading" | "installing" | "done" | "error" | "canceled";
+  phase: string;
+  downloaded: number;
+  total: number;
+  speed: number;
+  source?: string;
+  error?: string;
+  engine?: EnginePlugin;
+  startedAt: string;
+  finishedAt?: string;
+};
+
+export type EnginePacksResponse = {
+  release: string;
+  packs: EnginePackSpec[];
+  jobs: EnginePackJob[];
+};
+
+export function getEnginePacks(): Promise<EnginePacksResponse> {
+  return pluginRequest<EnginePacksResponse>("/api/v1/plugins/engine-packs");
+}
+
+export function installEnginePack(id: string): Promise<EnginePackJob> {
+  return pluginRequest<EnginePackJob>(
+    `/api/v1/plugins/engine-packs/${encodeURIComponent(id)}/install`,
+    { method: "POST" },
+  );
+}
+
+export function getEnginePackJob(jobId: string): Promise<EnginePackJob> {
+  return pluginRequest<EnginePackJob>(
+    `/api/v1/plugins/engine-packs/jobs/${encodeURIComponent(jobId)}`,
+  );
+}
+
+export function cancelEnginePackJob(jobId: string): Promise<EnginePackJob> {
+  return pluginRequest<EnginePackJob>(
+    `/api/v1/plugins/engine-packs/jobs/${encodeURIComponent(jobId)}/cancel`,
+    { method: "POST" },
+  );
+}

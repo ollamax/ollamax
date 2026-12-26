@@ -725,6 +725,16 @@ const en: Record<string, string> = {
   输出设置: "Output settings",
   重新检测环境: "Re-detect environment",
   镜像探测结果: "Mirror probe results",
+  下载并安装: "Download & install",
+  加速引擎包: "Acceleration engine packs",
+  "一键下载官方 llama.cpp 加速后端（Vulkan / CUDA / ROCm / SYCL）并安装为引擎插件，无需手动找 zip":
+    "One-click download of official llama.cpp acceleration backends (Vulkan / CUDA / ROCm / SYCL) installed as engine plugins, no manual zip hunting",
+  "处理中…": "Working…",
+  安装失败: "Install failed",
+  安装完成: "Installed",
+  当前平台暂无可用的加速引擎包:
+    "No acceleration engine packs available on this platform",
+  "正在加载…": "Loading…",
 };
 
 let current: Language = (() => {

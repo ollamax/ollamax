@@ -238,6 +238,10 @@ type Server struct {
 	// Converter tracks Unsloth / llama.cpp GGUF conversion jobs. When nil the
 	// shared converter.DefaultManager is used.
 	Converter *converter.Manager
+
+	// EnginePacks downloads/installs official llama.cpp acceleration builds.
+	// When nil the shared engineplugins.DefaultPackManager is used.
+	EnginePacks *engineplugins.PackManager
 }
 
 func (s *Server) log() *slog.Logger {
@@ -510,6 +514,12 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("GET /api/v1/converter/jobs/{id}", handle(s.converterGetJob))
 	mux.Handle("POST /api/v1/converter/jobs/{id}/cancel", handle(s.converterCancelJob))
 	mux.Handle("POST /api/v1/models/import-local", handle(s.importLocalGGUF))
+
+	// Acceleration engine packs (official llama.cpp CUDA / Vulkan / ROCm zips).
+	mux.Handle("GET /api/v1/plugins/engine-packs", handle(s.listEnginePacks))
+	mux.Handle("POST /api/v1/plugins/engine-packs/{id}/install", handle(s.startEnginePackInstall))
+	mux.Handle("GET /api/v1/plugins/engine-packs/jobs/{jobId}", handle(s.getEnginePackJob))
+	mux.Handle("POST /api/v1/plugins/engine-packs/jobs/{jobId}/cancel", handle(s.cancelEnginePackJob))
 	// Static assets for sandboxed plugin frames are deliberately not behind the
 	// token gate (see servePluginAsset for the isolation details).
 	mux.HandleFunc("GET /api/v1/plugin-market/asset/", s.servePluginAsset)
