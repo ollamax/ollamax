@@ -23,6 +23,8 @@ func main() {
 		err = runGenerate(os.Args[2:])
 	case "verify":
 		err = runVerify(os.Args[2:])
+	case "pack":
+		err = runPack(os.Args[2:])
 	case "-h", "--help", "help":
 		usage()
 	default:
@@ -38,7 +40,26 @@ func main() {
 func usage() {
 	fmt.Fprintln(os.Stderr, `Usage:
   ollamax-market generate --spec sources.json --output index.json
-  ollamax-market verify <index.json>`)
+  ollamax-market verify <index.json>
+  ollamax-market pack --dir <plugin dir> --out <plugin.7z>`)
+}
+
+func runPack(args []string) error {
+	fs := flag.NewFlagSet("pack", flag.ContinueOnError)
+	dir := fs.String("dir", "", "plugin directory to pack (must contain ollamax.plugin.json)")
+	out := fs.String("out", "", "output .7z path")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	if *dir == "" || *out == "" {
+		return fmt.Errorf("--dir and --out are required")
+	}
+	sha, err := pluginmarket.PackSevenZip(*dir, *out)
+	if err != nil {
+		return err
+	}
+	fmt.Printf("packed %s\nsha256: %s\n", *out, sha)
+	return nil
 }
 
 func runGenerate(args []string) error {
