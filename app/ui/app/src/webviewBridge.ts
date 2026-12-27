@@ -59,6 +59,33 @@ if (typeof window.selectWorkingDirectory === "function") {
   };
 }
 
+// GGUF conversion input pickers (directory or existing .gguf file)
+if (typeof window.selectConvertDirectory === "function") {
+  const webview = (window.webview ??= {} as WebviewAPI);
+  webview.selectConvertDirectory = function () {
+    return new Promise((resolve) => {
+      window.__selectConvertDirectoryCallback = (path) => {
+        window.__selectConvertDirectoryCallback = null;
+        resolve(path);
+      };
+      window.selectConvertDirectory?.();
+    });
+  };
+}
+
+if (typeof window.selectConvertGGUF === "function") {
+  const webview = (window.webview ??= {} as WebviewAPI);
+  webview.selectConvertGGUF = function () {
+    return new Promise((resolve) => {
+      window.__selectConvertGGUFCallback = (path) => {
+        window.__selectConvertGGUFCallback = null;
+        resolve(path);
+      };
+      window.selectConvertGGUF?.();
+    });
+  };
+}
+
 if (typeof window.ready === "function") {
   const callReady = () => setTimeout(() => window.ready?.(), 100);
   if (document.readyState === "complete") {

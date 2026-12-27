@@ -123,6 +123,8 @@ interface WebviewAPI {
   selectMultipleFiles: () => Promise<ImageData[] | null>;
   selectModelsDirectory: () => Promise<string | null>;
   selectWorkingDirectory: () => Promise<string | null>;
+  selectConvertDirectory: () => Promise<string | null>;
+  selectConvertGGUF: () => Promise<string | null>;
 }
 
 declare global {
@@ -169,6 +171,10 @@ declare global {
     selectFiles?: () => void;
     selectModelsDirectory?: () => void;
     selectWorkingDirectory?: () => void;
+    selectConvertDirectory?: () => void;
+    selectConvertGGUF?: () => void;
+    __selectConvertDirectoryCallback?: ((path: string | null) => void) | null;
+    __selectConvertGGUFCallback?: ((path: string | null) => void) | null;
     ready?: () => void;
     resize?: (width: number, height: number) => void;
     setContextMenuItems?: (items: MenuItem[]) => void;

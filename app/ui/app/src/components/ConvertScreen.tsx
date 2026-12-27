@@ -4,6 +4,8 @@ import {
   ArrowPathIcon,
   ArrowsRightLeftIcon,
   CheckCircleIcon,
+  DocumentIcon,
+  FolderOpenIcon,
   XCircleIcon,
 } from "@heroicons/react/24/outline";
 import { Button } from "@/components/ui/button";
@@ -301,6 +303,16 @@ export function ConvertScreen({
     inspectMutation.mutate(dir);
   };
 
+  const browseDirectory = async () => {
+    const dir = await window.webview?.selectConvertDirectory?.();
+    if (dir) pickRecent(dir);
+  };
+
+  const browseGGUF = async () => {
+    const file = await window.webview?.selectConvertGGUF?.();
+    if (file) pickRecent(file);
+  };
+
   const currentEngineStatus = env?.engines.find((e) => e.id === engine);
 
   return (
@@ -402,6 +414,22 @@ export function ConvertScreen({
               "本地模型目录或 .gguf 文件路径，例如 D:\\models\\Qwen3-0.6B",
             )}
           />
+          {window.webview?.selectConvertDirectory && (
+            <Button
+              type="button"
+              outline
+              onClick={() => void browseDirectory()}
+            >
+              <FolderOpenIcon className="h-4 w-4" />
+              {t("浏览文件夹")}
+            </Button>
+          )}
+          {window.webview?.selectConvertGGUF && (
+            <Button type="button" outline onClick={() => void browseGGUF()}>
+              <DocumentIcon className="h-4 w-4" />
+              {t("选择 GGUF 文件")}
+            </Button>
+          )}
           <Button
             type="button"
             outline
