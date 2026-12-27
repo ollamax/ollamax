@@ -16,6 +16,12 @@
 #define MyAppExeName "ollamax app.exe"
 #define LlamaServerExeName "llama-server.exe"
 #define MyIcon ".\assets\app.ico"
+#ifndef MyCompression
+  ; beta3 ships a multi-GB preinstalled payload (converter runtime + 4 engine
+  ; packs) whose binaries are already compressed; fast LZMA2 avoids a very long
+  ; ultra64 build with negligible size difference.
+  #define MyCompression "lzma2/fast"
+#endif
 
 [Setup]
 ; NOTE: The value of AppId uniquely identifies this application. Do not use the same AppId value in installers for other applications.
@@ -42,7 +48,7 @@ PrivilegesRequiredOverridesAllowed=dialog
 OutputBaseFilename="OllamaxSetup"
 SetupIconFile={#MyIcon}
 UninstallDisplayIcon={uninstallexe}
-Compression=lzma2/ultra64
+Compression={#MyCompression}
 LZMAUseSeparateProcess=yes
 LZMANumBlockThreads=8
 SolidCompression=yes
