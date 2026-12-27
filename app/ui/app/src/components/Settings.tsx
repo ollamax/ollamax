@@ -43,7 +43,10 @@ import { useCloudStatus } from "@/hooks/useCloudStatus";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useBlocker } from "@tanstack/react-router";
 import {
+  getPaths,
   getSettings,
+  migrateModels,
+  savePaths,
   type CloudStatusSource,
   type CloudStatusResponse,
   updateCloudSetting,
@@ -208,6 +211,38 @@ export default function Settings() {
   });
 
   const settings = settingsData?.settings || null;
+  const pathsQuery = useQuery({ queryKey: ["paths"], queryFn: getPaths });
+  const effectiveModelsDir =
+    settingsData?.effectiveModelsDir || pathsQuery.data?.effectiveModelsDir;
+  const legacyModelsDir = settingsData?.legacyModelsDir;
+  const modelsDirMismatch =
+    settingsData?.modelsDirMismatch || pathsQuery.data?.modelsDirMismatch;
+  const [pendingMigration, setPendingMigration] = useState<{
+    from: string;
+    to: string;
+  } | null>(null);
+
+  const runMigration = async (from: string, to: string) => {
+    const ok = window.confirm(
+      `将旧目录 ${from} 中的模型迁移到 ${to}，并删除旧目录？此操作不可撤销。`,
+    );
+    if (!ok) return;
+    await migrateModels({ from, to, deleteSource: true });
+    setPendingMigration(null);
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: ["settings"] }),
+      queryClient.invalidateQueries({ queryKey: ["paths"] }),
+      queryClient.invalidateQueries({ queryKey: ["models"] }),
+    ]);
+  };
+
+  const updatePath = async (
+    key: "hfDownloadsDir" | "converterOutputDir",
+    value: string,
+  ) => {
+    await savePaths({ [key]: value });
+    await queryClient.invalidateQueries({ queryKey: ["paths"] });
+  };
 
   const { data: inferenceComputeResponse } = useQuery({
     queryKey: ["inferenceCompute"],
@@ -643,7 +678,9 @@ export default function Settings() {
                           ? t(
                               "当前 OLLAMAX_NO_CLOUD 环境变量正在强制关闭云端功能。",
                             )
-                          : t("启用云端模型和联网搜索。")}
+                          : t(
+                              "启用云端模型与联网搜索（需登录，对话内容可能发送到云端）。",
+                            )}
                       </Description>
                     </div>
                   </div>
@@ -671,8 +708,10 @@ export default function Settings() {
                       <Label>{t("自动下载更新")}</Label>
                       <Description>
                         {settings.AutoUpdateEnabled
-                          ? t("有可用更新时自动下载。")
-                          : t("不会自动下载更新。")}
+                          ? t(
+                              "有可用更新时自动下载安装包（默认关闭，避免占用带宽和磁盘）。",
+                            )
+                          : t("仅手动检查更新，不会自动下载安装包。")}
                       </Description>
                     </div>
                   </div>
@@ -695,7 +734,9 @@ export default function Settings() {
                     <div>
                       <Label>{t("允许网络访问 Ollamax")}</Label>
                       <Description>
-                        {t("允许其他设备或服务访问 Ollamax。")}
+                        {t(
+                          "允许局域网其他设备访问本机 Ollamax 服务（默认关闭，公共网络请勿开启）。",
+                        )}
                       </Description>
                     </div>
                   </div>
@@ -714,7 +755,11 @@ export default function Settings() {
                   <FolderIcon className="mt-1 h-5 w-5 flex-shrink-0 text-black dark:text-neutral-100" />
                   <div className="w-full">
                     <Label>{t("模型存储位置")}</Label>
-                    <Description>{t("存储模型文件的位置。")}</Description>
+                    <Description>
+                      {t(
+                        "存储模型文件的位置。切换目录后请重启推理服务，已有模型不会自动迁移。",
+                      )}
+                    </Description>
                     <div className="mt-2 flex items-center space-x-2">
                       <Input
                         value={settings.Models || ""}
@@ -731,6 +776,14 @@ export default function Settings() {
                               const directory =
                                 await window.webview.selectModelsDirectory();
                               if (directory) {
+                                const oldDir =
+                                  settings?.Models || effectiveModelsDir || "";
+                                if (oldDir && oldDir !== directory) {
+                                  setPendingMigration({
+                                    from: oldDir,
+                                    to: directory,
+                                  });
+                                }
                                 handleChange("Models", directory);
                               }
                             } catch (error) {
@@ -739,6 +792,153 @@ export default function Settings() {
                                 error,
                               );
                             }
+                          }
+                        }}
+                      >
+                        <FolderIcon className="w-4 h-4 mr-1" />
+                        {t("浏览")}
+                      </Button>
+                    </div>
+                    {modelsDirMismatch &&
+                      legacyModelsDir &&
+                      effectiveModelsDir && (
+                        <div className="mt-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:border-amber-700 dark:bg-amber-950/30 dark:text-amber-300">
+                          <div>
+                            {t("检测到旧目录仍有模型：")}
+                            <code className="ml-1 font-mono">
+                              {legacyModelsDir}
+                            </code>
+                          </div>
+                          <div className="mt-1 flex flex-wrap items-center gap-3">
+                            <span>
+                              {t(
+                                "设置中的目录为最高指令，可将旧模型迁移过来并删除旧目录：",
+                              )}
+                              <code className="ml-1 font-mono">
+                                {effectiveModelsDir}
+                              </code>
+                            </span>
+                            <button
+                              type="button"
+                              className="font-medium underline"
+                              onClick={() =>
+                                void runMigration(
+                                  legacyModelsDir,
+                                  effectiveModelsDir,
+                                )
+                              }
+                            >
+                              {t("迁移并删除旧目录")}
+                            </button>
+                          </div>
+                        </div>
+                      )}
+                    {pendingMigration && (
+                      <div className="mt-2 rounded-lg border border-blue-300 bg-blue-50 px-3 py-2 text-xs text-blue-800 dark:border-blue-700 dark:bg-blue-950/30 dark:text-blue-300">
+                        <div>
+                          {t("是否把旧目录的模型迁移到新目录并删除旧目录？")}
+                          <code className="ml-1 font-mono">
+                            {pendingMigration.from}
+                          </code>{" "}
+                          →{" "}
+                          <code className="font-mono">
+                            {pendingMigration.to}
+                          </code>
+                        </div>
+                        <div className="mt-1 flex items-center gap-3">
+                          <button
+                            type="button"
+                            className="font-medium underline"
+                            onClick={() =>
+                              void runMigration(
+                                pendingMigration.from,
+                                pendingMigration.to,
+                              )
+                            }
+                          >
+                            {t("迁移并删除旧目录")}
+                          </button>
+                          <button
+                            type="button"
+                            className="underline"
+                            onClick={() => setPendingMigration(null)}
+                          >
+                            {t("仅切换目录")}
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </Field>
+
+              {/* HF Downloads Directory */}
+              <Field>
+                <div className="flex items-start space-x-3">
+                  <FolderIcon className="mt-1 h-5 w-5 flex-shrink-0 text-black dark:text-neutral-100" />
+                  <div className="w-full">
+                    <Label>{t("HF 下载保存位置")}</Label>
+                    <Description>
+                      {t(
+                        "HF 镜像下载的文件默认保存到这里，也可在下载页单独修改。",
+                      )}
+                    </Description>
+                    <div className="mt-2 flex items-center space-x-2">
+                      <Input
+                        value={pathsQuery.data?.hfDownloadsDir || ""}
+                        onChange={(e) =>
+                          void updatePath("hfDownloadsDir", e.target.value)
+                        }
+                        readOnly
+                      />
+                      <Button
+                        type="button"
+                        color="white"
+                        className="px-2 whitespace-nowrap"
+                        onClick={async () => {
+                          const dir =
+                            await window.webview?.selectConvertDirectory?.();
+                          if (dir) {
+                            await updatePath("hfDownloadsDir", dir);
+                          }
+                        }}
+                      >
+                        <FolderIcon className="w-4 h-4 mr-1" />
+                        {t("浏览")}
+                      </Button>
+                    </div>
+                  </div>
+                </div>
+              </Field>
+
+              {/* Converter Output Directory */}
+              <Field>
+                <div className="flex items-start space-x-3">
+                  <FolderIcon className="mt-1 h-5 w-5 flex-shrink-0 text-black dark:text-neutral-100" />
+                  <div className="w-full">
+                    <Label>{t("GGUF 转换输出位置")}</Label>
+                    <Description>
+                      {t(
+                        "转换生成的 GGUF 文件默认保存到这里，也可在转换页单独修改。",
+                      )}
+                    </Description>
+                    <div className="mt-2 flex items-center space-x-2">
+                      <Input
+                        value={pathsQuery.data?.converterOutputDir || ""}
+                        onChange={(e) =>
+                          void updatePath("converterOutputDir", e.target.value)
+                        }
+                        readOnly
+                      />
+                      <Button
+                        type="button"
+                        color="white"
+                        className="px-2 whitespace-nowrap"
+                        onClick={async () => {
+                          const dir =
+                            await window.webview?.selectConvertDirectory?.();
+                          if (dir) {
+                            await updatePath("converterOutputDir", dir);
                           }
                         }}
                       >

@@ -1,9 +1,10 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowPathIcon,
   CheckCircleIcon,
   CloudArrowDownIcon,
+  FolderOpenIcon,
   LinkIcon,
   PauseIcon,
   PlayIcon,
@@ -17,11 +18,13 @@ import { t } from "@/i18n";
 import { formatFileSize, sanitizeAuthor } from "@/lib/ggufImport";
 import {
   getHFDownload,
+  getPaths,
   importHFDownload,
   listHFFiles,
   pauseHFDownload,
   resolveHFMirror,
   resumeHFDownload,
+  savePaths,
   startHFDownload,
   type HFFilesResponse,
   type HFJob,
@@ -295,6 +298,20 @@ export function HFDownloadScreen() {
   const [connections, setConnections] = useState(16);
   const [actionError, setActionError] = useState<string | null>(null);
   const [activeJobId, setActiveJobId] = useState<string | null>(null);
+  const [destDir, setDestDir] = useState("");
+  const queryClient = useQueryClient();
+  const pathsQuery = useQuery({ queryKey: ["paths"], queryFn: getPaths });
+
+  useEffect(() => {
+    if (pathsQuery.data && !destDir) {
+      setDestDir(pathsQuery.data.hfDownloadsDir);
+    }
+  }, [pathsQuery.data, destDir]);
+
+  const browseDestDir = async () => {
+    const dir = await window.webview?.selectConvertDirectory?.();
+    if (dir) setDestDir(dir);
+  };
 
   const resolveMutation = useMutation({
     onMutate: () => {
@@ -353,10 +370,16 @@ export function HFDownloadScreen() {
         mirror: resolution?.suggested?.mirror.id ?? "",
         files: selected,
         connections,
+        destDir: destDir.trim() || undefined,
       }),
     onSuccess: (job) => {
       setActionError(null);
       setActiveJobId(job.id);
+      if (destDir.trim()) {
+        void savePaths({ hfDownloadsDir: destDir.trim() }).then(() =>
+          queryClient.invalidateQueries({ queryKey: ["paths"] }),
+        );
+      }
     },
     onError: (err) => setActionError(errorText(err)),
   });
@@ -432,6 +455,21 @@ export function HFDownloadScreen() {
               t("解析镜像")
             )}
           </Button>
+        </div>
+        <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-neutral-500">
+          <span className="shrink-0">{t("保存位置")}</span>
+          <input
+            className="min-w-0 flex-1 rounded-lg border border-neutral-200 bg-transparent px-2 py-1.5 font-mono text-xs text-neutral-900 dark:border-neutral-700 dark:text-white"
+            value={destDir}
+            onChange={(e) => setDestDir(e.target.value)}
+            placeholder={pathsQuery.data?.defaultHFDownloadsDir}
+          />
+          {window.webview?.selectConvertDirectory && (
+            <Button type="button" outline onClick={() => void browseDestDir()}>
+              <FolderOpenIcon className="h-4 w-4" />
+              {t("浏览")}
+            </Button>
+          )}
         </div>
         {actionError && (
           <div className="mt-3 rounded-xl bg-rose-50 px-3 py-2 text-sm text-rose-600 dark:bg-rose-950/30 dark:text-rose-300">

@@ -54,7 +54,7 @@ export function EnginePluginsSettings({
       const job = query.state.data as EnginePackJob | undefined;
       return job &&
         (job.status === "downloading" || job.status === "installing")
-        ? 600
+        ? 1000
         : false;
     },
   });

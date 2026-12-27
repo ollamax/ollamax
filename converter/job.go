@@ -61,6 +61,7 @@ type StartOptions struct {
 	Input     string `json:"input"`
 	Quant     string `json:"quant"`
 	ModelName string `json:"modelName,omitempty"`
+	OutputDir string `json:"outputDir,omitempty"`
 	KeepBase  bool   `json:"keepBase,omitempty"`
 	Threads   int    `json:"threads,omitempty"`
 }
@@ -119,7 +120,11 @@ func sanitizeModelName(name string) string {
 	}
 	out := strings.Trim(b.String(), "-._")
 	if len(out) > 60 {
-		out = strings.Trim(out[:60], "-._")
+		cut := out[:60]
+		if dash := strings.LastIndex(cut, "-"); dash > 40 {
+			cut = cut[:dash]
+		}
+		out = strings.Trim(cut, "-._")
 	}
 	return out
 }
@@ -160,6 +165,36 @@ func (m *Manager) List() []Job {
 		}
 	}
 	return out
+}
+
+// nextOutputDir picks a human-friendly output folder (<model>-<quant>, with
+// -2/-3 suffixes on collisions) under the requested root, creating it.
+func nextOutputDir(requestedRoot, modelName, quant string) (string, error) {
+	root := strings.TrimSpace(requestedRoot)
+	if root == "" {
+		root = ConversionsDir()
+	}
+	if !filepath.IsAbs(root) {
+		return "", errors.New("输出目录必须是绝对路径")
+	}
+	if err := os.MkdirAll(root, 0o755); err != nil {
+		return "", err
+	}
+	base := modelName + "-" + strings.ToUpper(quant)
+	outDir := filepath.Join(root, base)
+	for n := 2; ; n++ {
+		if _, err := os.Stat(outDir); errors.Is(err, os.ErrNotExist) {
+			break
+		}
+		outDir = filepath.Join(root, fmt.Sprintf("%s-%d", base, n))
+		if n > 999 {
+			break
+		}
+	}
+	if err := os.MkdirAll(outDir, 0o755); err != nil {
+		return "", err
+	}
+	return outDir, nil
 }
 
 // Start validates the request and launches a conversion job.
@@ -209,14 +244,14 @@ func (m *Manager) Start(opts StartOptions) (Job, error) {
 		modelName = "model"
 	}
 
+	outDir, err := nextOutputDir(opts.OutputDir, modelName, quant)
+	if err != nil {
+		return Job{}, err
+	}
+
 	m.mu.Lock()
 	m.seq++
 	id := fmt.Sprintf("cv%d-%s", m.seq, strconv.FormatInt(time.Now().Unix(), 36))
-	outDir := filepath.Join(ConversionsDir(), id+"-"+modelName)
-	if err := os.MkdirAll(outDir, 0o755); err != nil {
-		m.mu.Unlock()
-		return Job{}, err
-	}
 	js := &jobState{
 		job: Job{
 			ID:        id,

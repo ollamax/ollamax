@@ -234,3 +234,24 @@ func TestSplitCRLF(t *testing.T) {
 		t.Errorf("split lines = %#v", got)
 	}
 }
+
+func TestNextOutputDirFriendlyAndCollisionSafe(t *testing.T) {
+	root := t.TempDir()
+	first, err := nextOutputDir(root, "qwen3-0.6b", "q4_k_m")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := filepath.Join(root, "qwen3-0.6b-Q4_K_M"); first != want {
+		t.Fatalf("first = %q, want %q", first, want)
+	}
+	second, err := nextOutputDir(root, "qwen3-0.6b", "q4_k_m")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := filepath.Join(root, "qwen3-0.6b-Q4_K_M-2"); second != want {
+		t.Fatalf("second = %q, want %q", second, want)
+	}
+	if _, err := nextOutputDir("relative/dir", "m", "q4_k_m"); err == nil {
+		t.Fatal("expected error for relative output dir")
+	}
+}

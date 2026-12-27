@@ -456,17 +456,26 @@ export async function* sendMessage(
 
 export async function getSettings(): Promise<{
   settings: Settings;
+  effectiveModelsDir?: string;
+  legacyModelsDir?: string;
+  modelsDirMismatch?: boolean;
 }> {
   const response = await fetch(`${API_BASE}/api/v1/settings`);
   await assertOk(response, t("获取设置失败"));
   const data = await response.json();
   return {
     settings: new Settings(data.settings),
+    effectiveModelsDir: data.effectiveModelsDir,
+    legacyModelsDir: data.legacyModelsDir,
+    modelsDirMismatch: data.modelsDirMismatch,
   };
 }
 
 export async function updateSettings(settings: Settings): Promise<{
   settings: Settings;
+  effectiveModelsDir?: string;
+  legacyModelsDir?: string;
+  modelsDirMismatch?: boolean;
 }> {
   const response = await fetch(`${API_BASE}/api/v1/settings`, {
     method: "POST",
@@ -482,6 +491,9 @@ export async function updateSettings(settings: Settings): Promise<{
   const data = await response.json();
   return {
     settings: new Settings(data.settings),
+    effectiveModelsDir: data.effectiveModelsDir,
+    legacyModelsDir: data.legacyModelsDir,
+    modelsDirMismatch: data.modelsDirMismatch,
   };
 }
 
@@ -1198,6 +1210,7 @@ export function startHFDownload(args: {
   mirror?: string;
   files: string[];
   connections?: number;
+  destDir?: string;
 }): Promise<HFJob> {
   return pluginRequest<HFJob>(
     "/api/v1/hf/downloads",
@@ -1373,6 +1386,7 @@ export function startConverterJob(args: {
   input: string;
   quant: string;
   modelName?: string;
+  outputDir?: string;
   keepBase?: boolean;
 }): Promise<ConverterJob> {
   return pluginRequest<ConverterJob>(
@@ -1518,4 +1532,44 @@ export function cancelEnginePackJob(jobId: string): Promise<EnginePackJob> {
     `/api/v1/plugins/engine-packs/jobs/${encodeURIComponent(jobId)}/cancel`,
     { method: "POST" },
   );
+}
+
+// User-configurable file locations (HF downloads, GGUF conversion output)
+export type PathsView = {
+  hfDownloadsDir: string;
+  defaultHFDownloadsDir: string;
+  converterOutputDir: string;
+  defaultConverterOutputDir: string;
+  effectiveModelsDir: string;
+  settingsModelsDir: string;
+  modelsDirMismatch: boolean;
+};
+
+export function getPaths(): Promise<PathsView> {
+  return pluginRequest<PathsView>("/api/v1/paths");
+}
+
+export function savePaths(args: {
+  hfDownloadsDir?: string;
+  converterOutputDir?: string;
+}): Promise<PathsView> {
+  return pluginRequest<PathsView>(
+    "/api/v1/paths",
+    pluginJSONInit("POST", args),
+  );
+}
+
+// Migrate the model store to the directory chosen in Settings.
+export function migrateModels(args: {
+  from: string;
+  to: string;
+  deleteSource: boolean;
+}): Promise<{
+  from: string;
+  to: string;
+  files: number;
+  bytes: number;
+  deletedSource: boolean;
+}> {
+  return pluginRequest("/api/v1/models/migrate", pluginJSONInit("POST", args));
 }

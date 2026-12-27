@@ -17,9 +17,11 @@ import {
   cancelConverterJob,
   getConverterJob,
   getConverterStatus,
+  getPaths,
   importLocalGGUF,
   inspectConverterInput,
   listHFDownloads,
+  savePaths,
   startConverterJob,
   type ConverterEnvironment,
   type ConverterInspect,
@@ -43,13 +45,14 @@ function ConvertJobPanel({
   onReset: () => void;
 }) {
   const [importFile, setImportFile] = useState<string | null>(null);
+  const [logsExpanded, setLogsExpanded] = useState(false);
   const logRef = useRef<HTMLPreElement>(null);
   const jobQuery = useQuery({
     queryKey: ["converter", "job", jobId],
     queryFn: () => getConverterJob(jobId),
     refetchInterval: (query) => {
       const data = query.state.data as ConverterJob | undefined;
-      return data && data.status === "running" ? 700 : false;
+      return data && data.status === "running" ? 1000 : false;
     },
   });
   const job = jobQuery.data;
@@ -187,10 +190,21 @@ function ConvertJobPanel({
       )}
 
       <div>
-        <div className="mb-1 text-xs text-neutral-500">{t("转换日志")}</div>
+        <div className="mb-1 flex items-center justify-between text-xs text-neutral-500">
+          <span>{t("转换日志")}</span>
+          <button
+            type="button"
+            className="text-blue-600 hover:underline dark:text-blue-400"
+            onClick={() => setLogsExpanded((v) => !v)}
+          >
+            {logsExpanded ? t("收起日志") : t("展开日志")}
+          </button>
+        </div>
         <pre
           ref={logRef}
-          className="max-h-56 overflow-auto rounded-xl bg-neutral-950 p-3 text-[11px] leading-relaxed whitespace-pre-wrap text-neutral-200"
+          className={`overflow-auto rounded-xl bg-neutral-950 p-3 text-[11px] leading-relaxed whitespace-pre-wrap text-neutral-200 ${
+            logsExpanded ? "max-h-96" : "max-h-36"
+          }`}
         >
           {logs.length > 0 ? logs.join("\n") : t("等待日志输出…")}
         </pre>
@@ -214,7 +228,21 @@ export function ConvertScreen({
   const [modelName, setModelName] = useState("");
   const [actionError, setActionError] = useState<string | null>(null);
   const [activeJobId, setActiveJobId] = useState<string | null>(null);
+  const [outputDir, setOutputDir] = useState("");
   const lastAutoInspect = useRef("");
+  const queryClient = useQueryClient();
+  const pathsQuery = useQuery({ queryKey: ["paths"], queryFn: getPaths });
+
+  useEffect(() => {
+    if (pathsQuery.data && !outputDir) {
+      setOutputDir(pathsQuery.data.converterOutputDir);
+    }
+  }, [pathsQuery.data, outputDir]);
+
+  const browseOutputDir = async () => {
+    const dir = await window.webview?.selectConvertDirectory?.();
+    if (dir) setOutputDir(dir);
+  };
 
   const statusQuery = useQuery({
     queryKey: ["converter", "status"],
@@ -278,10 +306,16 @@ export function ConvertScreen({
         input,
         quant,
         modelName: modelName.trim() || undefined,
+        outputDir: outputDir.trim() || undefined,
       }),
     onSuccess: (job) => {
       setActionError(null);
       setActiveJobId(job.id);
+      if (outputDir.trim()) {
+        void savePaths({ converterOutputDir: outputDir.trim() }).then(() =>
+          queryClient.invalidateQueries({ queryKey: ["paths"] }),
+        );
+      }
     },
     onError: (err) => setActionError(errorText(err)),
   });
@@ -518,6 +552,27 @@ export function ConvertScreen({
                 )}
               </button>
             ))}
+          </div>
+        </div>
+        <div>
+          <div className="mb-1 text-xs text-neutral-500">{t("输出目录")}</div>
+          <div className="flex flex-wrap items-center gap-2">
+            <input
+              className="min-w-0 flex-1 rounded-lg border border-neutral-200 bg-transparent px-3 py-1.5 font-mono text-xs text-neutral-900 dark:border-neutral-700 dark:text-white"
+              value={outputDir}
+              onChange={(e) => setOutputDir(e.target.value)}
+              placeholder={pathsQuery.data?.defaultConverterOutputDir}
+            />
+            {window.webview?.selectConvertDirectory && (
+              <Button
+                type="button"
+                outline
+                onClick={() => void browseOutputDir()}
+              >
+                <FolderOpenIcon className="h-4 w-4" />
+                {t("浏览")}
+              </Button>
+            )}
           </div>
         </div>
         <label className="block text-xs text-neutral-500">

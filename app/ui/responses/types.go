@@ -97,7 +97,10 @@ type ErrorEvent struct {
 }
 
 type SettingsResponse struct {
-	Settings store.Settings `json:"settings"`
+	Settings           store.Settings `json:"settings"`
+	EffectiveModelsDir string         `json:"effectiveModelsDir,omitempty"`
+	LegacyModelsDir    string         `json:"legacyModelsDir,omitempty"`
+	ModelsDirMismatch  bool           `json:"modelsDirMismatch,omitempty"`
 }
 
 type HealthResponse struct {

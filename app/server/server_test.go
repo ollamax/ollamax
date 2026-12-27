@@ -77,8 +77,8 @@ func TestServerCmd(t *testing.T) {
 		{
 			name:     "inaccessible_models",
 			settings: store.Settings{Models: "/nonexistent/external/drive/models"},
-			want:     []string{},
-			dont:     []string{"OLLAMAX_MODELS="},
+			want:     []string{"OLLAMAX_MODELS=/nonexistent/external/drive/models"},
+			dont:     []string{},
 		},
 		{
 			name: "all",
