@@ -136,7 +136,10 @@ function JobPanel({ jobId }: { jobId: string }) {
           {job.repo}
         </span>
         <span className="text-xs text-neutral-400">
-          {job.mirrorName} · {job.connections} {t("线程")}
+          {(job.mirrorNames?.length
+            ? job.mirrorNames.join(" + ")
+            : job.mirrorName) || job.mirrorName}{" "}
+          · {job.connections} {t("线程")}
         </span>
         <div className="ml-auto flex items-center gap-2">
           {job.status === "downloading" && (
@@ -289,7 +292,7 @@ export function HFDownloadScreen() {
   const [filesResp, setFilesResp] = useState<HFFilesResponse | null>(null);
   const [filesError, setFilesError] = useState<string | null>(null);
   const [selected, setSelected] = useState<string[]>([]);
-  const [connections, setConnections] = useState(8);
+  const [connections, setConnections] = useState(16);
   const [actionError, setActionError] = useState<string | null>(null);
   const [activeJobId, setActiveJobId] = useState<string | null>(null);
 
@@ -528,7 +531,7 @@ export function HFDownloadScreen() {
                 value={connections}
                 onChange={(e) => setConnections(Number(e.target.value))}
               >
-                {[4, 8, 16].map((n) => (
+                {[4, 8, 16, 32].map((n) => (
                   <option key={n} value={n}>
                     {n}
                   </option>

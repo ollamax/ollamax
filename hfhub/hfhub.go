@@ -472,6 +472,78 @@ func pickBest(checks []MirrorCheck) *MirrorCheck {
 	return &best
 }
 
+type cachedProbe struct {
+	at     time.Time
+	checks []MirrorCheck
+}
+
+var (
+	probeCacheMu sync.Mutex
+	probeCache   = map[string]cachedProbe{}
+)
+
+const probeCacheTTL = 3 * time.Minute
+
+func probeCacheKey(repo Repo) string {
+	parts := []string{repo.FullName(), repo.RevisionOrMain()}
+	for _, m := range DefaultMirrors() {
+		parts = append(parts, m.ID+"="+m.BaseURL)
+	}
+	return strings.Join(parts, "|")
+}
+
+// ProbeAllCached caches ProbeAll results for a few minutes so the mirror
+// resolution step and the download step share one probe run.
+func ProbeAllCached(ctx context.Context, repo Repo) []MirrorCheck {
+	key := probeCacheKey(repo)
+	probeCacheMu.Lock()
+	if entry, ok := probeCache[key]; ok && time.Since(entry.at) < probeCacheTTL {
+		checks := append([]MirrorCheck(nil), entry.checks...)
+		probeCacheMu.Unlock()
+		return checks
+	}
+	probeCacheMu.Unlock()
+
+	checks := ProbeAll(ctx, repo)
+	probeCacheMu.Lock()
+	probeCache[key] = cachedProbe{at: time.Now(), checks: checks}
+	probeCacheMu.Unlock()
+	return checks
+}
+
+// ResetProbeCacheForTest clears cached mirror probes.
+func ResetProbeCacheForTest() {
+	probeCacheMu.Lock()
+	probeCache = map[string]cachedProbe{}
+	probeCacheMu.Unlock()
+}
+
+// RankMirrors returns every healthy mirror ordered best-first (measured
+// throughput, then API latency).
+func RankMirrors(checks []MirrorCheck) []Mirror {
+	var ok []MirrorCheck
+	for _, c := range checks {
+		if c.OK {
+			ok = append(ok, c)
+		}
+	}
+	sort.SliceStable(ok, func(i, j int) bool {
+		a, b := ok[i], ok[j]
+		if (a.SpeedBps > 0) != (b.SpeedBps > 0) {
+			return a.SpeedBps > 0
+		}
+		if a.SpeedBps != b.SpeedBps {
+			return a.SpeedBps > b.SpeedBps
+		}
+		return a.LatencyMS < b.LatencyMS
+	})
+	out := make([]Mirror, 0, len(ok))
+	for _, c := range ok {
+		out = append(out, c.Mirror)
+	}
+	return out
+}
+
 // Resolve parses rawURL, probes all mirrors in parallel and suggests the best
 // working mirror link.
 func Resolve(ctx context.Context, rawURL string) (Resolution, error) {
@@ -479,7 +551,7 @@ func Resolve(ctx context.Context, rawURL string) (Resolution, error) {
 	if err != nil {
 		return Resolution{}, err
 	}
-	checks := ProbeAll(ctx, repo)
+	checks := ProbeAllCached(ctx, repo)
 	res := Resolution{Input: strings.TrimSpace(rawURL), Repo: repo, Mirrors: checks}
 	res.Suggested = pickBest(checks)
 	if res.Suggested == nil {

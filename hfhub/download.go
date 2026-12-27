@@ -46,6 +46,7 @@ type Job struct {
 	MirrorID      string         `json:"mirrorId"`
 	MirrorName    string         `json:"mirrorName"`
 	MirrorBaseURL string         `json:"mirrorBaseUrl"`
+	MirrorNames   []string       `json:"mirrorNames,omitempty"`
 	RepoURL       string         `json:"repoUrl"`
 	Status        string         `json:"status"`
 	Error         string         `json:"error,omitempty"`
@@ -63,6 +64,7 @@ type Job struct {
 type StartRequest struct {
 	Repo        Repo
 	Mirror      Mirror
+	Mirrors     []Mirror // optional full list of healthy mirrors for multi-source downloads
 	Revision    string
 	Files       []File
 	DestRoot    string
@@ -72,6 +74,7 @@ type StartRequest struct {
 type downloadJob struct {
 	job     Job
 	specs   []File
+	mirrors []Mirror
 	cancel  context.CancelFunc
 	runDone chan struct{}
 }
@@ -194,6 +197,12 @@ func (m *Manager) Start(req StartRequest) (Job, error) {
 		conns = 32
 	}
 
+	mirrors := normalizeMirrors(req.Mirror, req.Mirrors)
+	mirrorNames := make([]string, 0, len(mirrors))
+	for _, m := range mirrors {
+		mirrorNames = append(mirrorNames, m.Name)
+	}
+
 	m.mu.Lock()
 	m.seq++
 	id := "hf-" + strconv.FormatUint(m.seq, 10) + "-" + strconv.FormatInt(time.Now().UnixNano(), 36)
@@ -205,6 +214,7 @@ func (m *Manager) Start(req StartRequest) (Job, error) {
 			MirrorID:      req.Mirror.ID,
 			MirrorName:    req.Mirror.Name,
 			MirrorBaseURL: req.Mirror.BaseURL,
+			MirrorNames:   mirrorNames,
 			RepoURL:       RepoPageURL(req.Mirror.BaseURL, req.Repo),
 			Status:        StatusDownloading,
 			Files:         progress,
@@ -213,7 +223,8 @@ func (m *Manager) Start(req StartRequest) (Job, error) {
 			Connections:   conns,
 			StartedAt:     time.Now(),
 		},
-		specs: specs,
+		specs:   specs,
+		mirrors: mirrors,
 	}
 	m.jobs[id] = dj
 	m.order = append(m.order, id)
@@ -303,25 +314,45 @@ func (m *Manager) startRunLocked(id string, repo Repo, rev string) {
 	dj.cancel = cancel
 	dj.runDone = done
 	destDir := dj.job.DestDir
-	baseURL := dj.job.MirrorBaseURL
 	conns := dj.job.Connections
+	mirrors := append([]Mirror(nil), dj.mirrors...)
 	specs := append([]File(nil), dj.specs...)
 	go func() {
 		defer close(done)
-		m.run(ctx, dj, repo, rev, baseURL, destDir, conns, specs)
+		m.run(ctx, dj, repo, rev, mirrors, destDir, conns, specs)
 	}()
+}
+
+// normalizeMirrors deduplicates the primary mirror plus optional extra sources.
+func normalizeMirrors(primary Mirror, extra []Mirror) []Mirror {
+	out := make([]Mirror, 0, 1+len(extra))
+	seen := map[string]bool{}
+	add := func(m Mirror) {
+		if m.BaseURL == "" || seen[m.BaseURL] {
+			return
+		}
+		seen[m.BaseURL] = true
+		out = append(out, m)
+	}
+	if primary.BaseURL != "" {
+		add(primary)
+	}
+	for _, m := range extra {
+		add(m)
+	}
+	return out
 }
 
 type fileTask struct {
 	index  int
 	spec   File
 	target string
-	url    string
+	urls   []string
 	cur    atomic.Int64 // bytes present on disk for this file
 	done   bool         // guarded by Manager.mu
 }
 
-func (m *Manager) run(ctx context.Context, dj *downloadJob, repo Repo, rev, baseURL, destDir string, conns int, specs []File) {
+func (m *Manager) run(ctx context.Context, dj *downloadJob, repo Repo, rev string, mirrors []Mirror, destDir string, conns int, specs []File) {
 	defer func() {
 		if dj.cancel != nil {
 			dj.cancel()
@@ -374,11 +405,21 @@ func (m *Manager) run(ctx context.Context, dj *downloadJob, repo Repo, rev, base
 			fail(err)
 			return
 		}
+		var urls []string
+		for _, mirror := range mirrors {
+			urls = append(urls, ResolveURL(mirror.BaseURL, repo, rev, spec.Path))
+		}
+		// Rotate the starting mirror per file so small-file workers spread
+		// across all healthy mirrors.
+		if len(urls) > 1 {
+			shift := i % len(urls)
+			urls = append(append([]string(nil), urls[shift:]...), urls[:shift]...)
+		}
 		tasks = append(tasks, &fileTask{
 			index:  i,
 			spec:   spec,
 			target: target,
-			url:    ResolveURL(baseURL, repo, rev, spec.Path),
+			urls:   urls,
 		})
 	}
 
@@ -440,7 +481,7 @@ func (m *Manager) run(ctx context.Context, dj *downloadJob, repo Repo, rev, base
 		onProgress := func(cur int64) {
 			t.cur.Store(cur)
 		}
-		err := modelstore.DownloadFile(runCtx, t.url, t.target, t.spec.SHA256, modelstore.DownloadOptions{Connections: fileConns}, onProgress)
+		err := modelstore.DownloadFileMirrors(runCtx, t.urls, t.target, t.spec.SHA256, modelstore.DownloadOptions{Connections: fileConns}, onProgress)
 		if err != nil {
 			if runCtx.Err() == nil && !errors.Is(err, context.Canceled) {
 				m.mu.Lock()
