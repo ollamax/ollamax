@@ -727,8 +727,8 @@ const en: Record<string, string> = {
   镜像探测结果: "Mirror probe results",
   下载并安装: "Download & install",
   加速引擎包: "Acceleration engine packs",
-  "一键下载官方 llama.cpp 加速后端（Vulkan / CUDA / ROCm / SYCL）并安装为引擎插件，无需手动找 zip":
-    "One-click download of official llama.cpp acceleration backends (Vulkan / CUDA / ROCm / SYCL) installed as engine plugins, no manual zip hunting",
+  "预装官方 llama.cpp 加速后端（Vulkan 推荐 / CUDA 12.4 + cudart / CUDA 13.5 + cudart / CPU 兜底），开箱即用；未预装时可一键下载安装":
+    "Pre-installed official llama.cpp backends (Vulkan recommended / CUDA 12.4 + cudart / CUDA 13.5 + cudart / CPU fallback) work out of the box; one-click download if missing",
   "处理中…": "Working…",
   安装失败: "Install failed",
   安装完成: "Installed",

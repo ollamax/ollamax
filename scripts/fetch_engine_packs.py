@@ -57,18 +57,6 @@ PACKS = [
         "c2bf4cc202bfbaaa7a0b75f5082457c3811326947bb216059b72839d844e9cba",
     ),
     (
-        "rocm", "AMD ROCm 10.0", "rocm",
-        "llama-b13494-bin-win-rocm-10.0-x64.zip", 459649077,
-        "e045edf10a3ea5c164d053541a40f9eb3c2a57ea7cf238cb7cf9759178037b11",
-        "", 0, "",
-    ),
-    (
-        "sycl", "Intel SYCL", "sycl",
-        "llama-b13494-bin-win-sycl-x64.zip", 179465445,
-        "18e0afcc16e651dbb120a2b56a175c72e144e690af10f5c351c652cfe8988396",
-        "", 0, "",
-    ),
-    (
         "cpu", "CPU 通用兜底", "cpu",
         "llama-b13494-bin-win-cpu-x64.zip", 27699250,
         "60d3182c9ef369847771545e47a28904823e3309ca5c36044f1ab503c00acf9f",

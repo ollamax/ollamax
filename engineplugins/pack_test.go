@@ -55,9 +55,15 @@ func TestCatalogWellFormed(t *testing.T) {
 			t.Errorf("pack %s engine id = %q", spec.ID, spec.EngineID)
 		}
 	}
-	for _, id := range []string{"vulkan", "cuda12", "cuda13", "rocm", "cpu"} {
-		if !seen[id] {
-			t.Errorf("catalog missing pack %q", id)
+	for _, id := range []string{"vulkan", "cuda12", "cuda13", "cpu"} {
+		if seen[id] {
+			continue
+		}
+		t.Errorf("catalog missing pack %q", id)
+	}
+	for _, id := range []string{"rocm", "sycl"} {
+		if seen[id] {
+			t.Errorf("catalog should not include non-bundled pack %q", id)
 		}
 	}
 	// CUDA packs must ship their cudart runtime.

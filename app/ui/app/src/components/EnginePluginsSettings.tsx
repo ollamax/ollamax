@@ -186,7 +186,7 @@ export function EnginePluginsSettings({
           <Label>{t("加速引擎包")}</Label>
           <Description>
             {t(
-              "一键下载官方 llama.cpp 加速后端（Vulkan / CUDA / ROCm / SYCL）并安装为引擎插件，无需手动找 zip",
+              "预装官方 llama.cpp 加速后端（Vulkan 推荐 / CUDA 12.4 + cudart / CUDA 13.5 + cudart / CPU 兜底），开箱即用；未预装时可一键下载安装",
             )}
           </Description>
           {packJob &&

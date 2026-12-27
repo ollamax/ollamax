@@ -36,37 +36,35 @@ func decodeHFRequest(w http.ResponseWriter, r *http.Request, dst any) error {
 	return nil
 }
 
-// resolveHFMirror picks the requested mirror or probes all mirrors and returns
-// the best working one.
-func resolveHFMirror(ctx context.Context, mirrorID string, repo hfhub.Repo) (hfhub.Mirror, error) {
+// resolveHFMirrors returns the healthy mirrors ordered best-first. An explicit
+// mirror id is placed first but other healthy mirrors stay in the list so large
+// downloads can spread ranges across all of them.
+func resolveHFMirrors(ctx context.Context, mirrorID string, repo hfhub.Repo) ([]hfhub.Mirror, error) {
+	var pinned *hfhub.Mirror
 	if strings.TrimSpace(mirrorID) != "" {
-		if m, ok := hfhub.MirrorByID(mirrorID); ok {
-			return m, nil
+		m, ok := hfhub.MirrorByID(mirrorID)
+		if !ok {
+			return nil, fmt.Errorf("unknown mirror %q", mirrorID)
 		}
-		return hfhub.Mirror{}, fmt.Errorf("unknown mirror %q", mirrorID)
+		pinned = &m
 	}
-	checks := hfhub.ProbeAll(ctx, repo)
-	for i := range checks {
-		if checks[i].OK {
-			best := checks[i]
-			for _, c := range checks {
-				if !c.OK {
-					continue
-				}
-				if (c.SpeedBps > 0) != (best.SpeedBps > 0) {
-					if c.SpeedBps > 0 {
-						best = c
-					}
-					continue
-				}
-				if c.SpeedBps > best.SpeedBps || (c.SpeedBps == best.SpeedBps && c.LatencyMS < best.LatencyMS) {
-					best = c
-				}
-			}
-			return best.Mirror, nil
+	healthy := hfhub.RankMirrors(hfhub.ProbeAllCached(ctx, repo))
+	if len(healthy) == 0 {
+		if pinned != nil {
+			return []hfhub.Mirror{*pinned}, nil
+		}
+		return nil, errors.New("所有镜像均无法访问该仓库，请检查链接或网络")
+	}
+	if pinned == nil {
+		return healthy, nil
+	}
+	out := []hfhub.Mirror{*pinned}
+	for _, m := range healthy {
+		if m.BaseURL != pinned.BaseURL {
+			out = append(out, m)
 		}
 	}
-	return hfhub.Mirror{}, errors.New("所有镜像均无法访问该仓库，请检查链接或网络")
+	return out, nil
 }
 
 // hfResolve handles POST /api/v1/hf/resolve: parse a HF link, probe mirrors
@@ -100,10 +98,11 @@ func (s *Server) hfFiles(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return writeHFError(w, http.StatusBadRequest, err.Error())
 	}
-	mirror, err := resolveHFMirror(r.Context(), req.Mirror, repo)
+	mirrors, err := resolveHFMirrors(r.Context(), req.Mirror, repo)
 	if err != nil {
 		return writeHFError(w, http.StatusBadGateway, err.Error())
 	}
+	mirror := mirrors[0]
 	files, err := hfhub.ListFiles(r.Context(), mirror.BaseURL, repo, repo.RevisionOrMain())
 	if err != nil {
 		return writeHFError(w, http.StatusBadGateway, err.Error())
@@ -143,10 +142,11 @@ func (s *Server) hfStartDownload(w http.ResponseWriter, r *http.Request) error {
 	if len(req.Files) == 0 {
 		return writeHFError(w, http.StatusBadRequest, "请选择要下载的文件")
 	}
-	mirror, err := resolveHFMirror(r.Context(), req.Mirror, repo)
+	mirrors, err := resolveHFMirrors(r.Context(), req.Mirror, repo)
 	if err != nil {
 		return writeHFError(w, http.StatusBadGateway, err.Error())
 	}
+	mirror := mirrors[0]
 	all, err := hfhub.ListFiles(r.Context(), mirror.BaseURL, repo, repo.RevisionOrMain())
 	if err != nil {
 		return writeHFError(w, http.StatusBadGateway, err.Error())
@@ -158,6 +158,7 @@ func (s *Server) hfStartDownload(w http.ResponseWriter, r *http.Request) error {
 	job, err := s.hfManager().Start(hfhub.StartRequest{
 		Repo:        repo,
 		Mirror:      mirror,
+		Mirrors:     mirrors,
 		Revision:    repo.RevisionOrMain(),
 		Files:       selected,
 		DestRoot:    hfhub.DefaultDownloadsDir(),

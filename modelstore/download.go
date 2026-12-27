@@ -273,6 +273,33 @@ func DownloadFile(ctx context.Context, downloadURL, target, expectedSha256 strin
 	if downloadURL == "" || target == "" {
 		return errors.New("download url and target are required")
 	}
+	return downloadFromSources(ctx, []string{downloadURL}, target, expectedSha256, opts, onProgress)
+}
+
+// DownloadFileMirrors is like DownloadFile but spreads parallel range requests
+// across every mirror in urls and fails over per range, so aggregate speed is
+// the sum of all healthy mirrors instead of a single endpoint.
+func DownloadFileMirrors(ctx context.Context, urls []string, target, expectedSha256 string, opts DownloadOptions, onProgress func(int64)) error {
+	var sources []string
+	seen := map[string]bool{}
+	for _, u := range urls {
+		u = strings.TrimSpace(u)
+		if u == "" || seen[u] {
+			continue
+		}
+		seen[u] = true
+		sources = append(sources, u)
+	}
+	if len(sources) == 0 || target == "" {
+		return errors.New("download url and target are required")
+	}
+	if len(sources) == 1 {
+		return DownloadFile(ctx, sources[0], target, expectedSha256, opts, onProgress)
+	}
+	return downloadFromSources(ctx, sources, target, expectedSha256, opts, onProgress)
+}
+
+func downloadFromSources(ctx context.Context, sources []string, target, expectedSha256 string, opts DownloadOptions, onProgress func(int64)) error {
 	opts = opts.normalized()
 
 	// Fast path: an already-complete, hash-verified file needs zero network IO.
@@ -290,7 +317,7 @@ func DownloadFile(ctx context.Context, downloadURL, target, expectedSha256 strin
 	rep := &progressReporter{lastAt: time.Now().Add(-time.Second), callback: onProgress, interval: 100 * time.Millisecond}
 	rep.report(0, true)
 
-	size, ranged, err := probeContext(ctx, downloadURL)
+	size, ranged, primaryURL, err := probeSources(ctx, sources)
 	if err != nil {
 		return err
 	}
@@ -299,10 +326,10 @@ func DownloadFile(ctx context.Context, downloadURL, target, expectedSha256 strin
 		if err := ctx.Err(); err != nil {
 			return err
 		}
-		return downloadSingle(ctx, downloadURL, target, expectedSha256, rep)
+		return downloadSingle(ctx, primaryURL, target, expectedSha256, rep)
 	}
 
-	err = downloadParallel(ctx, downloadURL, target, size, expectedSha256, opts, rep)
+	err = downloadParallel(ctx, sources, primaryURL, target, size, expectedSha256, opts, rep)
 	if errors.Is(err, errServerIgnoredRange) {
 		// Inconsistent server behavior: reset target and state and fall back to
 		// a clean single stream so the file can never contain duplicated data.
@@ -312,9 +339,38 @@ func DownloadFile(ctx context.Context, downloadURL, target, expectedSha256 strin
 			return cerr
 		}
 		rep.report(0, true)
-		return downloadSingle(ctx, downloadURL, target, expectedSha256, rep)
+		return downloadSingle(ctx, primaryURL, target, expectedSha256, rep)
 	}
 	return err
+}
+
+// probeSources probes mirrors in order and returns the size/range capability
+// (and the URL that answered). Mirrors that fail are skipped.
+func probeSources(ctx context.Context, sources []string) (int64, bool, string, error) {
+	var lastErr error
+	var fallbackURL string
+	var fallbackSize int64
+	var fallbackRanged bool
+	for _, u := range sources {
+		size, ranged, err := probeContext(ctx, u)
+		if err != nil {
+			lastErr = err
+			continue
+		}
+		if ranged && size > 0 {
+			return size, true, u, nil
+		}
+		if fallbackURL == "" && size > 0 {
+			fallbackURL, fallbackSize, fallbackRanged = u, size, ranged
+		}
+	}
+	if fallbackURL != "" {
+		return fallbackSize, fallbackRanged, fallbackURL, nil
+	}
+	if lastErr == nil {
+		lastErr = errors.New("download probe failed")
+	}
+	return -1, false, sources[0], lastErr
 }
 
 func downloadSingle(ctx context.Context, downloadURL, target, expectedSha256 string, rep *progressReporter) error {
@@ -369,7 +425,7 @@ func downloadSingle(ctx context.Context, downloadURL, target, expectedSha256 str
 	return finishVerify(target, expectedSha256)
 }
 
-func downloadParallel(ctx context.Context, downloadURL, target string, size int64, expectedSha256 string, opts DownloadOptions, rep *progressReporter) error {
+func downloadParallel(ctx context.Context, sources []string, primaryURL, target string, size int64, expectedSha256 string, opts DownloadOptions, rep *progressReporter) error {
 	if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
 		return err
 	}
@@ -434,6 +490,7 @@ func downloadParallel(ctx context.Context, downloadURL, target string, size int6
 	}
 
 	var wg sync.WaitGroup
+	var sourceSeq atomic.Int64
 	for i := 0; i < workerCount; i++ {
 		wg.Add(1)
 		go func() {
@@ -446,7 +503,7 @@ func downloadParallel(ctx context.Context, downloadURL, target string, size int6
 					if !ok {
 						return
 					}
-					err := fetchRange(ctx, downloadURL, f, r, &downloaded, rep)
+					err := fetchRange(ctx, sources, &sourceSeq, f, r, &downloaded, rep)
 					if err != nil {
 						mu.Lock()
 						if firstErr == nil {
@@ -491,29 +548,68 @@ func downloadParallel(ctx context.Context, downloadURL, target string, size int6
 	return nil
 }
 
-func fetchRange(ctx context.Context, downloadURL string, f *os.File, r byteRange, downloaded *atomic.Int64, rep *progressReporter) error {
+// fetchRange downloads one byte range, rotating the starting mirror across
+// workers and failing over to the next mirror on request errors.
+func fetchRange(ctx context.Context, sources []string, sourceSeq *atomic.Int64, f *os.File, r byteRange, downloaded *atomic.Int64, rep *progressReporter) error {
+	if len(sources) == 0 {
+		return errors.New("no download source")
+	}
+	base := int(sourceSeq.Add(1) - 1)
+	attempts := len(sources) * 2
+	if attempts < 2 {
+		attempts = 2
+	}
+	var lastErr error
+	for attempt := 0; attempt < attempts; attempt++ {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		downloadURL := sources[(base+attempt)%len(sources)]
+		written, err := fetchRangeOnce(ctx, downloadURL, f, r, downloaded, rep)
+		if err == nil {
+			return nil
+		}
+		if written > 0 {
+			downloaded.Add(-written)
+		}
+		if errors.Is(err, errServerIgnoredRange) {
+			// Server ignored Range: abort parallel download (never write part
+			// of a full file at a range offset).
+			return errServerIgnoredRange
+		}
+		if ctx.Err() != nil {
+			return ctx.Err()
+		}
+		lastErr = err
+	}
+	return lastErr
+}
+
+// fetchRangeOnce performs a single Range GET attempt and returns the number of
+// bytes written to the destination on failure (so callers can roll back the
+// progress counter before retrying).
+func fetchRangeOnce(ctx context.Context, downloadURL string, f *os.File, r byteRange, downloaded *atomic.Int64, rep *progressReporter) (int64, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, downloadURL, nil)
 	if err != nil {
-		return err
+		return 0, err
 	}
 	req.Header.Set("Range", fmt.Sprintf("bytes=%d-%d", r.Start, r.End))
 	auth(req)
 	resp, err := client().Do(req)
 	if err != nil {
-		return err
+		return 0, err
 	}
 	defer resp.Body.Close()
 
 	if resp.StatusCode == http.StatusOK {
-		// Server ignored Range: abort parallel download (never write part of a
-		// full file at a range offset).
-		return errServerIgnoredRange
+		return 0, errServerIgnoredRange
 	}
 	if resp.StatusCode != http.StatusPartialContent {
-		return fmt.Errorf("range request failed: HTTP %d", resp.StatusCode)
+		return 0, fmt.Errorf("range request failed: HTTP %d", resp.StatusCode)
 	}
 	buf := make([]byte, 1<<20)
 	var offset = r.Start
+	var written int64
 	for {
 		n, readErr := resp.Body.Read(buf)
 		if n > 0 {
@@ -522,9 +618,10 @@ func fetchRange(ctx context.Context, downloadURL string, f *os.File, r byteRange
 			}
 			if n > 0 {
 				if _, werr := f.WriteAt(buf[:n], offset); werr != nil {
-					return werr
+					return written, werr
 				}
 				offset += int64(n)
+				written += int64(n)
 				cur := downloaded.Add(int64(n))
 				rep.report(cur, false)
 			}
@@ -533,13 +630,13 @@ func fetchRange(ctx context.Context, downloadURL string, f *os.File, r byteRange
 			break
 		}
 		if readErr != nil {
-			return readErr
+			return written, readErr
 		}
 	}
 	if offset-1 != r.End {
-		return fmt.Errorf("range %d-%d short read: got %d bytes", r.Start, r.End, offset-r.Start)
+		return written, fmt.Errorf("range %d-%d short read: got %d bytes", r.Start, r.End, offset-r.Start)
 	}
-	return nil
+	return written, nil
 }
 
 func finishVerify(target, expectedSha256 string) error {

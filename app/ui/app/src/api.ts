@@ -1162,6 +1162,7 @@ export type HFJob = {
   mirrorId: string;
   mirrorName: string;
   mirrorBaseUrl: string;
+  mirrorNames?: string[];
   repoUrl: string;
   status: "downloading" | "paused" | "done" | "error";
   error?: string;
@@ -1452,7 +1453,7 @@ export async function importLocalGGUF(args: {
 }
 
 // ---------------------------------------------------------------------------
-// Acceleration engine packs (official llama.cpp CUDA / Vulkan / ROCm builds)
+// Acceleration engine packs (official llama.cpp Vulkan / CUDA / CPU builds)
 // ---------------------------------------------------------------------------
 
 export type EnginePackSpec = {
