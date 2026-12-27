@@ -88,7 +88,7 @@ func (db *database) init() error {
 		think_level TEXT NOT NULL DEFAULT '',
 		cloud_setting_migrated BOOLEAN NOT NULL DEFAULT 0,
 		remote TEXT NOT NULL DEFAULT '', -- deprecated
-		auto_update_enabled BOOLEAN NOT NULL DEFAULT 1,
+		auto_update_enabled BOOLEAN NOT NULL DEFAULT 0,
 		claude_desktop_used BOOLEAN NOT NULL DEFAULT 0,
 		codex_desktop_used BOOLEAN NOT NULL DEFAULT 0,
 		model_engines TEXT NOT NULL DEFAULT '',
@@ -545,7 +545,7 @@ func (db *database) migrateV13ToV14() error {
 
 // migrateV14ToV15 adds the auto_update_enabled column to the settings table
 func (db *database) migrateV14ToV15() error {
-	_, err := db.conn.Exec(`ALTER TABLE settings ADD COLUMN auto_update_enabled BOOLEAN NOT NULL DEFAULT 1`)
+	_, err := db.conn.Exec(`ALTER TABLE settings ADD COLUMN auto_update_enabled BOOLEAN NOT NULL DEFAULT 0`)
 	if err != nil && !duplicateColumnError(err) {
 		return fmt.Errorf("add auto_update_enabled column: %w", err)
 	}

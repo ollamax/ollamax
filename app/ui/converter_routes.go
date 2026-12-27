@@ -56,6 +56,9 @@ func (s *Server) converterStartJob(w http.ResponseWriter, r *http.Request) error
 	if err := decodeHFRequest(w, r, &req); err != nil {
 		return err
 	}
+	if strings.TrimSpace(req.OutputDir) == "" {
+		req.OutputDir = ConverterOutputDir()
+	}
 	job, err := s.converterManager().Start(req)
 	if err != nil {
 		return writeHFError(w, http.StatusBadRequest, err.Error())
@@ -131,7 +134,10 @@ func (s *Server) importLocalGGUF(w http.ResponseWriter, r *http.Request) error {
 	if !strings.EqualFold(filepath.Ext(raw), ".gguf") {
 		return writeHFError(w, http.StatusBadRequest, "only .gguf files can be imported")
 	}
-	allowed := pathWithinRoot(raw, converter.ConversionsDir()) || pathWithinRoot(raw, hfhub.DefaultDownloadsDir())
+	allowed := pathWithinRoot(raw, ConverterOutputDir()) ||
+		pathWithinRoot(raw, HFDownloadsDir()) ||
+		pathWithinRoot(raw, converter.ConversionsDir()) ||
+		pathWithinRoot(raw, hfhub.DefaultDownloadsDir())
 	if !allowed {
 		return writeHFError(w, http.StatusForbidden, "只能导入 Ollamax 转换输出或 HF 下载目录中的 GGUF 文件")
 	}

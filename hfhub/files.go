@@ -8,6 +8,8 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
+	"sync"
+	"time"
 )
 
 const (
@@ -33,9 +35,41 @@ type treeEntry struct {
 	} `json:"lfs"`
 }
 
-// ListFiles returns every file of repo on the given mirror.
+// ListFiles returns every file of repo on the given mirror. Results are cached
+// briefly so clicking "开始下载" right after resolving a link does not repeat a
+// possibly slow mirror API round-trip.
+type fileCacheEntry struct {
+	at    time.Time
+	files []File
+}
+
+const fileCacheTTL = 2 * time.Minute
+
+var (
+	fileCacheMu sync.Mutex
+	fileCache   = map[string]fileCacheEntry{}
+)
+
 func ListFiles(ctx context.Context, baseURL string, repo Repo, rev string) ([]File, error) {
-	return listFilesWithClient(ctx, baseURL, repo, rev)
+	if strings.TrimSpace(rev) == "" {
+		rev = repo.RevisionOrMain()
+	}
+	key := strings.TrimRight(baseURL, "/") + "|" + repo.FullName() + "|" + rev
+	fileCacheMu.Lock()
+	if entry, ok := fileCache[key]; ok && time.Since(entry.at) < fileCacheTTL {
+		files := append([]File(nil), entry.files...)
+		fileCacheMu.Unlock()
+		return files, nil
+	}
+	fileCacheMu.Unlock()
+
+	files, err := listFilesWithClient(ctx, baseURL, repo, rev)
+	if err == nil {
+		fileCacheMu.Lock()
+		fileCache[key] = fileCacheEntry{at: time.Now(), files: append([]File(nil), files...)}
+		fileCacheMu.Unlock()
+	}
+	return files, err
 }
 
 func listFilesWithClient(ctx context.Context, baseURL string, repo Repo, rev string) ([]File, error) {

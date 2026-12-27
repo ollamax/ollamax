@@ -148,6 +148,17 @@ vi.mock("@tanstack/react-query", async (importOriginal) => ({
 
 vi.mock("@/api", () => ({
   getSettings: vi.fn(),
+  getPaths: vi.fn().mockResolvedValue({
+    hfDownloadsDir: "C:\\Downloads\\Ollamax",
+    defaultHFDownloadsDir: "C:\\Downloads\\Ollamax",
+    converterOutputDir: "C:\\Users\\test\\.ollamax\\conversions",
+    defaultConverterOutputDir: "C:\\Users\\test\\.ollamax\\conversions",
+    effectiveModelsDir: "C:\\Users\\test\\.ollamax\\models",
+    settingsModelsDir: "C:\\Users\\test\\.ollamax\\models",
+    modelsDirMismatch: false,
+  }),
+  savePaths: vi.fn(),
+  migrateModels: vi.fn(),
   getInferenceCompute: vi.fn(),
   updateSettings: mocks.updateSettings,
   updateCloudSetting: mocks.updateCloudSetting,

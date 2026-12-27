@@ -736,6 +736,31 @@ const en: Record<string, string> = {
   当前平台暂无可用的加速引擎包:
     "No acceleration engine packs available on this platform",
   "正在加载…": "Loading…",
+  展开日志: "Expand logs",
+  收起日志: "Collapse logs",
+  "启用云端模型与联网搜索（需登录，对话内容可能发送到云端）。":
+    "Enable cloud models and web search (sign-in required; conversations may be sent to the cloud).",
+  "有可用更新时自动下载安装包（默认关闭，避免占用带宽和磁盘）。":
+    "Automatically download the installer when an update is available (off by default to save bandwidth and disk).",
+  "仅手动检查更新，不会自动下载安装包。":
+    "Check for updates manually; never download installers automatically.",
+  "允许局域网其他设备访问本机 Ollamax 服务（默认关闭，公共网络请勿开启）。":
+    "Allow other devices on your LAN to access this Ollamax service (off by default; do not enable on public networks).",
+  "存储模型文件的位置。切换目录后请重启推理服务，已有模型不会自动迁移。":
+    "Where model files are stored. Restart the inference service after changing; existing models are not moved automatically.",
+  "HF 下载保存位置": "HF download folder",
+  "HF 镜像下载的文件默认保存到这里，也可在下载页单独修改。":
+    "Files downloaded from HF mirrors are saved here by default; you can override per download.",
+  "GGUF 转换输出位置": "GGUF conversion output folder",
+  "转换生成的 GGUF 文件默认保存到这里，也可在转换页单独修改。":
+    "Converted GGUF files are saved here by default; you can override per conversion.",
+  "检测到旧目录仍有模型：": "Models still exist in the previous directory:",
+  "设置中的目录为最高指令，可将旧模型迁移过来并删除旧目录：":
+    "The directory in Settings is authoritative; migrate existing models there and remove the old directory:",
+  迁移并删除旧目录: "Migrate and remove old directory",
+  "是否把旧目录的模型迁移到新目录并删除旧目录？":
+    "Migrate models from the old directory to the new one and delete the old directory?",
+  仅切换目录: "Only switch directory",
 };
 
 let current: Language = (() => {

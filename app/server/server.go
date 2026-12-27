@@ -267,11 +267,13 @@ func (s *Server) cmd(ctx context.Context) (*exec.Cmd, error) {
 		env["OLLAMAX_ORIGINS"] = "*"
 	}
 	if settings.Models != "" {
-		if _, err := os.Stat(settings.Models); err == nil {
-			env["OLLAMAX_MODELS"] = settings.Models
-		} else {
-			slog.Warn("models path not accessible, using default", "path", settings.Models, "err", err)
+		// The settings choice is authoritative: override any inherited legacy
+		// OLLAMA_MODELS from the parent shell and create the directory if needed.
+		if err := os.MkdirAll(settings.Models, 0o755); err != nil {
+			slog.Warn("models path not accessible", "path", settings.Models, "err", err)
 		}
+		env["OLLAMAX_MODELS"] = settings.Models
+		delete(env, "OLLAMA_MODELS")
 	}
 	if settings.ContextLength > 0 {
 		env["OLLAMAX_CONTEXT_LENGTH"] = strconv.Itoa(settings.ContextLength)

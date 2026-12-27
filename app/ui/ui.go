@@ -467,6 +467,9 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("POST /api/v1/model/upstream", handle(s.modelUpstream))
 	mux.Handle("GET /api/v1/settings", handle(s.getSettings))
 	mux.Handle("POST /api/v1/settings", handle(s.settings))
+	mux.Handle("GET /api/v1/paths", handle(s.getPaths))
+	mux.Handle("POST /api/v1/paths", handle(s.setPaths))
+	mux.Handle("POST /api/v1/models/migrate", handle(s.migrateModels))
 	mux.Handle("GET /api/v1/cloud", handle(s.getCloudSetting))
 	mux.Handle("POST /api/v1/cloud", handle(s.cloudSetting))
 	mux.Handle("GET /api/v1/models/cloud", handle(s.getCloudModels))
@@ -938,6 +941,12 @@ func (s *Server) getError(err error) responses.ErrorEvent {
 	errStr := err.Error()
 
 	switch {
+	case strings.Contains(errStr, "pull model manifest: file does not exist"):
+		return responses.ErrorEvent{
+			EventName: "error",
+			Error:     "找不到该模型的清单文件，可能是模型存储位置已变更。请到「设置」核对模型存储位置，或重新导入该模型。",
+			Code:      "model_manifest_missing",
+		}
 	case strings.HasPrefix(errStr, "pull model manifest") && isNetworkError(errStr):
 		return responses.ErrorEvent{
 			EventName: "error",
@@ -1874,9 +1883,18 @@ func (s *Server) getSettings(w http.ResponseWriter, r *http.Request) error {
 	settings.Tools = s.Tools
 	settings.WorkingDir = s.WorkingDir
 
+	effectiveModels := settings.Models
+	if effectiveModels == "" {
+		effectiveModels = envconfig.Models()
+	}
+	legacy := strings.TrimSpace(os.Getenv("OLLAMA_MODELS"))
+	mismatch := legacy != "" && !sameDirPath(legacy, effectiveModels)
 	w.Header().Set("Content-Type", "application/json")
 	return json.NewEncoder(w).Encode(responses.SettingsResponse{
-		Settings: settings,
+		Settings:           settings,
+		EffectiveModelsDir: effectiveModels,
+		LegacyModelsDir:    legacy,
+		ModelsDirMismatch:  mismatch,
 	})
 }
 
@@ -1957,9 +1975,17 @@ func (s *Server) settings(w http.ResponseWriter, r *http.Request) error {
 		s.Restart()
 	}
 
+	effectiveModels := settings.Models
+	if effectiveModels == "" {
+		effectiveModels = envconfig.Models()
+	}
+	legacy := strings.TrimSpace(os.Getenv("OLLAMA_MODELS"))
 	w.Header().Set("Content-Type", "application/json")
 	return json.NewEncoder(w).Encode(responses.SettingsResponse{
-		Settings: settings,
+		Settings:           settings,
+		EffectiveModelsDir: effectiveModels,
+		LegacyModelsDir:    legacy,
+		ModelsDirMismatch:  legacy != "" && !sameDirPath(legacy, effectiveModels),
 	})
 }
 

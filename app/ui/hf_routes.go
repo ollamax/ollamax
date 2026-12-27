@@ -131,6 +131,7 @@ func (s *Server) hfStartDownload(w http.ResponseWriter, r *http.Request) error {
 		Mirror      string   `json:"mirror"`
 		Files       []string `json:"files"`
 		Connections int      `json:"connections"`
+		DestDir     string   `json:"destDir"`
 	}
 	if err := decodeHFRequest(w, r, &req); err != nil {
 		return err
@@ -155,13 +156,20 @@ func (s *Server) hfStartDownload(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return writeHFError(w, http.StatusBadRequest, err.Error())
 	}
+	destRoot := HFDownloadsDir()
+	if custom := strings.TrimSpace(strings.Trim(req.DestDir, `"'`)); custom != "" {
+		if !filepath.IsAbs(custom) {
+			return writeHFError(w, http.StatusBadRequest, "保存位置必须是绝对路径")
+		}
+		destRoot = filepath.Clean(custom)
+	}
 	job, err := s.hfManager().Start(hfhub.StartRequest{
 		Repo:        repo,
 		Mirror:      mirror,
 		Mirrors:     mirrors,
 		Revision:    repo.RevisionOrMain(),
 		Files:       selected,
-		DestRoot:    hfhub.DefaultDownloadsDir(),
+		DestRoot:    destRoot,
 		Connections: req.Connections,
 	})
 	if err != nil {
