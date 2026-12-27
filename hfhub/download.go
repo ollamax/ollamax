@@ -353,6 +353,14 @@ type fileTask struct {
 }
 
 func (m *Manager) run(ctx context.Context, dj *downloadJob, repo Repo, rev string, mirrors []Mirror, destDir string, conns int, specs []File) {
+	// Prefer the bundled aria2c accelerator: it handles multi-mirror URIs,
+	// split connections, stalled-connection retries, resume control files and
+	// SHA-256 verification natively. Fall back to the Go range downloader when
+	// aria2 is not bundled or explicitly disabled via OLLAMAX_ARIA2=off.
+	if Aria2Path() != "" {
+		m.runAria2(ctx, dj, repo, rev, mirrors, destDir, conns, specs)
+		return
+	}
 	defer func() {
 		if dj.cancel != nil {
 			dj.cancel()

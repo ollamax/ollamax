@@ -589,7 +589,9 @@ func fetchRange(ctx context.Context, sources []string, sourceSeq *atomic.Int64, 
 // bytes written to the destination on failure (so callers can roll back the
 // progress counter before retrying).
 func fetchRangeOnce(ctx context.Context, downloadURL string, f *os.File, r byteRange, downloaded *atomic.Int64, rep *progressReporter) (int64, error) {
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, downloadURL, nil)
+	readCtx, readCancel := context.WithCancel(ctx)
+	defer readCancel()
+	req, err := http.NewRequestWithContext(readCtx, http.MethodGet, downloadURL, nil)
 	if err != nil {
 		return 0, err
 	}
@@ -610,8 +612,18 @@ func fetchRangeOnce(ctx context.Context, downloadURL string, f *os.File, r byteR
 	buf := make([]byte, 1<<20)
 	var offset = r.Start
 	var written int64
+	// A stalled mirror must never hang a worker indefinitely: cancel this
+	// attempt after 20s without progress so the caller can fail over.
+	stall := time.AfterFunc(20*time.Second, readCancel)
+	defer stall.Stop()
 	for {
 		n, readErr := resp.Body.Read(buf)
+		if n > 0 {
+			stall.Reset(20 * time.Second)
+		}
+		if readErr != nil && ctx.Err() == nil && readCtx.Err() != nil && !errors.Is(readErr, io.EOF) {
+			return written, fmt.Errorf("range stalled: %w", readErr)
+		}
 		if n > 0 {
 			if offset+int64(n)-1 > r.End {
 				n = int(r.End - offset + 1)
@@ -711,6 +723,11 @@ func parseTotal(contentRange string) (int64, bool) {
 		return 0, false
 	}
 	return total, true
+}
+
+// VerifySHA256 checks that the file on disk matches the expected hex digest.
+func VerifySHA256(path, want string) error {
+	return verifySHA256(path, want)
 }
 
 func verifySHA256(path, want string) error {
