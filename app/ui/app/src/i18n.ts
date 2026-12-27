@@ -707,8 +707,8 @@ const en: Record<string, string> = {
   "目标格式（量化）": "Target format (quantization)",
   等待中: "Waiting",
   "等待日志输出…": "Waiting for log output…",
-  "粘贴 Hugging Face 模型链接，自动探测可用镜像并多线程加速下载":
-    "Paste a Hugging Face model link to probe working mirrors and download with multi-threaded acceleration",
+  "粘贴 Hugging Face 模型链接，内置 aria2 自动探测镜像并多线程加速下载":
+    "Paste a Hugging Face model link; bundled aria2 probes mirrors and downloads with multi-threaded acceleration",
   线程: "threads",
   解析出的可用链接: "Resolved working link",
   解析镜像: "Resolve mirror",

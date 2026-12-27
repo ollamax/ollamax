@@ -808,6 +808,17 @@ function enginePacks {
     if ($LASTEXITCODE -ne 0) { exit($LASTEXITCODE) }
 }
 
+function aria2Accelerator {
+    Write-Output "Bundling aria2c HF download accelerator"
+    $py = if (Get-Command python -ErrorAction SilentlyContinue) { "python" } else { "py" }
+    if ($py -eq "py") {
+        & py -3 "${script:SRC_DIR}\scripts\fetch_aria2.py" --dest "${script:DIST_DIR}\lib\ollamax\aria2"
+    } else {
+        & python "${script:SRC_DIR}\scripts\fetch_aria2.py" --dest "${script:DIST_DIR}\lib\ollamax\aria2"
+    }
+    if ($LASTEXITCODE -ne 0) { exit($LASTEXITCODE) }
+}
+
 function mlxCuda13 {
     mkdir -Force -path "${script:DIST_DIR}\" | Out-Null
     $cudaMajorVer="13"
@@ -1328,6 +1339,7 @@ try {
         vulkan
         converterRuntime
         enginePacks
+        aria2Accelerator
         mlxCuda13
         ollamax
         ollamaxArm64

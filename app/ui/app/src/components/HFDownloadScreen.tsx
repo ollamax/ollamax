@@ -399,7 +399,9 @@ export function HFDownloadScreen() {
           {t("HF 镜像下载")}
         </h2>
         <p className="mt-1 text-sm text-neutral-500 dark:text-neutral-400">
-          {t("粘贴 Hugging Face 模型链接，自动探测可用镜像并多线程加速下载")}
+          {t(
+            "粘贴 Hugging Face 模型链接，内置 aria2 自动探测镜像并多线程加速下载",
+          )}
         </p>
       </div>
 
