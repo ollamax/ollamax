@@ -286,6 +286,44 @@ func (w *Webview) Run(path string) unsafe.Pointer {
 			}()
 		})
 
+		// Native pickers for the GGUF conversion input (model weight folder or
+		// an existing .gguf file).
+		wv.Bind("selectConvertDirectory", func() {
+			go func() {
+				callCallback := func(data interface{}) {
+					dataJSON, _ := json.Marshal(data)
+					wv.Dispatch(func() {
+						wv.Eval(fmt.Sprintf("window.__selectConvertDirectoryCallback && window.__selectConvertDirectoryCallback(%s)", dataJSON))
+					})
+				}
+				directory, err := dialog.Directory().Title("选择模型文件夹").ShowHidden(true).Browse()
+				if err != nil {
+					slog.Debug("Convert directory selection cancelled or failed", "error", err)
+					callCallback(nil)
+					return
+				}
+				callCallback(directory)
+			}()
+		})
+
+		wv.Bind("selectConvertGGUF", func() {
+			go func() {
+				callCallback := func(data interface{}) {
+					dataJSON, _ := json.Marshal(data)
+					wv.Dispatch(func() {
+						wv.Eval(fmt.Sprintf("window.__selectConvertGGUFCallback && window.__selectConvertGGUFCallback(%s)", dataJSON))
+					})
+				}
+				filename, err := dialog.File().Filter("GGUF 模型文件", "gguf").Title("选择 GGUF 文件").Load()
+				if err != nil {
+					slog.Debug("Convert GGUF selection cancelled or failed", "error", err)
+					callCallback(nil)
+					return
+				}
+				callCallback(filename)
+			}()
+		})
+
 		// Bind selectFiles function for selecting multiple files at once
 		wv.Bind("selectFiles", func() {
 			go func() {

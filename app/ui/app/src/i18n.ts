@@ -663,6 +663,7 @@ const en: Record<string, string> = {
   删除原模型并保存: "Delete existing and save",
   取消: "Cancel",
   "选择 GGUF 文件": "Choose GGUF file",
+  浏览文件夹: "Browse folder",
   "HF 镜像下载": "HF Mirror Download",
   下载失败: "Download failed",
   "下载完成。该仓库是原始权重（非 GGUF），可以接着转换：":
