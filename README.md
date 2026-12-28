@@ -34,7 +34,7 @@ Ollamax is a community Windows desktop fork of [Ollama](https://github.com/ollam
 Download from **this repository's GitHub Releases**:
 
 - All releases: <https://github.com/ollamax/ollamax/releases>
-- Current beta: `v0.0.0.1-beta3.1` → `OllamaxSetup.exe` (prerelease)
+- Current beta: `v0.0.0.1-beta3.2` → `OllamaxSetup.exe` (prerelease)
 
 `OllamaxSetup.exe` is approximately **1.7 GB** because it embeds the converter runtime and four acceleration backends; installed footprint is approximately **3.7 GB**. You can choose the install drive and model directory.
 

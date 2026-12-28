@@ -20,7 +20,7 @@ We aim to acknowledge reports within 72 hours.
 ## Supported versions
 
 Security fixes land on the latest release line. The current beta line is
-`v0.0.0.1-beta3.1` (and `main`).
+`v0.0.0.1-beta3.2` (and `main`).
 
 ## Supply chain
 
