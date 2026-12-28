@@ -62,17 +62,15 @@ Also known as "single-shot" tool calling.
     ```
   </Tab>
   <Tab title="Python">
-    Install the Ollamax Python SDK:
+    Ollamax does not publish a PyPI package named `ollamax` (that name belongs to an unrelated project). Use the upstream `ollama` Python client against your local Ollamax server:
     ```bash
-    # with pip
-    pip install ollamax -U
-
-    # with uv
-    uv add ollamax    
+    pip install ollama -U
     ```
 
     ```python
-    from ollamax import chat
+    from ollama import Client
+
+    chat = Client(host="http://127.0.0.1:11434").chat
 
     def get_temperature(city: str) -> str:
       """Get the current temperature for a city
@@ -108,17 +106,14 @@ Also known as "single-shot" tool calling.
     ```
   </Tab>
   <Tab title="JavaScript">
-    Install the Ollamax JavaScript library:
+    Ollamax does not publish an npm package named `ollamax`. Use the upstream `ollama` JavaScript library against your local Ollamax server:
     ```bash
-    # with npm
-    npm i ollamax
-
-    # with bun
-    bun i ollamax
+    npm i ollama
     ```
 
     ```typescript
-    import ollamax from 'ollamax'
+    import Ollama from 'ollama'
+    const ollamax = new Ollama({ host: 'http://127.0.0.1:11434' })
 
     function getTemperature(city: string): string {
       const temperatures: Record<string, string> = {
