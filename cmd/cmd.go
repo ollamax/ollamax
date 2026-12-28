@@ -1192,7 +1192,11 @@ func PushHandler(cmd *cobra.Command, args []string) error {
 		if spinner != nil {
 			spinner.Stop()
 		}
+		var authErr api.AuthorizationError
 		errStr := strings.ToLower(err.Error())
+		if errors.As(err, &authErr) {
+			return errors.New("you need to be signed in to push (run `ollamax signin` and try again)")
+		}
 		if strings.Contains(errStr, "access denied") || strings.Contains(errStr, "unauthorized") {
 			return errors.New("you are not authorized to push to this namespace, create the model under a namespace you own")
 		}

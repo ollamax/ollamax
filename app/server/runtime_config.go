@@ -51,9 +51,23 @@ func DefaultRuntimeConfig() RuntimeConfig {
 }
 
 var (
-	apiKeyPattern   = regexp.MustCompile(`^sk-[A-Za-z0-9_-]{8,64}$`)
+	apiKeyPattern   = regexp.MustCompile(`^sk-[A-Za-z0-9_-]{24,128}$`)
 	keepAliveFormat = regexp.MustCompile(`^(-1|0|([0-9]+(ms|s|m|h))+)$`)
 )
+
+func isLoopbackListenHost(host string) bool {
+	h := strings.TrimSpace(host)
+	switch h {
+	case "", "localhost", "127.0.0.1":
+		return true
+	case "::1", "[::1]":
+		return true
+	}
+	if ip := net.ParseIP(strings.Trim(h, "[]")); ip != nil {
+		return ip.IsLoopback()
+	}
+	return false
+}
 
 // Validate checks every field and rejects values that would break serving.
 func (c RuntimeConfig) Validate() error {
@@ -68,10 +82,13 @@ func (c RuntimeConfig) Validate() error {
 		return fmt.Errorf("invalid port %d (must be 1-65535)", c.Port)
 	}
 	if c.APIKey != "" && !apiKeyPattern.MatchString(c.APIKey) {
-		return errors.New("API key must start with 'sk-' followed by 8-64 letters, digits, '_' or '-'")
+		return errors.New("API key must start with 'sk-' followed by 24-128 letters, digits, '_' or '-'")
 	}
 	if c.APIAuthEnabled && c.APIKey == "" {
 		return errors.New("API key is required when API authentication is enabled")
+	}
+	if !isLoopbackListenHost(host) && (!c.APIAuthEnabled || c.APIKey == "") {
+		return errors.New("non-loopback listen host requires API authentication with a high-entropy key")
 	}
 	if c.Origins != "" {
 		if strings.ContainsAny(c.Origins, "\r\n") {
@@ -227,7 +244,21 @@ func loadRuntimeConfigUnlocked() (RuntimeConfig, bool, error) {
 
 // SaveRuntimeConfig validates and persists cfg atomically with 0600 permissions
 // (the file may contain an API key).
+// withRequiredAPIKey guarantees a high-entropy key on non-loopback listeners.
+func withRequiredAPIKey(cfg RuntimeConfig) RuntimeConfig {
+	if !isLoopbackListenHost(cfg.ListenHost) {
+		if strings.TrimSpace(cfg.APIKey) == "" {
+			if key := generateHighEntropyAPIKey(); key != "" {
+				cfg.APIKey = key
+			}
+		}
+		cfg.APIAuthEnabled = cfg.APIKey != ""
+	}
+	return cfg
+}
+
 func SaveRuntimeConfig(cfg RuntimeConfig) error {
+	cfg = withRequiredAPIKey(cfg)
 	if err := cfg.Validate(); err != nil {
 		return err
 	}
@@ -269,6 +300,7 @@ func MergeRuntimeConfig(patch map[string]json.RawMessage) (RuntimeConfig, error)
 			return RuntimeConfig{}, fmt.Errorf("invalid runtime config patch: %w", err)
 		}
 	}
+	cur = withRequiredAPIKey(cur)
 	if err := cur.Validate(); err != nil {
 		return RuntimeConfig{}, err
 	}

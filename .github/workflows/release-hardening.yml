@@ -11,15 +11,19 @@ on:
         description: 'Release tag to harden'
         required: true
 
+# Top-level token defaults to read-only (OpenSSF Token-Permissions); write
+# scopes are granted only to the harden job that uploads signatures/checksums.
 permissions:
-  contents: write
-  id-token: write
-  attestations: write
+  contents: read
 
 jobs:
   harden:
     name: SBOM + sign + attest
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -46,6 +50,7 @@ jobs:
           path: .
           format: cyclonedx-json
           output-file: release-assets/sbom.cyclonedx.json
+          upload-artifact: false
 
       - name: Generate checksums
         run: |
@@ -77,6 +82,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ steps.rel.outputs.tag }}
         run: |
+          gh release delete-asset "$TAG" ollamax-harden.cyclonedx.json --yes 2>/dev/null || true
           gh release upload "$TAG" \
             release-assets/sbom.cyclonedx.json \
             release-assets/SHA256SUMS.txt \

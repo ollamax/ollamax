@@ -55,6 +55,8 @@ type Config struct {
 	Client *http.Client
 	// CatalogTTL controls marketplace index caching. Defaults to DefaultCatalogTTL.
 	CatalogTTL time.Duration
+	// RequireSignature rejects plugin bundles that do not declare a Signature URL.
+	RequireSignature bool
 }
 
 // PluginState is the per-plugin persisted state.
@@ -132,7 +134,8 @@ func New(cfg Config) (*Host, error) {
 	if client == nil {
 		client = &http.Client{Timeout: pluginmarket.DefaultMarketplaceHTTPTimeout}
 	}
-	inst, err := plugininstall.New(plugininstall.Config{Root: abs, Client: client})
+	requireSig := cfg.RequireSignature || os.Getenv("OLLAMAX_REQUIRE_PLUGIN_SIGNATURE") == "1"
+	inst, err := plugininstall.New(plugininstall.Config{Root: abs, Client: cfg.Client, RequireSignature: requireSig})
 	if err != nil {
 		return nil, err
 	}

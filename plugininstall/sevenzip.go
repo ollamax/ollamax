@@ -79,7 +79,7 @@ func unpackSevenZip(archivePath, dst string, maxTotal, maxFile int64) error {
 		if err != nil {
 			return err
 		}
-		out, err := os.OpenFile(target, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o755)
+		out, err := os.OpenFile(target, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o644)
 		if err != nil {
 			rc.Close()
 			return err

@@ -62,6 +62,11 @@ jobs:
         shell: bash
         run: go test -count=1 ./manifest/... ./compatmigrate/... ./cmd/launch/... ./cmd/bench/... ./cmd/config/... ./cmd/tui/... ./app/updater/...
 
+      - name: go test TestPushHandler contract (no CI exclusion)
+        if: matrix.os == 'ubuntu-latest'
+        shell: bash
+        run: go test -count=1 -run '^TestPushHandler$' ./cmd/
+
       - name: marketplace sample index is up-to-date
         if: matrix.os == 'ubuntu-latest'
         shell: bash

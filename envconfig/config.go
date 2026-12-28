@@ -88,7 +88,11 @@ func AllowedOrigins() (origins []string) {
 		origins = strings.Split(s, ",")
 	}
 
-	for _, origin := range []string{"localhost", "127.0.0.1", "0.0.0.0"} {
+	// Only loopback HTTP(S) origins and the desktop app scheme are allowed by
+	// default. Wildcard non-web schemes (file://*, tauri://*, vscode-*) and
+	// 0.0.0.0 are omitted because browser/file origins can carry hostile pages;
+	// users who need them can set OLLAMAX_ORIGINS explicitly.
+	for _, origin := range []string{"localhost", "127.0.0.1"} {
 		origins = append(origins,
 			fmt.Sprintf("http://%s", origin),
 			fmt.Sprintf("https://%s", origin),
@@ -97,13 +101,7 @@ func AllowedOrigins() (origins []string) {
 		)
 	}
 
-	origins = append(origins,
-		"app://*",
-		"file://*",
-		"tauri://*",
-		"vscode-webview://*",
-		"vscode-file://*",
-	)
+	origins = append(origins, "app://*")
 
 	return origins
 }

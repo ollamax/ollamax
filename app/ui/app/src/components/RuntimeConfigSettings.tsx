@@ -261,7 +261,7 @@ export function LocalAPISettingsCard() {
             value={cfg.apiKey}
             aria-label="API Key"
             onChange={(e) => setField("apiKey", e.target.value.trim())}
-            placeholder="sk-xxxxxxxxxxxxx"
+            placeholder="sk-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
             className={`${inputCls} min-w-[220px] flex-1 font-mono`}
           />
           <Button
@@ -284,13 +284,15 @@ export function LocalAPISettingsCard() {
       )}
       {!keyValid && (
         <p className="text-xs text-red-600 dark:text-red-400">
-          {t("密钥须以 sk- 开头并包含 8–64 位字母、数字或 - _")}
+          {t(
+            "密钥须以 sk- 开头并包含 24–128 位字母、数字或 - _（建议点击生成密钥）",
+          )}
         </p>
       )}
       {cfg.listenHost === "0.0.0.0" && !cfg.apiAuthEnabled && (
         <div className="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:bg-amber-950/40 dark:text-amber-300">
           {t(
-            "安全提示：局域网开放且未开启密钥鉴权，同一网络中的其他设备均可直接调用你的模型。",
+            "安全提示：局域网监听必须启用密钥鉴权；后端会在未配置密钥时自动生成并启用高熵 API Key。",
           )}
         </div>
       )}

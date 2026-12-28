@@ -252,3 +252,25 @@ func TestInstallPackRejectsZipSlip(t *testing.T) {
 		t.Error("zip slip wrote a file outside the engine directory")
 	}
 }
+
+func TestPackSourcesOfficialFirstAndSafeOverrides(t *testing.T) {
+	t.Setenv("OLLAMAX_ENGINE_PACK_BASE_URL", "")
+	sources := PackSources("pack.zip")
+	if len(sources) == 0 || !strings.HasPrefix(sources[0], "https://github.com/ggml-org/llama.cpp/") {
+		t.Fatalf("official GitHub source must come first, got %v", sources)
+	}
+	for _, s := range sources {
+		if strings.Contains(s, "modelscope.cn") {
+			t.Fatalf("personal dataset must not be a default source: %s", s)
+		}
+	}
+
+	t.Setenv("OLLAMAX_ENGINE_PACK_BASE_URL", "http://evil.example.com/packs")
+	if got := PackSources("pack.zip"); got != nil {
+		t.Fatalf("non-loopback http override must be rejected, got %v", got)
+	}
+	t.Setenv("OLLAMAX_ENGINE_PACK_BASE_URL", "https://mirror.example.com/packs")
+	if got := PackSources("pack.zip"); len(got) != 1 || got[0] != "https://mirror.example.com/packs/pack.zip" {
+		t.Fatalf("https override = %v", got)
+	}
+}

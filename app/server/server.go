@@ -5,10 +5,13 @@ package server
 import (
 	"bufio"
 	"context"
+	"crypto/rand"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"io"
 	"log/slog"
+	"net"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -297,6 +300,16 @@ func (s *Server) cmd(ctx context.Context) (*exec.Cmd, error) {
 	} else if err != nil {
 		slog.Warn("failed to load runtime config, using default env", "err", err)
 	}
+	// Non-loopback listeners must never be exposed without authentication:
+	// generate and persist a high-entropy API key if none is configured.
+	if hostOnly := envHostOnly(env["OLLAMAX_HOST"]); hostOnly != "" && !isLoopbackListenHost(hostOnly) && strings.TrimSpace(env["OLLAMAX_API_KEY"]) == "" {
+		// Stateless fallback only: do NOT write config files inside s.cmd(),
+		// which must remain a pure builder of the child process spec.
+		if key := generateHighEntropyAPIKey(); key != "" {
+			env["OLLAMAX_API_KEY"] = key
+			slog.Info("using auto-generated API key for non-loopback listen host")
+		}
+	}
 	cmd.Env = []string{}
 	for k, v := range env {
 		cmd.Env = append(cmd.Env, k+"="+v)
@@ -435,4 +448,23 @@ func GetInferenceInfo(ctx context.Context) (*InferenceInfo, error) {
 		}
 		time.Sleep(100 * time.Millisecond)
 	}
+}
+
+func envHostOnly(h string) string {
+	h = strings.TrimSpace(h)
+	if h == "" {
+		return ""
+	}
+	if host, _, err := net.SplitHostPort(h); err == nil {
+		return strings.Trim(host, "[]")
+	}
+	return strings.Trim(h, "[]")
+}
+
+func generateHighEntropyAPIKey() string {
+	b := make([]byte, 32)
+	if _, err := rand.Read(b); err != nil {
+		return ""
+	}
+	return "sk-" + hex.EncodeToString(b)
 }

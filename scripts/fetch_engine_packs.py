@@ -68,10 +68,9 @@ GH_RELEASE = (
     "https://github.com/ggml-org/llama.cpp/releases/download/" + PACK_RELEASE + "/"
 )
 DEFAULT_MIRRORS = [
+    GH_RELEASE,
     "https://gh-proxy.org/" + GH_RELEASE,
     "https://gh-proxy.com/" + GH_RELEASE,
-    "https://www.modelscope.cn/datasets/jfjijiogkijijg/ollamax-engines/resolve/master/",
-    GH_RELEASE,
 ]
 
 USER_AGENT = "Ollamax-EnginePacks/1.0"

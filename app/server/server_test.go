@@ -147,8 +147,13 @@ func TestServerCmdCloudSettingEnv(t *testing.T) {
 		want          string
 	}{
 		{
-			name: "default cloud enabled",
-			want: "OLLAMAX_NO_CLOUD=0",
+			name: "default cloud disabled (opt-in)",
+			want: "OLLAMAX_NO_CLOUD=1",
+		},
+		{
+			name:          "explicit config enables cloud",
+			configContent: `{"disable_ollamax_cloud": false}`,
+			want:          "OLLAMAX_NO_CLOUD=0",
 		},
 		{
 			name:     "env disables cloud",
@@ -161,9 +166,9 @@ func TestServerCmdCloudSettingEnv(t *testing.T) {
 			want:          "OLLAMAX_NO_CLOUD=1",
 		},
 		{
-			name:     "invalid env falls back to default (cloud enabled)",
+			name:     "invalid env falls back to default (cloud disabled)",
 			envValue: "invalid",
-			want:     "OLLAMAX_NO_CLOUD=0",
+			want:     "OLLAMAX_NO_CLOUD=1",
 		},
 	}
 
