@@ -32,13 +32,20 @@ func (s *Store) CloudStatus() (bool, string, error) {
 		return false, "", err
 	}
 
-	configDisabled, err := readServerConfigCloudDisabled()
+	configDisabled, explicitConfig, err := readServerConfigCloudDisabled()
 	if err != nil {
 		return false, "", err
 	}
 
 	envDisabled := envconfig.NoCloudEnv()
-	return envDisabled || configDisabled, cloudStatusSource(envDisabled, configDisabled), nil
+	disabled := envDisabled || configDisabled
+	// Only explicit config flags contribute to source reporting; the implicit
+	// opt-in default is reported as "default".
+	source := cloudStatusSource(envDisabled, explicitConfig && configDisabled)
+	if disabled && !envDisabled && !explicitConfig {
+		source = "default"
+	}
+	return disabled, source, nil
 }
 
 // SetCloudEnabled writes the cloud setting to ~/.ollamax/server.json.
@@ -84,26 +91,32 @@ func setCloudEnabled(enabled bool) error {
 	return nil
 }
 
-func readServerConfigCloudDisabled() (bool, error) {
+// readServerConfigCloudDisabled returns (disabled, explicitConfigSet, error).
+func readServerConfigCloudDisabled() (bool, bool, error) {
 	configPath, err := serverConfigPath()
 	if err != nil {
-		return false, err
+		return false, false, err
 	}
 
 	data, err := os.ReadFile(configPath)
 	if err != nil {
 		if errors.Is(err, os.ErrNotExist) {
-			return false, nil
+			// Cloud is opt-in by default: no prompts are sent to any remote
+			// endpoint until the user explicitly enables it.
+			return true, false, nil
 		}
-		return false, fmt.Errorf("read server config: %w", err)
+		return false, false, fmt.Errorf("read server config: %w", err)
 	}
 
 	var cfg serverConfig
-	// Invalid or unexpected JSON should not block startup; treat as default.
-	if json.Unmarshal(data, &cfg) == nil {
-		return cfg.DisableOllamaxCloud, nil
+	if json.Unmarshal(data, &cfg) != nil {
+		return true, false, nil
 	}
-	return false, nil
+	// Explicit when the JSON key is present.
+	var rawMap map[string]json.RawMessage
+	_ = json.Unmarshal(data, &rawMap)
+	_, explicit := rawMap["disable_ollamax_cloud"]
+	return cfg.DisableOllamaxCloud, explicit, nil
 }
 
 func serverConfigPath() (string, error) {

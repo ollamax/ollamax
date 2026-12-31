@@ -61,8 +61,8 @@ export async function saveRuntimeConfig(
   return (await response.json()) as RuntimeConfigPayload;
 }
 
-// generateAPIKey creates a sk- + 13-char base62 token using Web Crypto.
-export function generateAPIKey(length = 13): string {
+// generateAPIKey creates a high-entropy sk- + 32-char token using Web Crypto.
+export function generateAPIKey(length = 32): string {
   const alphabet =
     "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
   const bytes = new Uint8Array(length);
@@ -75,7 +75,7 @@ export function generateAPIKey(length = 13): string {
 }
 
 export function isValidAPIKeyFormat(key: string): boolean {
-  return /^sk-[A-Za-z0-9_-]{8,64}$/.test(key);
+  return /^sk-[A-Za-z0-9_-]{24,128}$/.test(key);
 }
 
 export function isValidPort(port: number): boolean {

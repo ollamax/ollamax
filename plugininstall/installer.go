@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"net/url"
 	"os"
@@ -51,6 +52,10 @@ type Config struct {
 	Verifier Verifier
 	// RequireSignature rejects bundles that do not declare a Signature URL.
 	RequireSignature bool
+	// AllowPrivateHosts permits loopback/private IP download targets (for local
+	// development). Passing a custom Client also implies private hosts are
+	// allowed so test harnesses with TLS test servers continue to work.
+	AllowPrivateHosts bool
 }
 
 // LockEntry records one installed plugin version.
@@ -76,8 +81,9 @@ type LockFile struct {
 
 // Installer installs and removes plugins. Methods are safe for concurrent use.
 type Installer struct {
-	cfg Config
-	mu  sync.Mutex
+	cfg          Config
+	mu           sync.Mutex
+	allowPrivate bool
 }
 
 // New validates cfg and returns an Installer.
@@ -90,9 +96,31 @@ func New(cfg Config) (*Installer, error) {
 		return nil, err
 	}
 	cfg.Root = abs
+	customClient := cfg.Client != nil
+	allowPrivate := cfg.AllowPrivateHosts || customClient ||
+		os.Getenv("OLLAMAX_PLUGIN_ALLOW_PRIVATE_HOSTS") == "1"
 	if cfg.Client == nil {
 		cfg.Client = &http.Client{Transport: http.DefaultTransport}
 	}
+	// Enforce redirect safety on every hop without mutating the caller's client.
+	clientCopy := *cfg.Client
+	upstreamRedirect := clientCopy.CheckRedirect
+	clientCopy.CheckRedirect = func(req *http.Request, via []*http.Request) error {
+		if len(via) >= 5 {
+			return errors.New("plugin download exceeded maximum 5 redirects")
+		}
+		if u := req.URL; u == nil || u.Scheme != "https" || u.User != nil || strings.Contains(u.String(), "#") {
+			return errors.New("plugin redirect target must use https without credentials or fragments")
+		}
+		if !allowPrivate && isDisallowedIPHost(req.Context(), req.URL.Hostname()) {
+			return errors.New("plugin redirect target resolves to a private or local address")
+		}
+		if upstreamRedirect != nil {
+			return upstreamRedirect(req, via)
+		}
+		return nil
+	}
+	cfg.Client = &clientCopy
 	if cfg.Timeout <= 0 {
 		cfg.Timeout = 2 * time.Minute
 	}
@@ -105,7 +133,7 @@ func New(cfg Config) (*Installer, error) {
 	if cfg.MaxFileBytes <= 0 {
 		cfg.MaxFileBytes = 256 << 20
 	}
-	return &Installer{cfg: cfg}, nil
+	return &Installer{cfg: cfg, allowPrivate: allowPrivate}, nil
 }
 
 func (in *Installer) storeDir() string {
@@ -368,7 +396,36 @@ func (in *Installer) checkURL(raw string) error {
 	if u.User != nil || strings.Contains(raw, "#") {
 		return fmt.Errorf("install URL must not contain credentials or fragments")
 	}
+	if !in.allowPrivate && isDisallowedIPHost(context.Background(), u.Hostname()) {
+		return fmt.Errorf("install URL must not point to a private or loopback address")
+	}
 	return nil
+}
+
+// isDisallowedIPHost reports whether host is loopback, private, link-local,
+// unspecified, or resolves to such an address. DNS failures fail closed.
+func isDisallowedIPHost(parent context.Context, host string) bool {
+	if strings.EqualFold(host, "localhost") || strings.HasSuffix(strings.ToLower(host), ".local") {
+		return true
+	}
+	badIP := func(ip net.IP) bool {
+		return ip.IsLoopback() || ip.IsPrivate() || ip.IsLinkLocalUnicast() || ip.IsLinkLocalMulticast() || ip.IsUnspecified()
+	}
+	if ip := net.ParseIP(host); ip != nil {
+		return badIP(ip)
+	}
+	ctx, cancel := context.WithTimeout(parent, 3*time.Second)
+	defer cancel()
+	addrs, err := net.DefaultResolver.LookupIPAddr(ctx, host)
+	if err != nil || len(addrs) == 0 {
+		return true
+	}
+	for _, a := range addrs {
+		if badIP(a.IP) {
+			return true
+		}
+	}
+	return false
 }
 
 func (in *Installer) download(ctx context.Context, rawURL, dest string) (string, error) {
@@ -465,7 +522,7 @@ func unpackZip(archivePath, dst string, maxTotal, maxFile int64) error {
 		if err != nil {
 			return err
 		}
-		out, err := os.OpenFile(target, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o755)
+		out, err := os.OpenFile(target, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o644)
 		if err != nil {
 			rc.Close()
 			return err

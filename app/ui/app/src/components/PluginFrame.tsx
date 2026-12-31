@@ -49,7 +49,22 @@ export function PluginFrame({
   languageRef.current = language;
 
   const post = (message: Record<string, unknown>) => {
+    // The sandboxed iframe intentionally has no allow-same-origin, so its
+    // origin is opaque ("null") and postMessage requires targetOrigin "*".
+    // Inbound messages are authenticated by strict event.source binding to
+    // this iframe's contentWindow below.
     iframeRef.current?.contentWindow?.postMessage(message, "*");
+  };
+
+  const sanitizeSettings = (input: Record<string, unknown>) => {
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(input)) {
+      if (k === "__proto__" || k === "constructor" || k === "prototype") {
+        continue;
+      }
+      out[k] = v;
+    }
+    return out;
   };
 
   const sendInit = () => {
@@ -85,7 +100,9 @@ export function PluginFrame({
           break;
         case "settings:set": {
           const values =
-            data.values && typeof data.values === "object" ? data.values : {};
+            data.values && typeof data.values === "object"
+              ? sanitizeSettings(data.values)
+              : {};
           void savePluginSettings(pluginRef.current.id, values)
             .then((saved) => {
               post({

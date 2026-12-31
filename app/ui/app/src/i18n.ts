@@ -207,10 +207,10 @@ const en: Record<string, string> = {
   生成密钥: "Generate key",
   隐藏: "Hide",
   显示: "Show",
-  "密钥须以 sk- 开头并包含 8–64 位字母、数字或 - _":
-    "Key must start with sk- and contain 8-64 letters, digits, '-' or '_'",
-  "安全提示：局域网开放且未开启密钥鉴权，同一网络中的其他设备均可直接调用你的模型。":
-    "Security notice: network exposure without an API key lets any device on this LAN call your models.",
+  "密钥须以 sk- 开头并包含 24–128 位字母、数字或 - _（建议点击生成密钥）":
+    "Key must start with sk- followed by 24-128 letters, digits, '-' or '_' (click Generate Key recommended)",
+  "安全提示：局域网监听必须启用密钥鉴权；后端会在未配置密钥时自动生成并启用高熵 API Key。":
+    "Security: LAN listening requires API key authentication; a high-entropy key is generated and enabled if none is configured.",
   "浏览器跨域来源（OLLAMAX_ORIGINS）": "CORS Origins (OLLAMAX_ORIGINS)",
   "网页应用、浏览器插件跨域直连时需要配置；多个来源用英文逗号分隔。":
     "Required for web apps or browser extensions calling cross-origin. Separate multiple origins with commas.",

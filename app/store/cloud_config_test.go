@@ -18,9 +18,9 @@ func TestCloudDisabled(t *testing.T) {
 		wantSource    string
 	}{
 		{
-			name:         "default enabled",
-			wantDisabled: false,
-			wantSource:   "none",
+			name:         "default disabled (opt-in)",
+			wantDisabled: true,
+			wantSource:   "default",
 		},
 		{
 			name:         "env disables cloud",
@@ -35,6 +35,12 @@ func TestCloudDisabled(t *testing.T) {
 			wantSource:    "config",
 		},
 		{
+			name:          "explicit config enables cloud",
+			configContent: `{"disable_ollamax_cloud": false}`,
+			wantDisabled:  false,
+			wantSource:    "none",
+		},
+		{
 			name:          "env and config",
 			envValue:      "1",
 			configContent: `{"disable_ollamax_cloud": false}`,
@@ -42,10 +48,10 @@ func TestCloudDisabled(t *testing.T) {
 			wantSource:    "env",
 		},
 		{
-			name:          "invalid config is ignored",
+			name:          "invalid config fails closed (disabled)",
 			configContent: `{bad`,
-			wantDisabled:  false,
-			wantSource:    "none",
+			wantDisabled:  true,
+			wantSource:    "default",
 		},
 	}
 

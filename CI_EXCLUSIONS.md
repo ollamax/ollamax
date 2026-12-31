@@ -4,7 +4,6 @@ CI 门禁（`ollamax-ci.yaml`）要求所有 job 绿灯。以下内容**不纳�
 
 | 范围 | 失败 | 原因 | 归属 | 豁免到期 |
 |---|---|---|---|---|
-| `cmd` 根包 `TestPushHandler` | 期望 `https://ollama.com/test-model`，实际 `registry.ollama.ai/library/test-model:latest` | 上游 Ollama 基线自带测试期望与当前实现不一致；与 fork 换名无关（核对 commit `8a71c43` 同失败） | upstream | 2027-03-31 |
 | `cmd/internal/fileutil` 三个 `TestWriteWithBackup_*` | 权限测试在 root 下恒通过（不产生预期错误） | CI 容器以 root 运行，chmod 000 对 root 无效；非 fork 缺陷 | upstream | 2027-03-31 |
 | Windows/macOS 的 `manifest`、`compatmigrate` | `os.Symlink` 需要管理员权限 / 开发者模式 | 平台环境限制，Linux CI job 已覆盖同等测试 | platform | 2027-03-31 |
 | Windows 的 `cmd/launch` `TestCodexAppManagedAuthLifecycle` | 文件模式 0666 vs 期望 0600 | Windows 不保留 Unix 权限位 | platform | 2027-03-31 |

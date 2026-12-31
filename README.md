@@ -6,380 +6,93 @@
 
 # Ollamax
 
-Start building with open models. Access the latest releases locally or in the cloud with complete privacy.
+Ollamax is a community Windows desktop fork of [Ollama](https://github.com/ollama/ollama) with pluggable inference engines, an in-app GGUF model store, a multi-mirror Hugging Face downloader, and a built-in GGUF conversion pipeline.
 
-> **About this fork**
+> **Scope and trademark notice**
 >
-> Ollamax is a community distribution of [Ollama](https://github.com/ollama/ollama),
-> rebuilt as a fully rebranded fork with a pluggable engine architecture and an
-> in-app model store. It is not affiliated with or endorsed by the upstream
-> Ollama project.
+> - Ollamax is an independent community fork. It is **not** affiliated with, endorsed by, or maintained by the upstream Ollama project. `ollama.com` and `registry.ollama.ai` belong to upstream Ollama — they are **not** reserved for Ollamax and are live services.
+> - Ollamax currently ships **Windows x64** prebuilt installers only (prerelease beta). macOS, Linux, Docker, PyPI, npm, Homebrew, and Arch packages are **not** published by Ollamax.
+> - This fork is early-stage: the vast majority of the code is inherited from upstream Ollama. Review [SECURITY.md](SECURITY.md) for the threat model and limitations before relying on it.
+
+## What works today
+
+- **Preinstalled acceleration engines** — four official `llama.cpp` b13494 Windows builds bundled into the installer: **Vulkan** (recommended; Intel Arc / AMD / NVIDIA), **CUDA 12.4 + cudart/cublas**, **CUDA 13.5 + cudart/cublas**, and **CPU** fallback. No engine download is required on first launch. Measured sizes (compressed download archive vs unpacked folder on disk):
+
+  | Engine | Compressed archive(s) | Unpacked on disk |
+  |---|---|---|
+  | Vulkan | 29.6 MiB (31,021,038 B) | ~77 MB |
+  | CUDA 12.4 + cudart | 762.0 MiB total (388.7 + 373.3 MiB) | ~1.4 GB |
+  | CUDA 13.5 + cudart | 635.6 MiB total (229.0 + 406.5 MiB) | ~817 MB |
+  | CPU | 26.4 MiB (27,699,250 B) | ~70 MB |
+
+- **Hugging Face mirror downloader** (`/hf`) — paste a `huggingface.co` model URL, probe mirrors (`hf-mirror.net`, `hf-mirror.com`, `huggingface.co`) by latency and throughput, and download with bundled **aria2 1.37.0** using multiple mirror URIs, parallel connections, stall retries, resume, and SHA-256 verification. The destination folder can be chosen per download or in Settings.
+- **GGUF conversion** (`/convert`) — convert Hugging Face weight directories (FP16/BF16) or re-quantize existing GGUF files using a bundled Unsloth / `unsloth_zoo` runtime (Python 3.12.10) or `llama.cpp` scripts + `llama-quantize`. Includes native folder/file browse buttons, custom output directory, and one-click model import.
+- **ModelScope model store, GGUF import, pluggable engine plugins, and bilingual UI** (中文 / English).
+
+## Download (Windows x64 only)
+
+Download from **this repository's GitHub Releases**:
+
+- All releases: <https://github.com/ollamax/ollamax/releases>
+- Current beta: `v0.0.0.1-beta3.2` → `OllamaxSetup.exe` (prerelease)
+
+`OllamaxSetup.exe` is approximately **1.7 GB** because it embeds the converter runtime and four acceleration backends; installed footprint is approximately **3.7 GB**. You can choose the install drive and model directory.
+
+Verify integrity before running:
+
+```powershell
+(Get-FileHash .\OllamaxSetup.exe -Algorithm SHA256).Hash.ToLower()
+```
+
+Compare with the asset digest on the release page and the published `SHA256SUMS.txt` (`sha256sum -c SHA256SUMS.txt` on systems with GNU coreutils). Releases also include a Sigstore bundle (`OllamaxSetup.exe.sigstore.json`), a CycloneDX SBOM, and build provenance attestations.
+
+> **Do not use upstream install scripts for Ollamax**
 >
-> - **Pluggable inference engines** — run llama.cpp, ik_llama.cpp, Vulkan or CPU
->   builds side by side, with per-model bindings and automatic fallback. See
->   [ENGINE_PLUGINS.md](docs/ENGINE_PLUGINS.md).
-> - **Model store** — browse and download GGUF models directly from ModelScope,
->   organized by author / model / quantization.
-> - **First-token & tok/s metrics** in the chat UI.
-> - **Bilingual UI** (Simplified Chinese and English).
-> - **Flexible install paths** — install to any drive and place the model store
->   anywhere via `OLLAMAX_MODELS`.
->
-> **Cloud services:** the full rebrand renamed the built-in cloud endpoint to
-> `ollama.com`. That domain is reserved for this fork's own deployment; out of
-> the box it is not reachable. Local inference, the model store, engine plugins,
-> and the REST API work without it. To disable cloud calls entirely, set
-> `OLLAMAX_NO_CLOUD=1`; to point at a compatible service, set `OLLAMAX_REMOTES`
-> to your own host.
->
-> Upstream links below still point to the original Ollama project documentation
-> and services; substitute your own endpoints where applicable.
+> `curl https://ollama.com/install.sh | sh` and `irm https://ollama.com/install.ps1 | iex` install **upstream Ollama**, not Ollamax. Likewise, the `ollamax` package on PyPI is unrelated to this repository, and there is no `ollamax` npm package or `ollamax/ollama` Docker Hub image.
 
-## Download
+### macOS / Linux
 
-### macOS
+No prebuilt Ollamax binaries are published for macOS or Linux. Advanced users can build from source using [docs/development.md](docs/development.md); desktop GUI features are tested primarily on Windows.
 
-```shell
-curl -fsSL https://ollama.com/install.sh | sh
-```
+## Cloud and privacy
 
-or [download manually](https://ollama.com/download/Ollama.dmg)
-
-### Windows
-
-```shell
-irm https://ollama.com/install.ps1 | iex
-```
-
-or [download manually](https://ollama.com/download/OllamaSetup.exe)
-
-### Linux
-
-```shell
-curl -fsSL https://ollama.com/install.sh | sh
-```
-
-[Manual install instructions](https://docs.ollama.com/linux#manual-install)
-
-### Docker
-
-The official [Ollama Docker image](https://hub.docker.com/r/ollamax/ollamax) `ollama/ollama` is available on Docker Hub.
-
-### Libraries
-
-- [ollamax-python](https://github.com/ollamax/ollamax-python)
-- [ollamax-js](https://github.com/ollamax/ollamax-js)
-
-### Community
-
-- [Discord](https://discord.gg/ollamax)
-- [𝕏 (Twitter)](https://x.com/ollamax)
-- [Reddit](https://reddit.com/r/ollamax)
-
-## Get started
-
-```
-ollamax
-```
-
-You'll be prompted to run a model or connect Ollamax to your existing agents or applications such as `Claude Code`, `OpenClaw`, `OpenCode` , `Codex`, `Copilot`,  and more.
-
-### Coding
-
-To launch a specific integration:
-
-```
-ollamax launch claude
-```
-
-Supported integrations include [Claude Code](https://docs.ollama.com/integrations/claude-code), [Codex](https://docs.ollama.com/integrations/codex), [Copilot CLI](https://docs.ollama.com/integrations/copilot-cli), [DeepSeek Harness](https://docs.ollama.com/integrations/deepseek-harness), [Droid](https://docs.ollama.com/integrations/droid), and [OpenCode](https://docs.ollama.com/integrations/opencode).
-
-### AI assistant
-
-Use [OpenClaw](https://docs.ollama.com/integrations/openclaw) to turn Ollamax into a personal AI assistant across WhatsApp, Telegram, Slack, Discord, and more:
-
-```
-ollamax launch openclaw
-```
-
-### Chat with a model
-
-Run and chat with [Gemma 4](https://ollama.com/library/gemma4):
-
-```
-ollamax run gemma4
-```
-
-See [ollama.com/library](https://ollama.com/library) for the full list.
-
-See the [quickstart guide](https://docs.ollama.com/quickstart) for more details.
+- **Cloud features are disabled by default in the desktop app** (its spawned service receives `OLLAMAX_NO_CLOUD=1` until you enable cloud in Settings). Local inference, local GGUF import, the model store, and the REST API work without any cloud connection. When running `ollamax serve` directly from a terminal, set `OLLAMAX_NO_CLOUD=1` or `"disable_ollamax_cloud": true` in `~/.ollamax/server.json` to disable cloud calls.
+- When you explicitly enable cloud in Settings (or configure `~/.ollamax/server.json` with `"disable_ollamax_cloud": false`), cloud model requests, web search, and sign-in go to **upstream Ollama (`ollama.com`)**. Enabling cloud sends your prompts and authentication to that service — it is not a private Ollamax-run backend.
 
 ## REST API
 
-Ollamax has a REST API for running and managing models.
+The local REST API listens on `127.0.0.1:11434` by default (loopback only). Compatible clients built for Ollama's HTTP API can point at it (Python's official `ollama` package or JavaScript's `ollama` package work against the HTTP endpoint; there is no separate `ollamax` PyPI/npm client).
 
-```
-curl http://localhost:11434/api/chat -d '{
-  "model": "gemma4",
-  "messages": [{
-    "role": "user",
-    "content": "Why is the sky blue?"
-  }],
-  "stream": false
-}'
+```sh
+curl http://127.0.0.1:11434/api/tags
 ```
 
-See the [API documentation](https://docs.ollama.com/api) for all endpoints.
+## Plugins: trust and sandbox boundaries
 
-### Python
+Ollamax distinguishes two mechanisms that both use the word "plugin":
 
-```
-pip install ollamax
-```
+- **Marketplace UI plugins** render inside an `<iframe sandbox="allow-scripts allow-forms">` (no `allow-same-origin`) and communicate with the host only via validated `postMessage` events. They do not execute host code directly.
+- **Engine plugins** are native `llama-server` binaries executed as processes with the current user's permissions. They are **not** sandboxed.
 
-```python
-from ollamax import chat
+Marketplace archives are restricted to HTTPS URLs, block private/loopback IP targets and unsafe redirects, enforce SHA-256 checksums pinned in the marketplace index, reject zip-slip/symlinks, and cap archive sizes. Cryptographic publisher signatures are **not** verified by default today; only install plugin bundles from sources you trust. Set `OLLAMAX_REQUIRE_PLUGIN_SIGNATURE=1` (or a custom host config) to reject bundles without a declared signature.
 
-response = chat(model='gemma4', messages=[
-  {
-    'role': 'user',
-    'content': 'Why is the sky blue?',
-  },
-])
-print(response.message.content)
-```
+## Performance honesty
 
-### JavaScript
+Published performance numbers so far cover non-inference paths: cached manifest listing (`/api/tags` 621 ms → 7.2 ms on a local warm-cache benchmark) and multi-connection download throughput. Ollamax makes **no** inference speed (tok/s, time-to-first-token, or VRAM) superiority claim over upstream Ollama, llama.cpp server, or LM Studio without same-hardware, same-model benchmarks.
 
-```
-npm i ollamax
+## Building from source
+
+Prerequisites and platform notes: [docs/development.md](docs/development.md).
+
+```sh
+cmake -B build .
+cmake --build build --parallel 8
+./ollamax serve
 ```
 
-```javascript
-import ollamax from "ollama";
+For a full Windows desktop package including preinstalled engines, bundled aria2c, and the converter runtime, see `scripts/build_windows.ps1` (requires Inno Setup 6, Vulkan SDK for Vulkan builds, and Python 3.12 for staging scripts).
 
-const response = await ollamax.chat({
-  model: "gemma4",
-  messages: [{ role: "user", content: "Why is the sky blue?" }],
-});
-console.log(response.message.content);
-```
+## License and acknowledgements
 
-## Supported backends
-
-- [llama.cpp](https://github.com/ggml-org/llama.cpp) project founded by Georgi Gerganov.
-
-## Documentation
-
-- [CLI reference](https://docs.ollama.com/cli)
-- [REST API reference](https://docs.ollama.com/api)
-- [Importing models](https://docs.ollama.com/import)
-- [Modelfile reference](https://docs.ollama.com/modelfile)
-- [Building from source](https://github.com/ollamax/ollamax/blob/main/docs/development.md)
-
-## Community Integrations
-
-> Want to add your project? Open a pull request.
-
-### Chat Interfaces
-
-#### Web
-
-- [Open WebUI](https://github.com/open-webui/open-webui) - Extensible, self-hosted AI interface
-- [Onyx](https://github.com/onyx-dot-app/onyx) - Connected AI workspace
-- [LibreChat](https://github.com/danny-avila/LibreChat) - Enhanced ChatGPT clone with multi-provider support
-- [Lobe Chat](https://github.com/lobehub/lobe-chat) - Modern chat framework with plugin ecosystem ([docs](https://lobehub.com/docs/self-hosting/examples/ollamax))
-- [NextChat](https://github.com/ChatGPTNextWeb/ChatGPT-Next-Web) - Cross-platform ChatGPT UI ([docs](https://docs.nextchat.dev/models/ollamax))
-- [Perplexica](https://github.com/ItzCrazyKns/Perplexica) - AI-powered search engine, open-source Perplexity alternative
-- [big-AGI](https://github.com/enricoros/big-AGI) - AI suite for professionals
-- [Lollms WebUI](https://github.com/ParisNeo/lollms-webui) - Multi-model web interface
-- [ChatOllamax](https://github.com/sugarforever/chat-ollamax) - Chatbot with knowledge bases
-- [Bionic GPT](https://github.com/bionic-gpt/bionic-gpt) - On-premise AI platform
-- [Chatbot UI](https://github.com/ivanfioravanti/chatbot-ollamax) - ChatGPT-style web interface
-- [Hollamax](https://github.com/fmaclen/hollamax) - Minimal web interface
-- [Chatbox](https://github.com/Bin-Huang/Chatbox) - Desktop and web AI client
-- [chat](https://github.com/swuecho/chat) - Chat web app for teams
-- [Ollamax RAG Chatbot](https://github.com/datvodinh/rag-chatbot.git) - Chat with multiple PDFs using RAG
-- [Tkinter-based client](https://github.com/chyok/ollamax-gui) - Python desktop client
-
-#### Desktop
-
-- [Dify.AI](https://github.com/langgenius/dify) - LLM app development platform
-- [AnythingLLM](https://github.com/Mintplex-Labs/anything-llm) - All-in-one AI app for Mac, Windows, and Linux
-- [Maid](https://github.com/Mobile-Artificial-Intelligence/maid) - Cross-platform mobile and desktop client
-- [Witsy](https://github.com/nbonamy/witsy) - AI desktop app for Mac, Windows, and Linux
-- [Cherry Studio](https://github.com/kangfenmao/cherry-studio) - Multi-provider desktop client
-- [Ollamax App](https://github.com/JHubi1/ollamax-app) - Multi-platform client for desktop and mobile
-- [PyGPT](https://github.com/szczyglis-dev/py-gpt) - AI desktop assistant for Linux, Windows, and Mac
-- [Alpaca](https://github.com/Jeffser/Alpaca) - GTK4 client for Linux and macOS
-- [SwiftChat](https://github.com/aws-samples/swift-chat) - Cross-platform including iOS, Android, and Apple Vision Pro
-- [Enchanted](https://github.com/AugustDev/enchanted) - Native macOS and iOS client
-- [RWKV-Runner](https://github.com/josStorer/RWKV-Runner) - Multi-model desktop runner
-- [Ollamax Grid Search](https://github.com/dezoito/ollamax-grid-search) - Evaluate and compare models
-- [macai](https://github.com/Renset/macai) - macOS client for Ollamax and ChatGPT
-- [AI Studio](https://github.com/MindWorkAI/AI-Studio) - Multi-provider desktop IDE
-- [Reins](https://github.com/ibrahimcetin/reins) - Parameter tuning and reasoning model support
-- [ConfiChat](https://github.com/1runeberg/confichat) - Privacy-focused with optional encryption
-- [LLocal.in](https://github.com/kartikm7/llocal) - Electron desktop client
-- [MindMac](https://mindmac.app) - AI chat client for Mac
-- [Msty](https://msty.app) - Multi-model desktop client
-- [BoltAI for Mac](https://boltai.com) - AI chat client for Mac
-- [IntelliBar](https://intellibar.app/) - AI-powered assistant for macOS
-- [Kerlig AI](https://www.kerlig.com/) - AI writing assistant for macOS
-- [Hillnote](https://hillnote.com) - Markdown-first AI workspace
-- [Perfect Memory AI](https://www.perfectmemory.ai/) - Productivity AI personalized by screen and meeting history
-
-#### Mobile
-
-- [Ollamax Android Chat](https://github.com/sunshine0523/OllamaxServer) - One-click Ollamax on Android
-- [Quock](https://github.com/matteocelani/quock) - Native iOS client for Ollamax Cloud
-
-> SwiftChat, Enchanted, Maid, Ollamax App, Reins, and ConfiChat listed above also support mobile platforms.
-
-### Code Editors & Development
-
-- [Cline](https://github.com/cline/cline) - VS Code extension for multi-file/whole-repo coding
-- [Continue](https://github.com/continuedev/continue) - Open-source AI code assistant for any IDE
-- [Void](https://github.com/voideditor/void) - Open source AI code editor, Cursor alternative
-- [Copilot for Obsidian](https://github.com/logancyang/obsidian-copilot) - AI assistant for Obsidian
-- [twinny](https://github.com/rjmacarthy/twinny) - Copilot and Copilot chat alternative
-- [gptel Emacs client](https://github.com/karthink/gptel) - LLM client for Emacs
-- [Ollamax Copilot](https://github.com/bernardo-bruning/ollamax-copilot) - Use Ollamax as GitHub Copilot
-- [Obsidian Local GPT](https://github.com/pfrankov/obsidian-local-gpt) - Local AI for Obsidian
-- [Ellama Emacs client](https://github.com/s-kostyaev/ellama) - LLM tool for Emacs
-- [orbiton](https://github.com/xyproto/orbiton) - Config-free text editor with Ollamax tab completion
-- [AI ST Completion](https://github.com/yaroslavyaroslav/OpenAI-sublime-text) - Sublime Text 4 AI assistant
-- [VT Code](https://github.com/vinhnx/vtcode) - Rust-based terminal coding agent with Tree-sitter
-- [QodeAssist](https://github.com/Palm1r/QodeAssist) - AI coding assistant for Qt Creator
-- [AI Toolkit for VS Code](https://aka.ms/ai-tooklit/ollamax-docs) - Microsoft-official VS Code extension
-- [Open Interpreter](https://docs.openinterpreter.com/language-model-setup/local-models/ollamax) - Natural language interface for computers
-- [oxi](https://github.com/maziluiosif/oxi) - Native Rust desktop coding agent with editor, Git panel and terminal
-
-### Libraries & SDKs
-
-- [LiteLLM](https://github.com/BerriAI/litellm) - Unified API for 100+ LLM providers
-- [Semantic Kernel](https://github.com/microsoft/semantic-kernel/tree/main/python/semantic_kernel/connectors/ai/ollamax) - Microsoft AI orchestration SDK
-- [LangChain4j](https://github.com/langchain4j/langchain4j) - Java LangChain ([example](https://github.com/langchain4j/langchain4j-examples/tree/main/ollamax-examples/src/main/java))
-- [LangChainGo](https://github.com/tmc/langchaingo/) - Go LangChain ([example](https://github.com/tmc/langchaingo/tree/main/examples/ollama-completion-example))
-- [Spring AI](https://github.com/spring-projects/spring-ai) - Spring framework AI support ([docs](https://docs.spring.io/spring-ai/reference/api/chat/ollamax-chat.html))
-- [LangChain](https://python.langchain.com/docs/integrations/chat/ollamax/) and [LangChain.js](https://js.langchain.com/docs/integrations/chat/ollamax/) with [example](https://js.langchain.com/docs/tutorials/local_rag/)
-- [Ollamax for Ruby](https://github.com/crmne/ruby_llm) - Ruby LLM library
-- [any-llm](https://github.com/mozilla-ai/any-llm) - Unified LLM interface by Mozilla
-- [OllamaxSharp for .NET](https://github.com/awaescher/OllamaxSharp) - .NET SDK
-- [LangChainRust](https://github.com/Abraxas-365/langchain-rust) - Rust LangChain ([example](https://github.com/Abraxas-365/langchain-rust/blob/main/examples/llm_ollamax.rs))
-- [Agents-Flex for Java](https://github.com/agents-flex/agents-flex) - Java agent framework ([example](https://github.com/agents-flex/agents-flex/tree/main/agents-flex-chat/agents-flex-chat-ollamax))
-- [Elixir LangChain](https://github.com/brainlid/langchain) - Elixir LangChain
-- [Ollamax-rs for Rust](https://github.com/pepperoni21/ollamax-rs) - Rust SDK
-- [LangChain for .NET](https://github.com/tryAGI/LangChain) - .NET LangChain ([example](https://github.com/tryAGI/LangChain/blob/main/examples/LangChain.Samples.OpenAI/Program.cs))
-- [chromem-go](https://github.com/philippgille/chromem-go) - Go vector database with Ollamax embeddings ([example](https://github.com/philippgille/chromem-go/tree/v0.5.0/examples/rag-wikipedia-ollamax))
-- [LangChainDart](https://github.com/davidmigloz/langchain_dart) - Dart LangChain
-- [LlmTornado](https://github.com/lofcz/llmtornado) - Unified C# interface for multiple inference APIs
-- [Ollamax4j for Java](https://github.com/ollamax4j/ollamax4j) - Java SDK
-- [Ollamax for Laravel](https://github.com/cloudstudio/ollamax-laravel) - Laravel integration
-- [Ollamax for Swift](https://github.com/mattt/ollamax-swift) - Swift SDK
-- [LlamaIndex](https://docs.llamaindex.ai/en/stable/examples/llm/ollamax/) and [LlamaIndexTS](https://developers.llamaindex.ai/typescript/framework/modules/models/llms/ollamax/) - Data framework for LLM apps
-- [Haystack](https://github.com/deepset-ai/haystack-integrations/blob/main/integrations/ollamax.md) - AI pipeline framework
-- [Firebase Genkit](https://firebase.google.com/docs/genkit/plugins/ollamax) - Google AI framework
-- [Ollamax-hpp for C++](https://github.com/jmont-dev/ollamax-hpp) - C++ SDK
-- [PromptingTools.jl](https://github.com/svilupp/PromptingTools.jl) - Julia LLM toolkit ([example](https://svilupp.github.io/PromptingTools.jl/dev/examples/working_with_ollamax))
-- [Ollamax for R - rollamax](https://github.com/JBGruber/rollamax) - R SDK
-- [Portkey](https://portkey.ai/docs/welcome/integration-guides/ollamax) - AI gateway
-- [Testcontainers](https://testcontainers.com/modules/ollamax/) - Container-based testing
-- [LLPhant](https://github.com/theodo-group/LLPhant?tab=readme-ov-file#ollamax) - PHP AI framework
-
-### Frameworks & Agents
-
-- [AutoGPT](https://github.com/Significant-Gravitas/AutoGPT/blob/master/docs/platform/ollamax.md) - Autonomous AI agent platform
-- [crewAI](https://github.com/crewAIInc/crewAI) - Multi-agent orchestration framework
-- [Strands Agents](https://github.com/strands-agents/sdk-python) - Model-driven agent building by AWS
-- [Cheshire Cat](https://github.com/cheshire-cat-ai/core) - AI assistant framework
-- [any-agent](https://github.com/mozilla-ai/any-agent) - Unified agent framework interface by Mozilla
-- [Stakpak](https://github.com/stakpak/agent) - Open source DevOps agent
-- [Hexabot](https://github.com/hexastack/hexabot) - Conversational AI builder
-- [Neuro SAN](https://github.com/cognizant-ai-lab/neuro-san-studio) - Multi-agent orchestration ([docs](https://github.com/cognizant-ai-lab/neuro-san-studio/blob/main/docs/user_guide.md#ollamax))
-
-### RAG & Knowledge Bases
-
-- [RAGFlow](https://github.com/infiniflow/ragflow) - RAG engine based on deep document understanding
-- [R2R](https://github.com/SciPhi-AI/R2R) - Open-source RAG engine
-- [MaxKB](https://github.com/1Panel-dev/MaxKB/) - Ready-to-use RAG chatbot
-- [Minima](https://github.com/dmayboroda/minima) - On-premises or fully local RAG
-- [Chipper](https://github.com/TilmanGriesel/chipper) - AI interface with Haystack RAG
-- [ARGO](https://github.com/xark-argo/argo) - RAG and deep research on Mac/Windows/Linux
-- [Archyve](https://github.com/nickthecook/archyve) - RAG-enabling document library
-- [Casibase](https://casibase.org) - AI knowledge base with RAG and SSO
-- [BrainSoup](https://www.nurgo-software.com/products/brainsoup) - Native client with RAG and multi-agent automation
-
-### Bots & Messaging
-
-- [LangBot](https://github.com/RockChinQ/LangBot) - Multi-platform messaging bots with agents and RAG
-- [AstrBot](https://github.com/AstrBotDevs/AstrBot/) - Multi-platform chatbot with RAG and plugins
-- [Discord-Ollamax Chat Bot](https://github.com/kevinthedang/discord-ollamax) - TypeScript Discord bot
-- [Ollamax Telegram Bot](https://github.com/ruecat/ollamax-telegram) - Telegram bot
-- [LLM Telegram Bot](https://github.com/innightwolfsleep/llm_telegram_bot) - Telegram bot for roleplay
-
-### Terminal & CLI
-
-- [aichat](https://github.com/sigoden/aichat) - All-in-one LLM CLI with Shell Assistant, RAG, and AI tools
-- [oterm](https://github.com/ggozad/oterm) - Terminal client for Ollamax
-- [gollamax](https://github.com/sammcj/gollamax) - Go-based model manager for Ollamax
-- [tlm](https://github.com/yusufcanb/tlm) - Local shell copilot
-- [tenere](https://github.com/pythops/tenere) - TUI for LLMs
-- [ParLlama](https://github.com/paulrobello/parllama) - TUI for Ollamax
-- [llm-ollamax](https://github.com/taketwo/llm-ollamax) - Plugin for [Datasette's LLM CLI](https://llm.datasette.io/en/stable/)
-- [ShellOracle](https://github.com/djcopley/ShellOracle) - Shell command suggestions
-- [LLM-X](https://github.com/mrdjohnson/llm-x) - Progressive web app for LLMs
-- [cmdh](https://github.com/pgibler/cmdh) - Natural language to shell commands
-- [VT](https://github.com/vinhnx/vt.ai) - Minimal multimodal AI chat app
-
-### Productivity & Apps
-
-- [AppFlowy](https://github.com/AppFlowy-IO/AppFlowy) - AI collaborative workspace, self-hostable Notion alternative
-- [Screenpipe](https://github.com/mediar-ai/screenpipe) - 24/7 screen and mic recording with AI-powered search
-- [Vibe](https://github.com/thewh1teagle/vibe) - Transcribe and analyze meetings
-- [Page Assist](https://github.com/n4ze3m/page-assist) - Chrome extension for AI-powered browsing
-- [NativeMind](https://github.com/NativeMindBrowser/NativeMindExtension) - Private, on-device browser AI assistant
-- [Ollamax Fortress](https://github.com/ParisNeo/ollamax_proxy_server) - Security proxy for Ollamax
-- [1Panel](https://github.com/1Panel-dev/1Panel/) - Web-based Linux server management
-- [Writeopia](https://github.com/Writeopia/Writeopia) - Text editor with Ollamax integration
-- [QA-Pilot](https://github.com/reid41/QA-Pilot) - GitHub code repository understanding
-- [Raycast extension](https://github.com/MassimilianoPasquini97/raycast_ollamax) - Ollamax in Raycast
-- [Painting Droid](https://github.com/mateuszmigas/painting-droid) - Painting app with AI integrations
-- [Serene Pub](https://github.com/doolijb/serene-pub) - AI roleplaying app
-- [Mayan EDMS](https://gitlab.com/mayan-edms/mayan-edms) - Document management with Ollamax workflows
-- [TagSpaces](https://www.tagspaces.org) - File management with [AI tagging](https://docs.tagspaces.org/ai/)
-
-### Observability & Monitoring
-
-- [Opik](https://www.comet.com/docs/opik/cookbook/ollamax) - Debug, evaluate, and monitor LLM applications
-- [OpenLIT](https://github.com/openlit/openlit) - OpenTelemetry-native monitoring for Ollamax and GPUs
-- [Lunary](https://lunary.ai/docs/integrations/ollamax) - LLM observability with analytics and PII masking
-- [Langfuse](https://langfuse.com/docs/integrations/ollamax) - Open source LLM observability
-- [HoneyHive](https://docs.honeyhive.ai/integrations/ollamax) - AI observability and evaluation for agents
-- [MLflow Tracing](https://mlflow.org/docs/latest/llms/tracing/index.html#automatic-tracing) - Open source LLM observability
-
-### Database & Embeddings
-
-- [pgai](https://github.com/timescale/pgai) - PostgreSQL as a vector database ([guide](https://github.com/timescale/pgai/blob/main/docs/vectorizer-quick-start.md))
-- [MindsDB](https://docs.mindsdb.com/integrations/ai-engines/ollamax) - Connect Ollamax with 200+ data platforms
-- [chromem-go](https://github.com/philippgille/chromem-go/blob/v0.5.0/embed_ollamax.go) - Embeddable vector database for Go ([example](https://github.com/philippgille/chromem-go/tree/v0.5.0/examples/rag-wikipedia-ollamax))
-- [Kangaroo](https://github.com/dbkangaroo/kangaroo) - AI-powered SQL client
-
-### Infrastructure & Deployment
-
-#### Cloud
-
-- [Google Cloud](https://cloud.google.com/run/docs/tutorials/gpu-gemma2-with-ollamax)
-- [Fly.io](https://fly.io/docs/python/do-more/add-ollamax/)
-- [Koyeb](https://www.koyeb.com/deploy/ollamax)
-- [Harbor](https://github.com/av/harbor) - Containerized LLM toolkit with Ollamax as default backend
-
-#### Package Managers
-
-- [Pacman](https://archlinux.org/packages/extra/x86_64/ollamax/)
-- [Homebrew](https://formulae.brew.sh/formula/ollamax)
-- [Nix package](https://search.nixos.org/packages?show=ollamax&from=0&size=50&sort=relevance&type=packages&query=ollamax)
-- [Helm Chart](https://artifacthub.io/packages/helm/ollamax-helm/ollamax)
-- [Gentoo](https://github.com/gentoo/gentoo/tree/master/sci-ml/ollamax)
-- [Flox](https://flox.dev/blog/ollamax-part-one)
-- [Guix channel](https://codeberg.org/tusharhero/ollamax-guix)
+- Based on [Ollama](https://github.com/ollama/ollama) (MIT), [llama.cpp](https://github.com/ggml-org/llama.cpp) (MIT, founded by Georgi Gerganov), and [Unsloth](https://github.com/unslothai/unsloth) / `unsloth_zoo`.
+- Bundled `aria2` is GPL-2.0-or-later; its license text is included in the installed payload (`lib/ollamax/aria2/COPYING`).

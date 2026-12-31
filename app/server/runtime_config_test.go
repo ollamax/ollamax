@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/ollamax/ollamax/app/store"
@@ -21,7 +22,7 @@ func TestRuntimeConfigValidate(t *testing.T) {
 	valid.KVCacheType = "q8_0"
 	valid.LLMLibrary = "cpu"
 	valid.APIAuthEnabled = true
-	valid.APIKey = "sk-" + "abc123DEF45"
+	valid.APIKey = "sk-" + "0123456789abcdef0123456789abcdef"
 	if err := valid.Validate(); err != nil {
 		t.Fatalf("expected valid config, got %v", err)
 	}
@@ -35,6 +36,8 @@ func TestRuntimeConfigValidate(t *testing.T) {
 		{"host with slash", func(c *RuntimeConfig) { c.ListenHost = "0.0.0.0/evil" }},
 		{"auth without key", func(c *RuntimeConfig) { c.APIAuthEnabled = true; c.APIKey = "" }},
 		{"key missing sk prefix", func(c *RuntimeConfig) { c.APIKey = "abc12345" }},
+		{"key too short for high entropy", func(c *RuntimeConfig) { c.APIKey = "sk-abc12345" }},
+		{"non-loopback host without auth", func(c *RuntimeConfig) { c.ListenHost = "0.0.0.0"; c.APIAuthEnabled = false; c.APIKey = "" }},
 		{"bad keepalive", func(c *RuntimeConfig) { c.KeepAlive = "forever" }},
 		{"bad flash", func(c *RuntimeConfig) { c.FlashAttention = "maybe" }},
 		{"bad kv type", func(c *RuntimeConfig) { c.KVCacheType = "int3" }},
@@ -58,7 +61,7 @@ func TestRuntimeConfigHostEnvAndApplyToEnv(t *testing.T) {
 	cfg.ListenHost = "0.0.0.0"
 	cfg.Port = 11500
 	cfg.APIAuthEnabled = true
-	cfg.APIKey = "sk-" + "test12345678"
+	cfg.APIKey = "sk-" + "0123456789abcdef0123456789abcdef"
 	cfg.NumParallel = 2
 	cfg.FlashAttention = "false"
 	cfg.ContextLength = 8192
@@ -72,7 +75,7 @@ func TestRuntimeConfigHostEnvAndApplyToEnv(t *testing.T) {
 
 	env := map[string]string{"OLLAMAX_HOST": "0.0.0.0", "OLLAMAX_API_KEY": "old", "OLLAMAX_KEEP_ALIVE": "30m"}
 	cfg.ApplyToEnv(env)
-	if env["OLLAMAX_HOST"] != "0.0.0.0:11500" || env["OLLAMAX_API_KEY"] != "sk-"+"test12345678" {
+	if env["OLLAMAX_HOST"] != "0.0.0.0:11500" || env["OLLAMAX_API_KEY"] != cfg.APIKey {
 		t.Errorf("env not overlaid correctly: %+v", env)
 	}
 	if env["OLLAMAX_NUM_PARALLEL"] != "2" || env["OLLAMAX_FLASH_ATTENTION"] != "false" || env["OLLAMAX_CONTEXT_LENGTH"] != "8192" {
@@ -106,6 +109,9 @@ func TestRuntimeConfigPersistMergeAndServeCmd(t *testing.T) {
 	}
 	if !containsLine(legacyEnv, "OLLAMAX_HOST=0.0.0.0") {
 		t.Errorf("without saved runtime config, legacy Expose should set OLLAMAX_HOST=0.0.0.0\n%s", legacyEnv)
+	}
+	if !strings.Contains(legacyEnv, "\nOLLAMAX_API_KEY=sk-") {
+		t.Errorf("legacy Expose must auto-generate an API key for non-loopback bind\n%s", legacyEnv)
 	}
 
 	// Save initial config via partial merge.

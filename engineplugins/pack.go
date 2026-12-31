@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net/url"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -131,16 +132,31 @@ func FindPack(id string) (PackSpec, bool) {
 // mirror and finally GitHub itself.
 func PackSources(asset string) []string {
 	// An explicit base URL pins downloads to that mirror only (self-hosted
-	// mirrors, air-gapped deployments and tests).
+	// mirrors, air-gapped deployments and tests). Plain HTTP is only permitted
+	// for loopback test servers; SHA-256 verification is mandatory regardless.
 	if base := strings.TrimSpace(os.Getenv("OLLAMAX_ENGINE_PACK_BASE_URL")); base != "" {
-		return []string{strings.TrimRight(base, "/") + "/" + asset}
+		base = strings.TrimRight(base, "/")
+		u, err := url.Parse(base)
+		if err != nil || u.Host == "" {
+			return nil
+		}
+		if u.Scheme == "http" {
+			host := u.Hostname()
+			if host != "127.0.0.1" && host != "localhost" && host != "::1" {
+				return nil
+			}
+		} else if u.Scheme != "https" {
+			return nil
+		}
+		return []string{base + "/" + asset}
 	}
 	gh := "https://github.com/ggml-org/llama.cpp/releases/download/" + PackRelease + "/" + asset
+	// Official upstream release first; proxies only as fallbacks. No personal
+	// dataset mirror is used implicitly. SHA-256 is pinned in PackSpec.
 	return []string{
+		gh,
 		"https://gh-proxy.org/" + gh,
 		"https://gh-proxy.com/" + gh,
-		"https://www.modelscope.cn/datasets/jfjijiogkijijg/ollamax-engines/resolve/master/" + asset,
-		gh,
 	}
 }
 

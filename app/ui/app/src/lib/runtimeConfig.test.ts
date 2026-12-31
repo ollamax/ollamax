@@ -8,10 +8,10 @@ import {
 } from "./runtimeConfig";
 
 describe("runtimeConfig helpers", () => {
-  it("generates sk- + 13-char keys matching backend validation", () => {
+  it("generates high-entropy sk- + 32-char keys matching backend validation", () => {
     const k1 = generateAPIKey();
     const k2 = generateAPIKey();
-    expect(k1).toMatch(/^sk-[A-Za-z0-9]{13}$/);
+    expect(k1).toMatch(/^sk-[A-Za-z0-9]{32}$/);
     expect(isValidAPIKey(k1)).toBe(true);
     expect(k1).not.toBe(k2);
     expect(isValidAPIKey("no-prefix")).toBe(false);
