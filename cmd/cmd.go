@@ -2900,6 +2900,8 @@ func NewCLI() *cobra.Command {
 		gpuDiscoverCmd,
 		launch.LaunchCmd(checkServerHeartbeat, runInteractiveTUI),
 	)
+	rootCmd.AddCommand(newLocalFeaturesCommands()...)
+	rootCmd.AddCommand(newDesktopFeaturesCommands()...)
 
 	return rootCmd
 }

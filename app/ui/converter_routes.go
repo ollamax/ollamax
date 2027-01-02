@@ -12,6 +12,7 @@ import (
 
 	"github.com/ollamax/ollamax/converter"
 	"github.com/ollamax/ollamax/hfhub"
+	"github.com/ollamax/ollamax/localfeatures"
 )
 
 func (s *Server) converterManager() *converter.Manager {
@@ -85,30 +86,9 @@ func (s *Server) converterCancelJob(w http.ResponseWriter, r *http.Request) erro
 	return json.NewEncoder(w).Encode(job)
 }
 
-// pathWithinRoot reports whether path resolves inside root.
+// pathWithinRoot delegates to the shared localfeatures implementation.
 func pathWithinRoot(path, root string) bool {
-	if root == "" {
-		return false
-	}
-	absRoot, err := filepath.Abs(root)
-	if err != nil {
-		return false
-	}
-	if eval, err := filepath.EvalSymlinks(absRoot); err == nil {
-		absRoot = eval
-	}
-	absPath, err := filepath.Abs(path)
-	if err != nil {
-		return false
-	}
-	if eval, err := filepath.EvalSymlinks(absPath); err == nil {
-		absPath = eval
-	}
-	rel, err := filepath.Rel(absRoot, absPath)
-	if err != nil {
-		return false
-	}
-	return rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator))
+	return localfeatures.PathWithinRoot(path, root)
 }
 
 // importLocalGGUF handles POST /api/v1/models/import-local: import a GGUF file

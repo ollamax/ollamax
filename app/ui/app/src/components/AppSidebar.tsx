@@ -4,6 +4,7 @@ import { ChatIcon } from "@/components/ChatIcon";
 import {
   ArrowsRightLeftIcon,
   CloudArrowDownIcon,
+  CommandLineIcon,
   Cog6ToothIcon,
   MagnifyingGlassIcon,
   PuzzlePieceIcon,
@@ -14,7 +15,7 @@ import { useLanguage } from "@/hooks/useLanguage";
 import { localizedText } from "@/api";
 
 type AppSection =
-  "apps" | "chat" | "store" | "plugins" | "hf" | "convert" | "settings";
+  "apps" | "chat" | "store" | "plugins" | "hf" | "convert" | "cli" | "settings";
 
 export function AppNavigation({ current }: { current: AppSection }) {
   const { language } = useLanguage();
@@ -78,6 +79,10 @@ export function AppNavigation({ current }: { current: AppSection }) {
           </span>
         </Link>
       ))}
+      <Link to="/cli" className={itemClass("cli")} draggable={false}>
+        <CommandLineIcon className="h-5 w-5 stroke-current" />
+        <span className="truncate">{t("CLI 终端")}</span>
+      </Link>
       <Link to="/settings" className={itemClass("settings")} draggable={false}>
         <Cog6ToothIcon className="h-5 w-5 stroke-current" />
         <span className="truncate">{t("设置")}</span>

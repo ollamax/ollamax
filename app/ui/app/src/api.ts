@@ -1573,3 +1573,77 @@ export function migrateModels(args: {
 }> {
   return pluginRequest("/api/v1/models/migrate", pluginJSONInit("POST", args));
 }
+
+// --- Built-in CLI console (run ollamax CLI commands inside GUI) ---
+
+export interface CLIStatus {
+  available: boolean;
+  executable?: string;
+  error?: string;
+}
+
+export interface CLIRun {
+  id: string;
+  command: string;
+  args: string[];
+  status: "running" | "done" | "error" | "canceled";
+  exitCode: number | null;
+  output: string;
+  truncated: boolean;
+  startedAt: string;
+  finishedAt?: string;
+}
+
+export function getCLIStatus(): Promise<CLIStatus> {
+  return fetch(`${API_BASE}/api/v1/cli/status`).then(async (r) => {
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    return r.json();
+  });
+}
+
+export function startCLIRun(command: string): Promise<CLIRun> {
+  return fetch(`${API_BASE}/api/v1/cli/exec`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ command }),
+  }).then(async (r) => {
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok) {
+      throw new Error(data.error || `HTTP ${r.status}`);
+    }
+    return data;
+  });
+}
+
+export function getCLIRun(id: string): Promise<CLIRun> {
+  return fetch(`${API_BASE}/api/v1/cli/exec/${encodeURIComponent(id)}`).then(
+    async (r) => {
+      const data = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(data.error || `HTTP ${r.status}`);
+      return data;
+    },
+  );
+}
+
+export function cancelCLIRun(id: string): Promise<CLIRun> {
+  return fetch(`${API_BASE}/api/v1/cli/exec/${encodeURIComponent(id)}/cancel`, {
+    method: "POST",
+  }).then(async (r) => {
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    return r.json();
+  });
+}
+
+export function openCLITerminal(
+  command = "",
+): Promise<{ opened: boolean; binary: string; command: string }> {
+  return fetch(`${API_BASE}/api/v1/cli/open-terminal`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ command }),
+  }).then(async (r) => {
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(data.error || `HTTP ${r.status}`);
+    return data;
+  });
+}
