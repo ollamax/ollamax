@@ -5,7 +5,6 @@ package ui
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"net/http"
 	"os"
@@ -13,6 +12,7 @@ import (
 	"strings"
 
 	"github.com/ollamax/ollamax/hfhub"
+	"github.com/ollamax/ollamax/localfeatures"
 )
 
 func (s *Server) hfManager() *hfhub.Manager {
@@ -40,31 +40,7 @@ func decodeHFRequest(w http.ResponseWriter, r *http.Request, dst any) error {
 // mirror id is placed first but other healthy mirrors stay in the list so large
 // downloads can spread ranges across all of them.
 func resolveHFMirrors(ctx context.Context, mirrorID string, repo hfhub.Repo) ([]hfhub.Mirror, error) {
-	var pinned *hfhub.Mirror
-	if strings.TrimSpace(mirrorID) != "" {
-		m, ok := hfhub.MirrorByID(mirrorID)
-		if !ok {
-			return nil, fmt.Errorf("unknown mirror %q", mirrorID)
-		}
-		pinned = &m
-	}
-	healthy := hfhub.RankMirrors(hfhub.ProbeAllCached(ctx, repo))
-	if len(healthy) == 0 {
-		if pinned != nil {
-			return []hfhub.Mirror{*pinned}, nil
-		}
-		return nil, errors.New("所有镜像均无法访问该仓库，请检查链接或网络")
-	}
-	if pinned == nil {
-		return healthy, nil
-	}
-	out := []hfhub.Mirror{*pinned}
-	for _, m := range healthy {
-		if m.BaseURL != pinned.BaseURL {
-			out = append(out, m)
-		}
-	}
-	return out, nil
+	return localfeatures.ResolveHFMirrors(ctx, mirrorID, repo)
 }
 
 // hfResolve handles POST /api/v1/hf/resolve: parse a HF link, probe mirrors

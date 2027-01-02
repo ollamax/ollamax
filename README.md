@@ -67,6 +67,20 @@ The local REST API listens on `127.0.0.1:11434` by default (loopback only). Comp
 curl http://127.0.0.1:11434/api/tags
 ```
 
+## CLI and GUI feature parity
+
+Every desktop capability is also a CLI command, and every CLI command can be run inside the desktop GUI from the built-in **CLI Terminal** page (`/cli` in the sidebar) with live output, cancellation, command history and a form-based quick panel. Both sides share the same backend packages and on-disk state (see [docs/CLI_GUI_PARITY.md](docs/CLI_GUI_PARITY.md) for the full matrix).
+
+New GUI-derived CLI groups:
+
+- `ollamax hf resolve|files|download` — Hugging Face mirror probing, file listing and aria2 multi-mirror downloads (`--gguf`, `--files`, `--dest`, `--import` for one-step download-and-register).
+- `ollamax convert status|inspect|run` — GGUF conversion environment check, input inspection and conversion/quantization with `--import`.
+- `ollamax store search|files|download` — ModelScope model store search, variants and verified GGUF downloads that register locally.
+- `ollamax import FILE.gguf` — import a local GGUF into the model library (`--author`, `--name`, `--tag`, `--replace`).
+- `ollamax engines list|packs|install-pack|install-zip|enable|disable|remove|reset|refresh` — engine plugins and official llama.cpp packs.
+- `ollamax plugins market|installed|install|uninstall|enable|disable|settings-get|settings-set|runtime` — marketplace plugins.
+- `ollamax models migrate` and `ollamax config ...` (`show`/`set`/`paths`/`runtime`/`cloud`) and `ollamax chats list|show|rename|delete` — desktop settings, directories, runtime tuning and conversation history from the terminal.
+
 ## Plugins: trust and sandbox boundaries
 
 Ollamax distinguishes two mechanisms that both use the word "plugin":

@@ -761,6 +761,31 @@ const en: Record<string, string> = {
   "是否把旧目录的模型迁移到新目录并删除旧目录？":
     "Migrate models from the old directory to the new one and delete the old directory?",
   仅切换目录: "Only switch directory",
+  "CLI 终端与命令面板": "CLI Terminal & Command Panel",
+  "所有 CLI 命令都可以在桌面端直接执行；CLI 命令行也能调用 GUI 的下载、转换、商店、引擎、插件与设置能力。":
+    "Run every CLI command from the desktop app, and use GUI features (downloads, conversion, store, engines, plugins, settings) from the CLI.",
+  "未找到 ollamax CLI 可执行文件": "ollamax CLI executable not found",
+  "快捷操作（不会懂 CLI 语法也能用）":
+    "Quick operations (no CLI syntax needed)",
+  分类: "Category",
+  操作: "Operation",
+  直接执行: "Run now",
+  填入命令行: "Fill input",
+  "CLI 终端": "CLI Terminal",
+  暂无运行记录: "No runs yet",
+  "运行中…": "Running…",
+  停止: "Stop",
+  清除: "Clear",
+  "等待输出…": "Waiting for output…",
+  自动滚动: "Auto-scroll",
+  执行: "Run",
+  关闭标签: "Close tab",
+  "内置控制台适合非交互命令；需要交互式菜单、run 对话或彩色 TUI 时，点「在真实终端打开」唤起 Windows Terminal / PowerShell。CLI 也能调用 GUI 的全部能力。":
+    "The embedded console suits non-interactive commands. For the interactive menu, `run` REPL or colored TUI, click 'Open in real terminal' to launch Windows Terminal / PowerShell. CLI also exposes all GUI capabilities.",
+  在真实终端执行: "Run in real terminal",
+  在真实终端打开: "Open in real terminal",
+  "留空直接打开 ollamax 交互式菜单":
+    "Leave empty to open the interactive ollamax menu",
 };
 
 let current: Language = (() => {

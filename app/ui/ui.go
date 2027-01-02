@@ -42,6 +42,7 @@ import (
 	"github.com/ollamax/ollamax/envconfig"
 	"github.com/ollamax/ollamax/hfhub"
 	"github.com/ollamax/ollamax/llm"
+	"github.com/ollamax/ollamax/localfeatures"
 	"github.com/ollamax/ollamax/manifest"
 	"github.com/ollamax/ollamax/modelstore"
 	"github.com/ollamax/ollamax/pluginhost"
@@ -109,19 +110,9 @@ func (s *Server) startStoreDownload(w http.ResponseWriter, r *http.Request) erro
 		return fmt.Errorf("invalid request body: %w", err)
 	}
 	// Resolve authoritative file list (size + SHA-256) on the server rather than
-	// trusting the client, so downloads are always hash-verified.
-	if specs, _, err := modelstore.ResolveVariantFiles(request.Repo, request.Quant); err == nil && len(specs) > 0 {
-		job, err := storeManager.StartFileList(
-			request.Repo, specs, request.Quant, storeModelsRoot(s), storeOllamaxExe(),
-		)
-		if err != nil {
-			return fmt.Errorf("failed to start download: %w", err)
-		}
-		w.Header().Set("Content-Type", "application/json")
-		return json.NewEncoder(w).Encode(job)
-	}
-	job, err := storeManager.Start(
-		request.Repo, request.Files, request.Quant, request.Total,
+	// trusting the client, so downloads are always hash-verified. Shared with CLI.
+	job, err := localfeatures.StartStoreDownload(
+		storeManager, request.Repo, request.Files, request.Quant, request.Total,
 		storeModelsRoot(s), storeOllamaxExe(),
 	)
 	if err != nil {
@@ -470,6 +461,11 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("GET /api/v1/paths", handle(s.getPaths))
 	mux.Handle("POST /api/v1/paths", handle(s.setPaths))
 	mux.Handle("POST /api/v1/models/migrate", handle(s.migrateModels))
+	mux.Handle("GET /api/v1/cli/status", handle(s.cliStatus))
+	mux.Handle("POST /api/v1/cli/exec", handle(s.cliExec))
+	mux.Handle("GET /api/v1/cli/exec/{id}", handle(s.cliGet))
+	mux.Handle("POST /api/v1/cli/exec/{id}/cancel", handle(s.cliCancel))
+	mux.Handle("POST /api/v1/cli/open-terminal", handle(s.cliOpenTerminal))
 	mux.Handle("GET /api/v1/cloud", handle(s.getCloudSetting))
 	mux.Handle("POST /api/v1/cloud", handle(s.cloudSetting))
 	mux.Handle("GET /api/v1/models/cloud", handle(s.getCloudModels))
